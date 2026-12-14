@@ -1,127 +1,201 @@
 import { Button } from "@/Components/ui/button";
+import { cn } from "@/lib/utils";
 import dayjs from "dayjs";
-import { Clock } from "lucide-react";
+import { CalendarX2, Clock, LoaderCircle } from "lucide-react";
+import { useEffect, useState } from "react";
 
+type SlotStatus = "available" | "booked" | "leave" | "off_duty" | "past";
+
+type Slot = {
+    time: string;
+    label: string;
+    status: SlotStatus;
+    reason: string | null;
+};
+
+type SlotDay = {
+    closed: string | null;
+    hours: string | null;
+    slots: Slot[];
+};
+
+const statusLabels: Record<Exclude<SlotStatus, "available">, string> = {
+    booked: "Booked",
+    leave: "On leave",
+    off_duty: "Off duty",
+    past: "Passed",
+};
+
+/**
+ * The bookable times of the chosen chamber and date. The server works them out
+ * with the same rules that check a booking (roster, leave, existing
+ * appointments), so only times it will accept can be picked.
+ */
 export default function AvailableTimeSlot({
     data,
     setData,
     selectedChamber,
-    appointments,
+    ignoreAppointmentId = null,
+}: {
+    data: { appointment_date: string; appointment_time: string };
+    setData: (key: "appointment_time", value: string) => void;
+    selectedChamber: { id: number };
+    ignoreAppointmentId?: number | null;
 }) {
-    const bookedMap = appointments.reduce((acc, appt) => {
-        // Make sure appointment_time is in HH:mm:ss
-        const time24 = dayjs(
-            `${appt.appointment_date} ${appt.appointment_time}`,
-            "YYYY-MM-DD HH:mm",
-        ).format("HH:mm:ss");
-        const key = `${appt.chamber_id}_${appt.appointment_date}_${time24}`;
-        acc[key] = true;
-        return acc;
-    }, {});
+    const date = data.appointment_date
+        ? dayjs(data.appointment_date).format("YYYY-MM-DD")
+        : "";
+    const [day, setDay] = useState<SlotDay | null>(null);
+    const [failed, setFailed] = useState(false);
 
-    const getSchedulesForDay = (chamber, date) => {
-        const day = dayjs(date).day();
-        return chamber.schedules.filter((s) => Number(s.day) === day);
-    };
-
-    const generateTimeSlots = (date, start, end, step) => {
-        const slots = [];
-        let current = dayjs(`${date} ${start}`, "YYYY-MM-DD HH:mm");
-        const last = dayjs(`${date} ${end}`, "YYYY-MM-DD HH:mm");
-
-        while (current.isBefore(last) || current.isSame(last)) {
-            slots.push({
-                display: current.format("hh:mm A"), // for UI
-                value: current.format("HH:mm:ss"), // for bookedMap comparison & DB
-            });
-            current = current.add(step, "minute");
+    useEffect(() => {
+        if (!date) {
+            return;
         }
-        return slots;
-    };
+
+        const controller = new AbortController();
+        setDay(null);
+        setFailed(false);
+
+        fetch(
+            route("appointments.slots", {
+                chamber_id: selectedChamber.id,
+                date,
+                ...(ignoreAppointmentId ? { ignore: ignoreAppointmentId } : {}),
+            }),
+            {
+                headers: { Accept: "application/json" },
+                credentials: "same-origin",
+                signal: controller.signal,
+            },
+        )
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error(String(response.status));
+                }
+
+                return response.json() as Promise<SlotDay>;
+            })
+            .then(setDay)
+            .catch((error: unknown) => {
+                if ((error as Error).name !== "AbortError") {
+                    setFailed(true);
+                }
+            });
+
+        return () => controller.abort();
+    }, [selectedChamber.id, date, ignoreAppointmentId]);
+
+    // Drop a chosen time the newly loaded day no longer offers.
+    useEffect(() => {
+        if (
+            day &&
+            data.appointment_time &&
+            !day.slots.some(
+                (slot) =>
+                    slot.status === "available" &&
+                    slot.time === data.appointment_time,
+            )
+        ) {
+            setData("appointment_time", "");
+        }
+        // Only re-check when a new day loads.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [day]);
+
+    const available = day?.slots.filter((slot) => slot.status === "available");
 
     return (
-        <div className="mb-6 rounded-xl bg-white p-4 shadow">
-            <h3 className="mb-3 text-lg font-semibold">
-                Available Slots on{" "}
-                {dayjs(data.appointment_date).format("DD MMM, YYYY")}
+        <div className="mb-6 rounded-xl bg-white p-4 shadow dark:bg-neutral-900">
+            <h3 className="mb-1 text-lg font-semibold text-foreground">
+                Available slots on {dayjs(date).format("DD MMM, YYYY")}
             </h3>
+            {day?.hours && (
+                <p className="mb-3 text-sm text-muted-foreground">
+                    Doctor's hours: {day.hours}
+                    {available && ` · ${available.length} free`}
+                </p>
+            )}
 
-            {getSchedulesForDay(selectedChamber, data.appointment_date).map(
-                (schedule, idx) => (
-                    <div key={idx} className="mb-4">
-                        <h2 className="mb-2 text-lg font-bold text-gray-600">
-                            {dayjs(
-                                `${dayjs(data.appointment_date).format("YYYY-MM-DD")} ${schedule.start_time}`,
-                                "YYYY-MM-DD HH:mm",
-                            ).format("h:mm A")}{" "}
-                            –{" "}
-                            {dayjs(
-                                `${dayjs(data.appointment_date).format("YYYY-MM-DD")} ${schedule.end_time}`,
-                                "YYYY-MM-DD HH:mm",
-                            ).format("h:mm A")}
-                        </h2>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-                            {generateTimeSlots(
-                                data.appointment_date,
-                                schedule.start_time,
-                                schedule.end_time,
-                                Number(schedule.slot_duration),
-                            ).map((slot, i) => {
-                                const key = `${selectedChamber.id}_${data.appointment_date}_${slot.value}`;
-                                const isBooked = bookedMap[key] || false; // fallback to false
-                                // Disable if booked OR already passed (today only)
-                                const slotDateTime = dayjs(
-                                    `${data.appointment_date} ${slot.value}`,
-                                    "YYYY-MM-DD HH:mm:ss",
-                                );
-                                const isPast =
-                                    dayjs(data.appointment_date).isSame(
-                                        dayjs(),
-                                        "day",
-                                    ) && slotDateTime.isBefore(dayjs());
+            {failed && (
+                <p className="text-sm text-red-700 dark:text-red-300">
+                    Could not load the slots. Please pick the date again.
+                </p>
+            )}
 
-                                const disabled = isBooked || isPast;
+            {!day && !failed && (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <LoaderCircle className="size-4 animate-spin" />
+                    Checking the doctor's schedule…
+                </p>
+            )}
 
-                                return (
-                                    <Button
-                                        key={i}
-                                        type="button"
-                                        onClick={() =>
-                                            !isBooked &&
-                                            setData(
-                                                "appointment_time",
-                                                slot.value,
-                                            )
+            {day?.closed && (
+                <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/60 dark:text-amber-100">
+                    <CalendarX2 className="mt-0.5 size-4 shrink-0" />
+                    {day.closed}
+                </p>
+            )}
+
+            {day && !day.closed && available?.length === 0 && (
+                <p className="mb-3 text-sm text-muted-foreground">
+                    Every slot on this day is taken or unavailable. Please
+                    choose another day.
+                </p>
+            )}
+
+            {day && day.slots.length > 0 && (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                    {day.slots.map((slot) => {
+                        const isSelected = data.appointment_time === slot.time;
+                        const disabled = slot.status !== "available";
+
+                        return (
+                            <Button
+                                key={slot.time}
+                                type="button"
+                                disabled={disabled}
+                                title={slot.reason ?? undefined}
+                                aria-pressed={isSelected}
+                                onClick={() =>
+                                    setData("appointment_time", slot.time)
+                                }
+                                className={cn(
+                                    "flex h-auto flex-col items-center justify-center rounded-lg border px-4 py-2 text-sm",
+                                    disabled
+                                        ? "cursor-not-allowed bg-gray-200 text-gray-500 dark:bg-neutral-800 dark:text-neutral-400"
+                                        : isSelected
+                                          ? "text-white"
+                                          : "bg-gray-100 text-black hover:bg-blue-100 dark:bg-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-700",
+                                )}
+                            >
+                                <span className="flex items-center gap-2">
+                                    <Clock
+                                        className={cn(
+                                            "size-4",
+                                            isSelected
+                                                ? "text-white"
+                                                : "text-[var(--base-color)]",
+                                        )}
+                                    />
+                                    {slot.label}
+                                </span>
+                                {disabled && (
+                                    <span className="text-[11px] leading-tight">
+                                        {
+                                            statusLabels[
+                                                slot.status as Exclude<
+                                                    SlotStatus,
+                                                    "available"
+                                                >
+                                            ]
                                         }
-                                        disabled={disabled}
-                                        className={`flex items-center justify-center rounded-lg border px-4 py-2 text-sm ${
-                                            disabled
-                                                ? "cursor-not-allowed bg-gray-300 text-gray-500"
-                                                : data.appointment_time ===
-                                                    slot.value
-                                                  ? "text-white"
-                                                  : "bg-gray-100 text-black hover:bg-blue-100"
-                                        }`}
-                                    >
-                                        {data.appointment_time ===
-                                        slot.value ? (
-                                            <Clock
-                                                className="mr-4 cursor-pointer text-white"
-                                                size={20}
-                                            />
-                                        ) : (
-                                            <Clock
-                                                className="mr-4 cursor-pointer text-[var(--base-color)]"
-                                                size={20}
-                                            />
-                                        )}{" "}
-                                        <span>{slot.display}</span>
-                                    </Button>
-                                );
-                            })}
-                        </div>
-                    </div>
-                ),
+                                    </span>
+                                )}
+                            </Button>
+                        );
+                    })}
+                </div>
             )}
         </div>
     );

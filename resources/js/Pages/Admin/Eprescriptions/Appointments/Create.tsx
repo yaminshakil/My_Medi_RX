@@ -76,7 +76,6 @@ export default function Create(props) {
                         data={data}
                         setData={setData}
                         selectedChamber={selectedChamber}
-                        appointments={props.appointments}
                     />
                 )}
 

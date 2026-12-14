@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\Eprescriptions\MedicineDurationController;
 use App\Http\Controllers\Admin\Eprescriptions\PrescriptionController;
 use App\Http\Controllers\Admin\Eprescriptions\VitalController;
 use App\Http\Controllers\Api\V1\Prescriptions\PrescriptionVerificationController;
+use App\Http\Controllers\Eprescriptions\AppointmentSlotController;
 use Illuminate\Support\Facades\Route;
 
 // Route::group(['middleware' => ['web', 'auth']], function () {
@@ -24,6 +25,7 @@ Route::prefix('admin')->middleware(['web', 'auth', 'profile.exists', 'role.redir
     /* Appointments */
     Route::get('appointments/today', [AppointmentController::class, 'getTodaysAppointment'])->name('appointments.today');
     Route::get('appointments/new', [AppointmentController::class, 'getNewAppointment'])->name('appointments.new');
+    Route::get('appointments/slots', AppointmentSlotController::class)->name('appointments.slots');
     Route::resource('appointments', AppointmentController::class);
     Route::post('appointments/changestatus', [AppointmentController::class, 'changeStatus'])->name('appointments.changestatus');
 });

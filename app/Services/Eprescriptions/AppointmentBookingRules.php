@@ -16,11 +16,17 @@ use Illuminate\Validation\ValidationException;
  * Checks a booking before it is saved: the chamber is the doctor's, the doctor
  * is working at that time (hospital roster, weekly hours, approved leave) and
  * neither the doctor's slot nor the patient's day is already taken.
+ *
+ * The same rules list the bookable slots of a day, so the booking form only
+ * offers times the server will accept.
  */
 class AppointmentBookingRules
 {
     /** Statuses that no longer hold a slot. */
     public const FREED_STATUSES = ['cancelled', 'absent'];
+
+    /** Slot length when a chamber does not set one. */
+    public const DEFAULT_SLOT_MINUTES = 15;
 
     /**
      * @param  array<string, mixed>  $booking  doctor_id, patient_id, chamber_id, appointment_date and optional appointment_time
@@ -29,40 +35,82 @@ class AppointmentBookingRules
      */
     public function ensureBookable(array $booking, ?Appointment $ignore = null): void
     {
-        $doctorId = (int) $booking['doctor_id'];
-        $date = CarbonImmutable::parse($booking['appointment_date'])->startOfDay();
-        $time = $this->normaliseTime($booking['appointment_time'] ?? null);
-
         $chamber = DoctorChamber::query()
             ->whereKey($booking['chamber_id'])
-            ->where('doctor_id', $doctorId)
+            ->where('doctor_id', (int) $booking['doctor_id'])
             ->first();
 
         if ($chamber === null) {
             $this->fail('chamber_id', 'This chamber does not belong to the selected doctor.');
         }
 
-        $doctorName = $this->doctorName($doctorId);
+        $day = $this->day($chamber, CarbonImmutable::parse($booking['appointment_date']), $ignore);
+        $time = $this->normaliseTime($booking['appointment_time'] ?? null);
 
-        if ($chamber->hospital_id !== null) {
-            $this->ensureNotOnLeave($chamber->hospital_id, $doctorId, $doctorName, $date, $time);
-            $this->ensureScheduled($chamber->hospital_id, $doctorId, $doctorName, $date, $time);
+        $violation = $this->dayViolation($day)
+            ?? ($time !== null ? $this->hoursViolation($day, $time) : null)
+            ?? $this->patientViolation($day, (int) $booking['patient_id'])
+            ?? ($time !== null ? $this->takenViolation($day, $time) : null);
+
+        if ($violation !== null) {
+            $this->fail($violation['field'], $violation['message']);
+        }
+    }
+
+    /**
+     * Every slot the chamber offers on a day, each marked available or with the
+     * reason it cannot be booked. A day the doctor does not work comes back
+     * closed, with the reason.
+     *
+     * @return array{closed: string|null, hours: string|null, slots: list<array{time: string, label: string, status: string, reason: string|null}>}
+     */
+    public function slotsFor(DoctorChamber $chamber, CarbonImmutable $date, ?Appointment $ignore = null, ?CarbonImmutable $now = null): array
+    {
+        $now ??= CarbonImmutable::now();
+        $day = $this->day($chamber, $date, $ignore);
+
+        if ($closed = $this->dayViolation($day)) {
+            return ['closed' => $closed['message'], 'hours' => null, 'slots' => []];
         }
 
-        $sameDay = Appointment::query()
-            ->where('doctor_id', $doctorId)
-            ->whereDate('appointment_date', $date->toDateString())
-            ->whereNotIn('status', self::FREED_STATUSES)
-            ->when($ignore, fn ($query) => $query->whereKeyNot($ignore->getKey()))
-            ->get(['id', 'patient_id', 'appointment_time']);
+        $sessions = $this->chamberSessions($chamber, $day['date']);
 
-        if ($sameDay->contains('patient_id', (int) $booking['patient_id'])) {
-            $this->fail('patient_id', "This patient already has an appointment with {$doctorName} on {$date->format('j M Y')}.");
+        if ($sessions->isEmpty() && $day['windows'] !== null) {
+            $sessions = $day['windows']->map(fn (array $window): array => [...$window, 'step' => self::DEFAULT_SLOT_MINUTES]);
         }
 
-        if ($time !== null && $sameDay->contains(fn (Appointment $other): bool => $other->appointment_time?->format('H:i') === $time)) {
-            $this->fail('appointment_time', "{$doctorName} already has an appointment at {$time} on {$date->format('j M Y')}. Please choose another time.");
+        if ($sessions->isEmpty()) {
+            return [
+                'closed' => "No consultation hours are set for this chamber on {$day['date']->format('l')}s.",
+                'hours'  => null,
+                'slots'  => [],
+            ];
         }
+
+        $slots = $sessions
+            ->flatMap(fn (array $session): array => $this->times($session['from'], $session['to'], $session['step']))
+            ->unique()
+            ->sort()
+            ->map(function (string $time) use ($day, $now): array {
+                $violation = $day['date']->isSameDay($now) && $time <= $now->format('H:i')
+                    ? ['code' => 'past', 'message' => 'This time has already passed.']
+                    : ($this->hoursViolation($day, $time) ?? $this->takenViolation($day, $time));
+
+                return [
+                    'time'   => "{$time}:00",
+                    'label'  => CarbonImmutable::createFromFormat('H:i', $time)->format('g:i A'),
+                    'status' => $violation['code'] ?? 'available',
+                    'reason' => $violation['message'] ?? null,
+                ];
+            })
+            ->values()
+            ->all();
+
+        $hours = ($day['windows'] ?? $sessions)
+            ->map(fn (array $window): string => "{$window['from']}–{$window['to']}")
+            ->implode(', ');
+
+        return ['closed' => null, 'hours' => $hours, 'slots' => $slots];
     }
 
     /**
@@ -84,68 +132,138 @@ class AppointmentBookingRules
             || in_array($appointment->status, self::FREED_STATUSES, true);
     }
 
-    private function ensureNotOnLeave(int $hospitalId, int $doctorId, string $doctorName, CarbonImmutable $date, ?string $time): void
+    /**
+     * Everything the rules need to know about one doctor's day, loaded once.
+     *
+     * @return array{doctorName: string, date: CarbonImmutable, fullDayLeave: bool, partLeaves: Collection<int, array{from: string, to: string}>, windows: Collection<int, array{from: string, to: string}>|null, booked: Collection<int, array{patient_id: int, time: string|null}>}
+     */
+    private function day(DoctorChamber $chamber, CarbonImmutable $date, ?Appointment $ignore): array
     {
-        $leaves = DoctorLeave::query()
-            ->where('hospital_id', $hospitalId)
+        $date = $date->startOfDay();
+        $doctorId = (int) $chamber->doctor_id;
+
+        $leaves = $chamber->hospital_id === null ? collect() : DoctorLeave::query()
+            ->where('hospital_id', $chamber->hospital_id)
             ->where('doctor_id', $doctorId)
             ->where('status', 'approved')
             ->whereDate('start_date', '<=', $date->toDateString())
             ->whereDate('end_date', '>=', $date->toDateString())
-            ->get();
+            ->get(['start_time', 'end_time']);
 
-        foreach ($leaves as $leave) {
-            if ($leave->start_time === null) {
-                $this->fail('appointment_date', "{$doctorName} is on leave on {$date->format('j M Y')}. Please choose another day.");
-            }
+        $booked = Appointment::query()
+            ->where('doctor_id', $doctorId)
+            ->whereDate('appointment_date', $date->toDateString())
+            ->whereNotIn('status', self::FREED_STATUSES)
+            ->when($ignore, fn ($query) => $query->whereKeyNot($ignore->getKey()))
+            ->get(['id', 'patient_id', 'appointment_time'])
+            ->map(fn (Appointment $appointment): array => [
+                'patient_id' => (int) $appointment->patient_id,
+                'time'       => $appointment->appointment_time?->format('H:i'),
+            ]);
 
-            $from = substr($leave->start_time, 0, 5);
-            $to = substr($leave->end_time, 0, 5);
-
-            if ($time !== null && $time >= $from && $time < $to) {
-                $this->fail('appointment_time', "{$doctorName} is on leave from {$from} to {$to} on {$date->format('j M Y')}. Please choose another time.");
-            }
-        }
+        return [
+            'doctorName'   => $this->doctorName($doctorId),
+            'date'         => $date,
+            'fullDayLeave' => $leaves->contains(fn (DoctorLeave $leave): bool => $leave->start_time === null),
+            'partLeaves'   => $leaves
+                ->filter(fn (DoctorLeave $leave): bool => $leave->start_time !== null)
+                ->map(fn (DoctorLeave $leave): array => [
+                    'from' => substr($leave->start_time, 0, 5),
+                    'to'   => substr($leave->end_time, 0, 5),
+                ])
+                ->values(),
+            'windows' => $chamber->hospital_id === null ? null : $this->workingWindows($chamber->hospital_id, $doctorId, $date),
+            'booked'  => $booked,
+        ];
     }
 
     /**
-     * Hospitals that keep a schedule for the doctor (a roster or weekly hours)
-     * only take bookings inside it. A roster for the day wins over weekly hours;
-     * a day whose rostered shifts are all cancelled has no hours at all.
+     * @param  array<string, mixed>  $day
+     * @return array{field: string, code: string, message: string}|null
      */
-    private function ensureScheduled(int $hospitalId, int $doctorId, string $doctorName, CarbonImmutable $date, ?string $time): void
+    private function dayViolation(array $day): ?array
+    {
+        $date = $day['date'];
+
+        if ($day['fullDayLeave']) {
+            return $this->violation('appointment_date', 'leave', "{$day['doctorName']} is on leave on {$date->format('j M Y')}. Please choose another day.");
+        }
+
+        if ($day['windows'] !== null && $day['windows']->isEmpty()) {
+            return $this->violation('appointment_date', 'off_duty', "{$day['doctorName']} is not scheduled at this hospital on {$date->format('l, j M Y')}. Please choose another day.");
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $day
+     * @return array{field: string, code: string, message: string}|null
+     */
+    private function hoursViolation(array $day, string $time): ?array
+    {
+        $date = $day['date']->format('j M Y');
+
+        foreach ($day['partLeaves'] as $leave) {
+            if ($time >= $leave['from'] && $time < $leave['to']) {
+                return $this->violation('appointment_time', 'leave', "{$day['doctorName']} is on leave from {$leave['from']} to {$leave['to']} on {$date}. Please choose another time.");
+            }
+        }
+
+        if ($day['windows'] === null) {
+            return null;
+        }
+
+        $fits = $day['windows']->contains(fn (array $window): bool => $time >= $window['from'] && $time < $window['to']);
+
+        if ($fits) {
+            return null;
+        }
+
+        $hours = $day['windows']->map(fn (array $window): string => "{$window['from']}–{$window['to']}")->implode(', ');
+
+        return $this->violation('appointment_time', 'off_duty', "{$day['doctorName']} works {$hours} on {$date}. Please choose a time within those hours.");
+    }
+
+    /**
+     * @param  array<string, mixed>  $day
+     * @return array{field: string, code: string, message: string}|null
+     */
+    private function patientViolation(array $day, int $patientId): ?array
+    {
+        return $day['booked']->contains('patient_id', $patientId)
+            ? $this->violation('patient_id', 'patient', "This patient already has an appointment with {$day['doctorName']} on {$day['date']->format('j M Y')}.")
+            : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $day
+     * @return array{field: string, code: string, message: string}|null
+     */
+    private function takenViolation(array $day, string $time): ?array
+    {
+        return $day['booked']->contains('time', $time)
+            ? $this->violation('appointment_time', 'booked', "{$day['doctorName']} already has an appointment at {$time} on {$day['date']->format('j M Y')}. Please choose another time.")
+            : null;
+    }
+
+    /**
+     * The doctor's working hours at a hospital on a day, or null when the
+     * hospital keeps no schedule for them (then any time is allowed). A roster
+     * for the day wins over weekly hours; a day whose rostered shifts are all
+     * cancelled has no hours at all.
+     *
+     * @return Collection<int, array{from: string, to: string}>|null
+     */
+    private function workingWindows(int $hospitalId, int $doctorId, CarbonImmutable $date): ?Collection
     {
         $hasRoster = DoctorRoster::query()->where('hospital_id', $hospitalId)->where('doctor_id', $doctorId)->exists();
         $hasWeeklyHours = DoctorAvailability::query()->where('hospital_id', $hospitalId)->where('doctor_id', $doctorId)->exists();
 
         if (! $hasRoster && ! $hasWeeklyHours) {
-            return;
+            return null;
         }
 
-        $windows = $this->workingWindows($hospitalId, $doctorId, $date);
-
-        if ($windows->isEmpty()) {
-            $this->fail('appointment_date', "{$doctorName} is not scheduled at this hospital on {$date->format('l, j M Y')}. Please choose another day.");
-        }
-
-        if ($time === null) {
-            return;
-        }
-
-        $fits = $windows->contains(fn (array $window): bool => $time >= $window['from'] && $time < $window['to']);
-
-        if (! $fits) {
-            $hours = $windows->map(fn (array $window): string => "{$window['from']}–{$window['to']}")->implode(', ');
-
-            $this->fail('appointment_time', "{$doctorName} works {$hours} on {$date->format('j M Y')}. Please choose a time within those hours.");
-        }
-    }
-
-    /**
-     * @return Collection<int, array{from: string, to: string}>
-     */
-    private function workingWindows(int $hospitalId, int $doctorId, CarbonImmutable $date): Collection
-    {
         $shifts = DoctorRoster::query()
             ->where('hospital_id', $hospitalId)
             ->where('doctor_id', $doctorId)
@@ -168,6 +286,54 @@ class AppointmentBookingRules
             ])
             ->sortBy('from')
             ->values();
+    }
+
+    /**
+     * The chamber's own consultation sessions for the weekday.
+     *
+     * @return Collection<int, array{from: string, to: string, step: int}>
+     */
+    private function chamberSessions(DoctorChamber $chamber, CarbonImmutable $date): Collection
+    {
+        return collect($chamber->schedules ?? [])
+            ->filter(fn ($session): bool => is_array($session)
+                && (string) ($session['day'] ?? '') === (string) $date->dayOfWeek
+                && ! empty($session['start_time'])
+                && ! empty($session['end_time']))
+            ->map(fn (array $session): array => [
+                'from' => substr($session['start_time'], 0, 5),
+                'to'   => substr($session['end_time'], 0, 5),
+                'step' => max(5, (int) ($session['slot_duration'] ?? 0) ?: self::DEFAULT_SLOT_MINUTES),
+            ])
+            ->sortBy('from')
+            ->values();
+    }
+
+    /**
+     * Start times from `from` up to, but not including, `to`.
+     *
+     * @return list<string>
+     */
+    private function times(string $from, string $to, int $step): array
+    {
+        $times = [];
+        $current = CarbonImmutable::createFromFormat('H:i', $from);
+        $end = CarbonImmutable::createFromFormat('H:i', $to);
+
+        while ($current->lessThan($end)) {
+            $times[] = $current->format('H:i');
+            $current = $current->addMinutes($step);
+        }
+
+        return $times;
+    }
+
+    /**
+     * @return array{field: string, code: string, message: string}
+     */
+    private function violation(string $field, string $code, string $message): array
+    {
+        return ['field' => $field, 'code' => $code, 'message' => $message];
     }
 
     private function normaliseTime(mixed $time): ?string

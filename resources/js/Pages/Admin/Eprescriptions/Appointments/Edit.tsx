@@ -92,7 +92,7 @@ export default function Edit(props) {
                         data={data}
                         setData={setData}
                         selectedChamber={selectedChamber}
-                        appointments={props.appointments}
+                        ignoreAppointmentId={props.appointment.id}
                     />
                 )}
 

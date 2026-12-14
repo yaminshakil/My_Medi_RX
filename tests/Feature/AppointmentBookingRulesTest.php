@@ -192,6 +192,116 @@ class AppointmentBookingRulesTest extends TestCase
         $this->assertSame('Bring previous reports', $appointment->fresh()->notes);
     }
 
+    public function test_slots_mark_each_time_with_why_it_cannot_be_booked(): void
+    {
+        $this->chamberHours('09:00', '12:00', 30);
+        $this->roster('09:00', '11:00');
+        $this->leave(['start_time' => '09:30:00', 'end_time' => '10:00:00']);
+        Appointment::factory()->for($this->chamber, 'chamber')->create($this->slot('10:00:00'));
+        Appointment::factory()->for($this->chamber, 'chamber')->cancelled()->create([
+            ...$this->slot('10:30:00'),
+            'patient_id' => Patient::factory()->create()->id,
+        ]);
+
+        $this->slots()
+            ->assertOk()
+            ->assertJsonPath('closed', null)
+            ->assertJsonPath('hours', '09:00–11:00')
+            ->assertJsonPath('slots', [
+                ['time' => '09:00:00', 'label' => '9:00 AM', 'status' => 'available', 'reason' => null],
+                ['time' => '09:30:00', 'label' => '9:30 AM', 'status' => 'leave', 'reason' => 'Nadia Islam is on leave from 09:30 to 10:00 on 22 Dec 2026. Please choose another time.'],
+                ['time' => '10:00:00', 'label' => '10:00 AM', 'status' => 'booked', 'reason' => 'Nadia Islam already has an appointment at 10:00 on 22 Dec 2026. Please choose another time.'],
+                ['time' => '10:30:00', 'label' => '10:30 AM', 'status' => 'available', 'reason' => null],
+                ['time' => '11:00:00', 'label' => '11:00 AM', 'status' => 'off_duty', 'reason' => 'Nadia Islam works 09:00–11:00 on 22 Dec 2026. Please choose a time within those hours.'],
+                ['time' => '11:30:00', 'label' => '11:30 AM', 'status' => 'off_duty', 'reason' => 'Nadia Islam works 09:00–11:00 on 22 Dec 2026. Please choose a time within those hours.'],
+            ]);
+    }
+
+    public function test_a_day_the_doctor_does_not_work_comes_back_closed(): void
+    {
+        $this->chamberHours('09:00', '12:00', 30);
+        $this->leave();
+
+        $this->slots()
+            ->assertJsonPath('closed', 'Nadia Islam is on leave on 22 Dec 2026. Please choose another day.')
+            ->assertJsonPath('slots', []);
+    }
+
+    public function test_slots_follow_the_roster_when_the_chamber_sets_no_hours(): void
+    {
+        $this->roster('09:00', '10:00');
+
+        $this->slots()
+            ->assertJsonPath('hours', '09:00–10:00')
+            ->assertJsonPath('slots.*.time', ['09:00:00', '09:15:00', '09:30:00', '09:45:00']);
+    }
+
+    public function test_a_chamber_without_hours_or_roster_has_no_slots(): void
+    {
+        $this->slots()
+            ->assertJsonPath('closed', 'No consultation hours are set for this chamber on Tuesdays.')
+            ->assertJsonPath('slots', []);
+    }
+
+    public function test_times_already_passed_today_cannot_be_picked(): void
+    {
+        $this->travelTo('2026-12-22 10:10:00');
+        $this->chamberHours('10:00', '11:00', 30);
+
+        $this->slots()
+            ->assertJsonPath('slots.0.status', 'past')
+            ->assertJsonPath('slots.1.status', 'available');
+    }
+
+    public function test_editing_frees_only_the_appointments_own_slot(): void
+    {
+        $this->chamberHours('10:00', '11:00', 30);
+        $mine = Appointment::factory()->for($this->chamber, 'chamber')->create($this->slot('10:00:00'));
+        $otherDoctorsAppointment = Appointment::factory()->create();
+
+        $this->slots(['ignore' => $mine->id])->assertJsonPath('slots.0.status', 'available');
+        $this->slots(['ignore' => $otherDoctorsAppointment->id])->assertJsonPath('slots.0.status', 'booked');
+        $this->slots()->assertJsonPath('slots.0.status', 'booked');
+    }
+
+    public function test_the_mobile_api_lists_the_same_slots(): void
+    {
+        $this->chamberHours('10:00', '11:00', 30);
+        Appointment::factory()->for($this->chamber, 'chamber')->create($this->slot('10:30:00'));
+
+        $this->actingAs($this->doctor, 'api')
+            ->getJson('/api/v1/appointments/slots?'.http_build_query(['chamber_id' => $this->chamber->id, 'date' => self::DAY]))
+            ->assertOk()
+            ->assertJsonPath('slots.*.status', ['available', 'booked']);
+    }
+
+    public function test_slot_requests_are_validated(): void
+    {
+        $this->actingAs($this->doctor)
+            ->getJson(route('appointments.slots', ['chamber_id' => 999999, 'date' => '22-12-2026']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['chamber_id', 'date']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $query
+     */
+    private function slots(array $query = []): TestResponse
+    {
+        return $this->actingAs($this->doctor)->getJson(route('appointments.slots', [
+            'chamber_id' => $this->chamber->id,
+            'date'       => self::DAY,
+            ...$query,
+        ]));
+    }
+
+    private function chamberHours(string $from, string $to, int $slotMinutes): void
+    {
+        $this->chamber->update(['schedules' => [
+            ['day' => '2', 'start_time' => $from, 'end_time' => $to, 'slot_duration' => (string) $slotMinutes],
+        ]]);
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      */
