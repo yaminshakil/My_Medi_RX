@@ -11,9 +11,11 @@ use App\Models\EmailTemplate;
 use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\AppointmentBookedNotification;
+use App\Services\Eprescriptions\AppointmentBookingRules;
 use App\Services\Eprescriptions\AppointmentNumberService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -29,8 +31,10 @@ class AppointmentRepository implements AppointmentRepositoryInterface
 
     protected $patient_id;
 
-    public function __construct(AppointmentNumberService $appointmentnumber)
-    {
+    public function __construct(
+        AppointmentNumberService $appointmentnumber,
+        private AppointmentBookingRules $bookingRules,
+    ) {
         $this->appointmentnumber = $appointmentnumber;
 
         $this->user = Auth::user();
@@ -130,14 +134,22 @@ class AppointmentRepository implements AppointmentRepositoryInterface
 
     public function create(array $data): ?Appointment
     {
-        $appointmentnumber = $this->appointmentnumber->generate();
-        $data += ['appointment_number' => $appointmentnumber];
-
         if ($this->doctor_id !== null) {
             $data['doctor_id'] = $this->doctor_id;
         }
 
-        $appointment = Appointment::create($data);
+        $appointment = DB::transaction(function () use ($data): Appointment {
+            $this->lockDoctorSchedule((int) $data['doctor_id']);
+
+            if (! in_array($data['status'] ?? 'pending', AppointmentBookingRules::FREED_STATUSES, true)) {
+                $this->bookingRules->ensureBookable($data);
+            }
+
+            $data += ['appointment_number' => $this->appointmentnumber->generate()];
+
+            return Appointment::create($data);
+        });
+
         $this->notifyDoctorOfAppointment($appointment);
 
         return $appointment;
@@ -182,12 +194,34 @@ class AppointmentRepository implements AppointmentRepositoryInterface
 
     public function update(array $data, int $id): int
     {
-        $appointment = Appointment::findOrFail($id);
+        DB::transaction(function () use ($data, $id): void {
+            $appointment = Appointment::findOrFail($id);
 
-        $appointment->update($data);
-        $appointment->save();
+            if ($this->bookingRules->needsRecheck($appointment, $data)) {
+                $this->lockDoctorSchedule((int) ($data['doctor_id'] ?? $appointment->doctor_id));
+                $this->bookingRules->ensureBookable([
+                    'doctor_id'        => $data['doctor_id'] ?? $appointment->doctor_id,
+                    'patient_id'       => $data['patient_id'] ?? $appointment->patient_id,
+                    'chamber_id'       => $data['chamber_id'] ?? $appointment->chamber_id,
+                    'appointment_date' => $data['appointment_date'] ?? $appointment->appointment_date,
+                    'appointment_time' => array_key_exists('appointment_time', $data)
+                        ? $data['appointment_time']
+                        : $appointment->appointment_time?->format('H:i:s'),
+                ], $appointment);
+            }
+
+            $appointment->update($data);
+        });
 
         return $id;
+    }
+
+    /**
+     * Serialises bookings for one doctor so two requests cannot take the same slot.
+     */
+    private function lockDoctorSchedule(int $doctorId): void
+    {
+        User::query()->whereKey($doctorId)->lockForUpdate()->first(['id']);
     }
 
     public function delete(int $id): bool

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\ApiResponseService;
 use App\Services\Eprescriptions\AppointmentService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 class AppointmentController extends Controller
 {
@@ -178,6 +179,8 @@ class AppointmentController extends Controller
                 $appointment,
                 'Appointments booked successfully!'
             );
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', 'Doctor does not have a chamber.');
         }

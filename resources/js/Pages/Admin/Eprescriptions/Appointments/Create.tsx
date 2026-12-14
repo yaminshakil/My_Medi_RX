@@ -1,5 +1,6 @@
 import AppointmentCalendar from "@/components/Appointments/AppointmentCalendar";
 import AvailableTimeSlot from "@/components/Appointments/AvailableTimeSlot";
+import BookingErrors from "@/components/Appointments/BookingErrors";
 import ConfirmBtn from "@/components/Appointments/ConfirmBtn";
 import PatientSearchSelect from "@/components/Appointments/PatientSearchSelect";
 import SelectChamber from "@/components/Appointments/SelectChamber";
@@ -80,6 +81,7 @@ export default function Create(props) {
                 )}
 
                 {/* Submit */}
+                <BookingErrors errors={errors} />
                 {data.appointment_time && (
                     <ConfirmBtn
                         handleSubmit={handleSubmit}

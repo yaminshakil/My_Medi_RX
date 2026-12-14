@@ -1,5 +1,6 @@
 import AppointmentCalendar from "@/components/Appointments/AppointmentCalendar";
 import AvailableTimeSlot from "@/components/Appointments/AvailableTimeSlot";
+import BookingErrors from "@/components/Appointments/BookingErrors";
 import EditPatientSearchSelect from "@/components/Appointments/EditPatientSearchSelect";
 import SelectChamber from "@/components/Appointments/SelectChamber";
 import UpdateBtn from "@/components/Appointments/UpdateBtn";
@@ -18,7 +19,7 @@ export default function Edit(props) {
         props.appointment.chamber,
     );
 
-    const { data, setData, put, processing } = useForm({
+    const { data, setData, put, errors, processing } = useForm({
         doctor_id: props.appointment.doctor_id,
         patient_id: props.appointment.patient_id,
         chamber_id: props.appointment.chamber_id,
@@ -96,6 +97,7 @@ export default function Edit(props) {
                 )}
 
                 {/* Submit */}
+                <BookingErrors errors={errors} />
                 {data.appointment_time && (
                     <UpdateBtn
                         handleSubmit={handleSubmit}

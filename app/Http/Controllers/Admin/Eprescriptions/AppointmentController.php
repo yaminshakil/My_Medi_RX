@@ -14,6 +14,7 @@ use App\Services\Eprescriptions\AppointmentService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class AppointmentController extends Controller
@@ -159,6 +160,10 @@ class AppointmentController extends Controller
             $this->appointmentService->appointmentMail($appointment, $templateSlug);
 
             return redirect()->route('appointments.index')->with('success', 'Appointments booked successfully');
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (ValidationException $e) {
+            return back()->with('error', collect($e->errors())->flatten()->first());
         } catch (\Exception $e) {
             return back()->with('error', 'Doctor does not have a chamber.');
         }
