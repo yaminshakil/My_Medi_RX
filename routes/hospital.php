@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\Hospitals\DepartmentController;
 use App\Http\Controllers\Admin\Hospitals\DoctorRosterController;
 use App\Http\Controllers\Admin\Hospitals\DoctorRosterLookupController;
 use App\Http\Controllers\Admin\Hospitals\HospitalController;
+use App\Http\Controllers\Admin\Hospitals\HospitalReportController;
 use App\Http\Controllers\Admin\Hospitals\HospitalVerificationController;
 use App\Http\Controllers\Frontend\Diagnostic\DiagnosticController;
 use Illuminate\Support\Facades\Route;
@@ -105,6 +106,13 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::post('/doctor-leaves', [DoctorRosterController::class, 'storeLeave'])->name('doctor-leaves.store');
     Route::patch('/doctor-leaves/{leave}/approve', [DoctorRosterController::class, 'approveLeave'])->name('doctor-leaves.approve');
     Route::patch('/doctor-leaves/{leave}/reject', [DoctorRosterController::class, 'rejectLeave'])->name('doctor-leaves.reject');
+});
+
+Route::middleware(['auth', 'verified', 'role:Admin|Hospital'])->prefix('admin')->name('hospital.reports.')->group(function () {
+    Route::get('/hospital-reports', [HospitalReportController::class, 'index'])->name('index');
+    Route::get('/hospital-reports/export/{format}', [HospitalReportController::class, 'export'])
+        ->whereIn('format', ['csv', 'pdf'])
+        ->name('export');
 });
 
 Route::prefix('admin/api')->middleware('auth')->group(function () {
