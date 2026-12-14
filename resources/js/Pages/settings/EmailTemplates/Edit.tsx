@@ -58,7 +58,7 @@ export default function Edit({ template }) {
             <div className="flex h-full flex-1 flex-col items-center gap-4 overflow-x-auto rounded-xl p-4">
                 <div className="relative w-full overflow-x-auto shadow-md sm:rounded-lg">
                     <table className="w-full text-left text-sm text-gray-500 rtl:text-right dark:text-gray-400">
-                        <thead className="bg-[var(--base-color)] text-xs text-gray-700 uppercase dark:bg-gray-700 dark:text-gray-400">
+                        <thead className="border-b border-border bg-muted text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                             <tr>
                                 <th className="px-6 py-4 text-white">
                                     Short Code

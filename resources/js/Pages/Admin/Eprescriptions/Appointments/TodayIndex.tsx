@@ -219,8 +219,8 @@ export default function TodayIndex(props) {
                 <div className="relative overflow-x-auto shadow-md sm:rounded-lg">
                     <div className="inline-block min-w-full">
                         <table className="w-full border text-left text-sm text-gray-500 rtl:text-right dark:text-gray-400">
-                            <thead className="bg-[var(--base-color)] text-xs text-gray-700 uppercase dark:bg-gray-700 dark:text-gray-400">
-                                <tr className="bg-[var(--base-color)]">
+                            <thead className="border-b border-border bg-muted text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                <tr>
                                     {[
                                         "appointment_number",
                                         "name",
@@ -233,7 +233,7 @@ export default function TodayIndex(props) {
                                         <th
                                             key={field}
                                             onClick={() => handleSort(field)}
-                                            className="cursor-pointer border px-4 py-4 text-white"
+                                            className="cursor-pointer px-4 py-3 hover:text-foreground"
                                         >
                                             <div className="flex items-center space-x-1">
                                                 <span className="capitalize">
@@ -247,7 +247,7 @@ export default function TodayIndex(props) {
                                     ))}
                                     <th
                                         scope="col"
-                                        className="border px-6 py-4 text-center text-white"
+                                        className="px-6 py-3 text-center"
                                     >
                                         Actions
                                     </th>

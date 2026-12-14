@@ -36,17 +36,29 @@ export default function AppearanceToggleDropdown({
                         className="h-9 w-9 rounded-md"
                     >
                         {getCurrentIcon()}
-                        <span className="sr-only">Toggle theme</span>
+                        <span className="sr-only">Change theme</span>
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => updateAppearance("light")}>
+                    <DropdownMenuItem
+                        onClick={() => updateAppearance("light")}
+                        className={
+                            appearance === "light"
+                                ? "bg-accent font-medium"
+                                : ""
+                        }
+                    >
                         <span className="flex items-center gap-2">
                             <Sun className="h-5 w-5" />
                             Light
                         </span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => updateAppearance("dark")}>
+                    <DropdownMenuItem
+                        onClick={() => updateAppearance("dark")}
+                        className={
+                            appearance === "dark" ? "bg-accent font-medium" : ""
+                        }
+                    >
                         <span className="flex items-center gap-2">
                             <Moon className="h-5 w-5" />
                             Dark
@@ -54,6 +66,11 @@ export default function AppearanceToggleDropdown({
                     </DropdownMenuItem>
                     <DropdownMenuItem
                         onClick={() => updateAppearance("system")}
+                        className={
+                            appearance === "system"
+                                ? "bg-accent font-medium"
+                                : ""
+                        }
                     >
                         <span className="flex items-center gap-2">
                             <Monitor className="h-5 w-5" />

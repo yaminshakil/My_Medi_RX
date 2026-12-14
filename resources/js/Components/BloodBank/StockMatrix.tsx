@@ -23,7 +23,7 @@ export default function StockMatrix({ stock, onRequest }) {
                                 className="px-1 pb-1 text-left text-sm font-medium text-slate-600"
                             >
                                 {c.label}
-                                <span className="ml-2 font-normal text-slate-400">
+                                <span className="ml-2 font-normal text-slate-500">
                                     {totals.by_component[c.value]}
                                 </span>
                             </th>

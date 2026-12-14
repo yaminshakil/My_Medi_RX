@@ -37,19 +37,21 @@
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
         <style>
             html {
-                background-color: oklch(1 0 0);
+                background-color: oklch(0.982 0.004 250);
             }
 
             html.dark {
-                background-color: oklch(0.145 0 0);
+                background-color: oklch(0.165 0.02 262);
             }
+            @php($themeColors = app(\App\Services\Settings\ThemeColorService::class))
             :root {
-                --base-color: {{ $appSettings['site_base_color'] ?? '#1656ad' }};
-                --footer-bgcolor: {{ $appSettings['site_footer_bgcolor'] ?? '#334461' }};
-                --footerbottom-bgcolor: {{ $appSettings['site_footer_bottom_bgcolor'] ?? '#343b54' }};
-                --headertop-bgcolor: {{ $appSettings['site_header_top_bgcolor'] ?? '#343b54' }};
-                --btn-base-color: {{ $appSettings['site_button_bgcolor'] ?? '#4b80c7' }};
-                --btn-base-hover-color: {{ $appSettings['site_button_hover_bgcolor'] ?? '#061f40' }};
+                {{-- Admin-chosen colors, darkened only if white text on them would be hard to read. --}}
+                --base-color: {{ $themeColors->readableWithWhiteText($appSettings['site_base_color'] ?? null, '#1656ad') }};
+                --footer-bgcolor: {{ $themeColors->readableWithWhiteText($appSettings['site_footer_bgcolor'] ?? null, '#334461') }};
+                --footerbottom-bgcolor: {{ $themeColors->readableWithWhiteText($appSettings['site_footer_bottom_bgcolor'] ?? null, '#343b54') }};
+                --headertop-bgcolor: {{ $themeColors->readableWithWhiteText($appSettings['site_header_top_bgcolor'] ?? null, '#343b54') }};
+                --btn-base-color: {{ $themeColors->readableWithWhiteText($appSettings['site_button_bgcolor'] ?? null, '#4b80c7') }};
+                --btn-base-hover-color: {{ $themeColors->readableWithWhiteText($appSettings['site_button_hover_bgcolor'] ?? null, '#061f40') }};
             }
         </style>
 

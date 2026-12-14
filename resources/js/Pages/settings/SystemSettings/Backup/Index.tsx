@@ -81,15 +81,11 @@ export default function Index() {
                 <div className="relative overflow-x-auto shadow-md sm:rounded-lg">
                     <div className="inline-block min-w-full">
                         <table className="w-full border text-left text-sm text-gray-500 rtl:text-right dark:text-gray-400">
-                            <thead className="bg-[var(--base-color)] text-xs text-gray-700 uppercase dark:bg-gray-700 dark:text-gray-400">
-                                <tr className="bg-[var(--base-color)]">
-                                    <th className="border p-4 text-white">
-                                        Name
-                                    </th>
-                                    <th className="border p-4 text-white">
-                                        Date
-                                    </th>
-                                    <th className="border p-4 text-center text-white">
+                            <thead className="border-b border-border bg-muted text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                <tr>
+                                    <th className="px-4 py-3">Name</th>
+                                    <th className="px-4 py-3">Date</th>
+                                    <th className="px-4 py-3 text-center">
                                         Actions
                                     </th>
                                 </tr>

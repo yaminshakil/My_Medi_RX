@@ -6,6 +6,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/Components/ui/dropdown-menu";
+import AppearanceToggleDropdown from "@/Components/appearance-dropdown";
 import { Link, usePage } from "@inertiajs/react";
 import { AlignJustify, Mail, Phone } from "lucide-react";
 import React, { useState } from "react";
@@ -20,8 +21,9 @@ export default function Navbar() {
 
     // start mobile first plus facile
     return (
-        <nav className="sticky top-0 right-0 left-0 z-50 flex w-full flex-col items-center bg-[var(--base-color)] dark:bg-gray-800">
-            <div className="flex min-h-5 w-full flex-wrap items-center justify-center gap-5 bg-[var(--headertop-bgcolor)] p-1 md:flex-nowrap dark:bg-gray-600">
+        <nav className="sticky top-0 right-0 left-0 z-50 flex w-full flex-col items-center bg-[var(--base-color)] shadow-sm dark:bg-slate-900">
+            <div className="relative flex min-h-9 w-full flex-wrap items-center justify-center gap-5 bg-[var(--headertop-bgcolor)] py-1 pr-12 pl-2 md:flex-nowrap dark:bg-slate-950">
+                <AppearanceToggleDropdown className="absolute top-1/2 right-2 -translate-y-1/2 text-white [&_button]:h-7 [&_button]:w-7 [&_button]:hover:bg-white/15 [&_button]:hover:text-white" />
                 {appSettings.site_mobile && (
                     <span className="flex items-center justify-center gap-1 text-white">
                         <Phone size={20} />
@@ -54,7 +56,8 @@ export default function Navbar() {
                         className="flex justify-end rounded ring-1 ring-white"
                         onClick={showNav}
                     >
-                        <AlignJustify className="h-6 w-6 text-gray-700" />
+                        <AlignJustify className="h-6 w-6 text-white" />
+                        <span className="sr-only">Open menu</span>
                     </button>
                     {auth?.user?.id && (
                         <div
@@ -95,7 +98,7 @@ export default function Navbar() {
                                         </DropdownMenuTrigger>
 
                                         <DropdownMenuContent
-                                            className="w-56 rounded-lg bg-white shadow-md"
+                                            className="w-56 rounded-lg shadow-md"
                                             align="end"
                                         >
                                             <DropdownMenuLabel>
@@ -235,7 +238,7 @@ export default function Navbar() {
                                     </DropdownMenuTrigger>
 
                                     <DropdownMenuContent
-                                        className="w-56 rounded-lg bg-white shadow-md"
+                                        className="w-56 rounded-lg shadow-md"
                                         align="end"
                                     >
                                         <DropdownMenuLabel>

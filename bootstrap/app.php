@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureActiveSubscription;
 use App\Http\Middleware\EnsureAdminApiRole;
 use App\Http\Middleware\EnsureProfileExists;
+use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\NotifyAdminsOfSuccessfulPost;
 use App\Http\Middleware\NotifyFirebaseOfSuccessfulApiPost;
@@ -44,7 +45,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.api'          => EnsureAdminApiRole::class,
         ]);
 
+        // The theme cookie is written by the browser, so it is stored unencrypted.
+        $middleware->encryptCookies(except: ['appearance']);
+
         $middleware->web(append: [
+            HandleAppearance::class,
             SetLocale::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

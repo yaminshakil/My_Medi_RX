@@ -1,3 +1,4 @@
+import AppearanceToggleDropdown from "@/Components/appearance-dropdown";
 import { Link, usePage } from "@inertiajs/react";
 import { type PropsWithChildren } from "react";
 
@@ -18,36 +19,53 @@ export default function AuthSimpleLayout({
     const logoUrl = appSettings?.logo
         ? `/storage/${appSettings.logo}`
         : "/default/logo.png";
+
     return (
         <div
-            className="flex min-h-svh flex-col items-center justify-center bg-background bg-cover bg-center bg-no-repeat p-6 md:p-10"
+            className="relative flex min-h-svh flex-col items-center justify-center bg-background bg-cover bg-center bg-no-repeat p-4 sm:p-6 md:p-10"
             style={{
                 backgroundImage: `url('/images/bg.jpg')`,
             }}
         >
-            <div className="w-full max-w-sm">
+            {/* Softens the photo so the form stays the focus, darker in dark mode. */}
+            <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-br from-blue-950/35 via-slate-900/20 to-blue-900/40 dark:from-black/75 dark:via-black/65 dark:to-blue-950/75"
+            />
+
+            <AppearanceToggleDropdown className="absolute top-4 right-4 z-10 rounded-md bg-card/90 text-foreground shadow-sm backdrop-blur" />
+
+            <div className="relative w-full max-w-md rounded-2xl border border-border bg-card/95 p-6 text-card-foreground shadow-[var(--shadow-card)] backdrop-blur sm:p-8">
                 <div className="flex flex-col">
                     <div className="flex flex-col items-center">
                         <Link
-                            href="#"
+                            href="/"
                             className="flex flex-col items-center gap-2 font-medium"
                         >
-                            <div className="mb-1 flex h-auto w-40 items-center justify-center rounded-md">
+                            <div className="mb-2 flex w-36 items-center justify-center overflow-hidden rounded-xl bg-white p-2 shadow-sm ring-1 ring-black/5">
                                 <img
                                     src={logoUrl}
-                                    alt="Logo"
-                                    className="container mx-auto my-4 h-auto"
+                                    alt="MediRx"
+                                    className="h-auto w-full"
                                 />
                             </div>
                             <span className="sr-only">{title}</span>
                         </Link>
 
-                        <div className="space-y-2 text-center">
-                            <h1 className="text-xl font-medium">{title}</h1>
-                            <p className="text-center text-sm text-muted-foreground">
-                                {description}
-                            </p>
-                        </div>
+                        {(title || description) && (
+                            <div className="space-y-1 text-center">
+                                {title && (
+                                    <h1 className="text-xl font-semibold text-foreground">
+                                        {title}
+                                    </h1>
+                                )}
+                                {description && (
+                                    <p className="text-sm text-muted-foreground">
+                                        {description}
+                                    </p>
+                                )}
+                            </div>
+                        )}
                     </div>
                     {children}
                 </div>

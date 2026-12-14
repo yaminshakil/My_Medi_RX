@@ -6,7 +6,7 @@ export default function FooterFrontend() {
     const { footer, appSettings } = usePage().props;
 
     return (
-        <footer className="bg-[var(--footer-bgcolor)] text-white antialiased dark:bg-gray-800">
+        <footer className="bg-[var(--footer-bgcolor)] text-white antialiased dark:bg-slate-900">
             {/* Top Section */}
             <div className="container mx-auto grid grid-cols-1 gap-8 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4">
                 {footer.map((section) => {
@@ -49,7 +49,7 @@ export default function FooterFrontend() {
                                                 link.label
                                             );
                                             const iconclassName = link.is_icon
-                                                ? "flex items-center gap-1 text-white hover:text-gray-300"
+                                                ? "flex items-center gap-1 text-white hover:text-sky-200"
                                                 : "flex items-center justify-between gap-2 border-b border-white/20 py-1 text-white hover:text-gray-300 transition-colors";
 
                                             return (
@@ -71,7 +71,7 @@ export default function FooterFrontend() {
                                                     ) : (
                                                         <Link
                                                             href={link.url}
-                                                            className="flex items-center justify-between gap-2 border-b border-white/20 py-1 text-white transition-colors hover:text-gray-300"
+                                                            className="flex items-center justify-between gap-2 border-b border-white/20 py-1 text-white transition-colors hover:text-sky-200"
                                                         >
                                                             {content}
                                                             <LucideIcons.ChevronRight className="h-4 w-4 text-white/70 transition-colors group-hover:text-white" />
@@ -112,12 +112,12 @@ export default function FooterFrontend() {
             </div>
 
             {/* Bottom Section */}
-            <div className="w-full bg-[var(--footerbottom-bgcolor)] py-4 text-center dark:bg-gray-600">
-                <p className="text-sm text-gray-200 dark:text-gray-400">
+            <div className="w-full bg-[var(--footerbottom-bgcolor)] py-4 text-center dark:bg-slate-950">
+                <p className="text-sm text-white/85">
                     &copy; {new Date().getFullYear()}
                     <a
                         href="#"
-                        className="ml-1 text-[var(--base-color)] hover:underline"
+                        className="ml-1 font-medium text-sky-300 hover:underline"
                         target="_blank"
                     >
                         {appSettings.site_title}

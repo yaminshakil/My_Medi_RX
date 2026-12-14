@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./dark-compat.css";
 
 @plugin "tailwindcss-animate";
 
@@ -40,6 +41,8 @@
 
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
+    --color-success: var(--success);
+    --color-warning: var(--warning);
 
     --color-border: var(--border);
     --color-input: var(--input);
@@ -75,79 +78,91 @@
     ::before,
     ::backdrop,
     ::file-selector-button {
-        border-color: var(--color-gray-200, currentColor);
+        border-color: var(--border, currentColor);
     }
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
+    /* MediRx palette: cool off-white surfaces, navy ink, logo blue accents. */
+    --background: oklch(0.982 0.004 250);
+    --foreground: oklch(0.22 0.03 260);
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
+    --card-foreground: oklch(0.22 0.03 260);
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --popover-foreground: oklch(0.22 0.03 260);
+    --primary: oklch(0.5 0.16 258);
+    --primary-foreground: oklch(0.99 0 0);
+    --secondary: oklch(0.955 0.012 250);
+    --secondary-foreground: oklch(0.3 0.06 258);
+    --muted: oklch(0.962 0.008 250);
+    --muted-foreground: oklch(0.48 0.025 258);
+    --accent: oklch(0.95 0.025 250);
+    --accent-foreground: oklch(0.33 0.1 258);
+    --destructive: oklch(0.56 0.22 27);
+    --destructive-foreground: oklch(0.99 0 0);
+    --success: oklch(0.56 0.14 155);
+    --warning: oklch(0.7 0.15 70);
+    --border: oklch(0.91 0.012 250);
+    --input: oklch(0.88 0.015 250);
+    --ring: oklch(0.6 0.15 258);
+    --chart-1: oklch(0.55 0.17 258);
+    --chart-2: oklch(0.65 0.13 185);
+    --chart-3: oklch(0.7 0.15 70);
+    --chart-4: oklch(0.6 0.2 300);
+    --chart-5: oklch(0.62 0.2 25);
+    --radius: 0.75rem;
+    --sidebar: oklch(0.99 0.003 250);
+    --sidebar-foreground: oklch(0.22 0.03 260);
+    --sidebar-primary: oklch(0.5 0.16 258);
+    --sidebar-primary-foreground: oklch(0.99 0 0);
+    --sidebar-accent: oklch(1 0 0 / 0.14);
+    --sidebar-accent-foreground: oklch(0.99 0 0);
+    --sidebar-border: oklch(0.91 0.012 250);
+    --sidebar-ring: oklch(0.6 0.15 258);
+    /* Brand color as text or outline: the admin-set color itself in light mode. */
+    --base-color-text: var(--base-color);
+    --shadow-card: 0 1px 2px oklch(0.3 0.05 258 / 0.06), 0 4px 16px -4px oklch(0.3 0.05 258 / 0.1);
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    --background: oklch(0.165 0.02 262);
+    --foreground: oklch(0.96 0.006 250);
+    --card: oklch(0.205 0.022 262);
+    --card-foreground: oklch(0.96 0.006 250);
+    --popover: oklch(0.225 0.024 262);
+    --popover-foreground: oklch(0.96 0.006 250);
+    --primary: oklch(0.72 0.13 250);
+    --primary-foreground: oklch(0.17 0.03 262);
+    --secondary: oklch(0.27 0.025 262);
+    --secondary-foreground: oklch(0.95 0.006 250);
+    --muted: oklch(0.255 0.022 262);
+    --muted-foreground: oklch(0.75 0.02 255);
+    --accent: oklch(0.29 0.04 258);
+    --accent-foreground: oklch(0.96 0.006 250);
+    --destructive: oklch(0.65 0.2 25);
+    --destructive-foreground: oklch(0.99 0 0);
+    --success: oklch(0.72 0.15 155);
+    --warning: oklch(0.8 0.15 75);
+    --border: oklch(0.31 0.025 262);
+    --input: oklch(0.36 0.025 262);
+    --ring: oklch(0.68 0.13 250);
+    --chart-1: oklch(0.72 0.13 250);
+    --chart-2: oklch(0.75 0.12 185);
+    --chart-3: oklch(0.8 0.14 75);
+    --chart-4: oklch(0.72 0.16 300);
+    --chart-5: oklch(0.7 0.18 25);
+    --sidebar: oklch(0.19 0.024 262);
+    --sidebar-foreground: oklch(0.93 0.008 250);
+    --sidebar-primary: oklch(0.72 0.13 250);
+    --sidebar-primary-foreground: oklch(0.17 0.03 262);
+    --sidebar-accent: oklch(0.28 0.035 258);
+    --sidebar-accent-foreground: oklch(0.97 0.005 250);
+    --sidebar-border: oklch(0.29 0.025 262);
+    --sidebar-ring: oklch(0.68 0.13 250);
+    /* Lift the brand color so it stays readable as text on dark surfaces. */
+    --base-color-text: color-mix(in oklch, var(--base-color) 45%, oklch(0.9 0.04 250));
+    --shadow-card: 0 1px 2px oklch(0 0 0 / 0.3), 0 4px 16px -4px oklch(0 0 0 / 0.35);
+    color-scheme: dark;
 }
 
 @layer base {
@@ -157,6 +172,14 @@
 
     body {
         @apply bg-background text-foreground;
+        text-rendering: optimizeLegibility;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        letter-spacing: -0.01em;
     }
 }
 
@@ -183,6 +206,26 @@
 
     .badge--info {
         @apply border-blue-300 bg-blue-50 text-blue-700;
+    }
+
+    .dark .badge--default {
+        @apply border-gray-600 bg-gray-800 text-gray-200;
+    }
+
+    .dark .badge--success {
+        @apply border-green-800 bg-green-950 text-green-300;
+    }
+
+    .dark .badge--warning {
+        @apply border-yellow-800 bg-yellow-950 text-yellow-300;
+    }
+
+    .dark .badge--danger {
+        @apply border-red-800 bg-red-950 text-red-300;
+    }
+
+    .dark .badge--info {
+        @apply border-blue-800 bg-blue-950 text-blue-300;
     }
 
     /* Apply PrimeReact Editor content styles outside the editor */
@@ -232,14 +275,14 @@
     }
 
     .ql-editor blockquote {
-        border-left: 4px solid #ccc;
+        border-left: 4px solid var(--border);
         margin: 0;
         padding-left: 1em;
-        color: #666;
+        color: var(--muted-foreground);
     }
 
     .ql-editor a {
-        color: #06c;
+        color: var(--base-color-text);
         text-decoration: underline;
     }
 
@@ -290,4 +333,153 @@
         opacity: 1;
         transform: translateX(0);
     }
+}
+
+/*
+ * Third-party widgets ship light-only styles; these keep them on theme.
+ */
+.dark {
+    --toastify-color-light: var(--popover);
+    --toastify-text-color-light: var(--popover-foreground);
+    --toastify-color-progress-light: var(--primary);
+}
+
+.dark .Toastify__close-button--light {
+    color: var(--muted-foreground);
+    opacity: 0.8;
+}
+
+/* react-calendar */
+.react-calendar {
+    border-radius: var(--radius);
+    border-color: var(--border) !important;
+    font-family: inherit !important;
+}
+
+.dark .react-calendar {
+    background: var(--popover);
+    color: var(--popover-foreground);
+}
+
+.dark .react-calendar__navigation button,
+.dark .react-calendar__tile {
+    color: var(--popover-foreground);
+}
+
+.dark .react-calendar__month-view__days__day--weekend {
+    color: oklch(0.75 0.15 25);
+}
+
+.dark .react-calendar__month-view__days__day--neighboringMonth {
+    color: var(--muted-foreground);
+}
+
+.dark .react-calendar__navigation button:enabled:hover,
+.dark .react-calendar__navigation button:enabled:focus,
+.dark .react-calendar__tile:enabled:hover,
+.dark .react-calendar__tile:enabled:focus {
+    background-color: var(--accent);
+}
+
+.dark .react-calendar__tile--now {
+    background: color-mix(in oklch, var(--warning) 30%, var(--popover));
+}
+
+.dark .react-calendar__navigation button:disabled,
+.dark .react-calendar__tile:disabled {
+    background-color: var(--muted);
+    color: var(--muted-foreground);
+}
+
+/* react-datetime-picker */
+.react-datetime-picker__wrapper {
+    border-color: var(--input) !important;
+    border-radius: calc(var(--radius) - 2px);
+}
+
+.dark .react-datetime-picker__inputGroup__input,
+.dark .react-datetime-picker__inputGroup__divider,
+.dark .react-datetime-picker__inputGroup__leadingZero {
+    color: var(--foreground);
+}
+
+.dark .react-datetime-picker__button svg {
+    stroke: var(--muted-foreground);
+}
+
+.dark .react-datetime-picker__calendar,
+.dark .react-datetime-picker__clock {
+    background: var(--popover);
+}
+
+.dark .react-clock__face {
+    border-color: var(--border);
+}
+
+.dark .react-clock__mark__body,
+.dark .react-clock__hand__body {
+    background-color: var(--foreground);
+}
+
+/* PrimeReact editor (Quill "snow" theme) */
+.dark .ql-toolbar.ql-snow,
+.dark .ql-container.ql-snow {
+    border-color: var(--border);
+}
+
+.dark .ql-container.ql-snow,
+.dark .p-editor-content .ql-editor {
+    background: var(--card);
+    color: var(--card-foreground);
+}
+
+.dark .ql-toolbar.ql-snow {
+    background: var(--muted);
+}
+
+.dark .ql-snow .ql-stroke {
+    stroke: var(--foreground);
+}
+
+.dark .ql-snow .ql-fill {
+    fill: var(--foreground);
+}
+
+.dark .ql-snow .ql-picker,
+.dark .ql-snow .ql-picker-label {
+    color: var(--foreground);
+}
+
+.dark .ql-snow .ql-picker-options {
+    background: var(--popover);
+    border-color: var(--border);
+}
+
+.dark .ql-editor.ql-blank::before {
+    color: var(--muted-foreground);
+}
+
+/* Native controls without utility classes */
+.dark select option {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
+}
+
+/*
+ * Surfaces painted with the admin-chosen brand or button color always carry
+ * white text (the color is pre-darkened server-side to keep 4.5:1). This beats
+ * component defaults such as the button's text-primary-foreground, which is
+ * dark navy in dark mode.
+ */
+.bg-\[var\(--btn-base-color\)\],
+.bg-\[var\(--base-color\)\] {
+    color: #fff;
+}
+
+/*
+ * Red action surfaces (delete buttons, danger badges): a deeper red in dark mode so
+ * their white labels stay readable. Red text (text-destructive) keeps the lighter tone.
+ */
+.dark .bg-destructive {
+    background-color: oklch(0.55 0.2 25);
 }

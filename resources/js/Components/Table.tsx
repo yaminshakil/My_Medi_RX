@@ -21,19 +21,19 @@ export default function Table({
     onEdit,
     onDelete,
     renderActions,
-    actionHeadClass = "border p-4 text-center",
+    actionHeadClass = "px-4 py-3 text-center",
     actionLabel = "Actions",
     emptyMessage = "No records found.",
 }) {
     const formatCurrency = useFormatCurrency();
     return (
-        <table className="w-full text-left text-sm text-gray-500 rtl:text-right dark:text-gray-400">
-            <thead className="bg-[var(--base-color)] text-xs text-white uppercase dark:bg-gray-700 dark:text-gray-400">
-                <tr className="bg-[var(--base-color)]">
+        <table className="w-full text-left text-sm text-foreground rtl:text-right">
+            <thead className="border-b border-border bg-muted text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                <tr>
                     {columns.map((col) => (
                         <th
                             key={col.key}
-                            className={`border p-4 ${col.className || "text-left"}`}
+                            className={`px-4 py-3 whitespace-nowrap ${col.className || "text-left"}`}
                         >
                             {col.label}
                         </th>
@@ -43,14 +43,17 @@ export default function Table({
                     )}
                 </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-border">
                 {items.length > 0 ? (
                     items.map((item, index) => (
-                        <tr key={item.id || index} className="hover:bg-gray-50">
+                        <tr
+                            key={item.id || index}
+                            className="transition-colors hover:bg-muted/60"
+                        >
                             {columns.map((col) => (
                                 <td
                                     key={col.key}
-                                    className={`border p-4 ${col.className || ""}`}
+                                    className={`px-4 py-3 align-middle ${col.className || ""}`}
                                 >
                                     {col.render
                                         ? col.render(item)
@@ -62,7 +65,7 @@ export default function Table({
                             ))}
 
                             {(canEdit || canDelete) && (
-                                <td className="border p-4 text-center align-middle">
+                                <td className="px-4 py-3 text-center align-middle">
                                     <div className="flex items-center justify-center gap-2">
                                         {canEdit && (
                                             <Button
@@ -108,7 +111,7 @@ export default function Table({
                             colSpan={
                                 columns.length + (canEdit || canDelete ? 1 : 0)
                             }
-                            className="p-4 text-center text-gray-500"
+                            className="px-4 py-10 text-center text-muted-foreground"
                         >
                             {emptyMessage}
                         </td>

@@ -1,4 +1,5 @@
 import { Button } from "@/Components/ui/button";
+import StatCard from "@/Components/dashboard/StatCard";
 import AppLayout from "@/Layouts/app-layout";
 import { type BreadcrumbItem } from "@/types";
 import { Head, Link, router } from "@inertiajs/react";
@@ -171,15 +172,15 @@ export default function EprescriptionDashboard(props) {
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: "Dashoboard",
+            title: "Dashboard",
             href: "/dashboard",
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Dashoboard" />
-            <section className="mx-4 py-4">
+            <Head title="Dashboard" />
+            <section className="mx-auto w-full max-w-[1600px] p-4 sm:p-6">
                 <div className="flex flex-col md:flex-row md:justify-end md:space-x-4">
                     <div className="mb-4 md:mb-0">
                         <Button
@@ -244,151 +245,101 @@ export default function EprescriptionDashboard(props) {
                         )}
                     </div>
                 </div>
-                <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-6">
-                    <div className="w-full rounded-lg bg-[var(--base-color)] px-4 py-5 shadow">
-                        <div className="flex justify-center truncate text-sm font-medium text-white">
-                            Medicines
-                        </div>
-                        <div className="mt-1 flex justify-center text-3xl font-semibold text-white">
-                            {props?.eprescriptions?.totalmedicine}
-                        </div>
-                        <div className="mt-2 flex justify-center truncate text-sm font-medium text-gray-500">
-                            <Pill className="text-xl font-medium text-white" />
-                        </div>
-                    </div>
-                    <div className="w-full rounded-lg bg-[var(--base-color)] px-4 py-5 shadow">
-                        <div className="flex justify-center truncate text-sm font-medium text-white">
-                            Patients
-                        </div>
-                        <div className="mt-1 flex justify-center text-3xl font-semibold text-white">
-                            {props?.eprescriptions?.totalpatients}
-                        </div>
-                        <div className="mt-2 flex justify-center truncate text-sm font-medium text-gray-500">
-                            <UsersRound className="text-xl font-medium text-white" />
-                        </div>
-                    </div>
-                    <div className="w-full rounded-lg bg-[var(--base-color)] px-4 py-5 shadow">
-                        <div className="flex justify-center truncate text-sm font-medium text-white">
-                            Total Prescriptions
-                        </div>
-                        <div className="mt-1 flex justify-center text-3xl font-semibold text-white">
-                            {props?.eprescriptions?.totalprescription}
-                        </div>
-                        <div className="mt-2 flex justify-center truncate text-sm font-medium text-gray-500">
-                            <Pill className="text-xl font-medium text-white" />
-                        </div>
-                    </div>
-                    <div className="w-full rounded-lg bg-[var(--base-color)] px-4 py-5 shadow">
-                        <div className="flex justify-center truncate text-sm font-medium text-white">
-                            Today's Prescriptions
-                        </div>
-                        <div className="mt-1 flex justify-center text-3xl font-semibold text-white">
-                            {props?.eprescriptions?.todaytotalprescription}
-                        </div>
-                        <div className="mt-2 flex justify-center truncate text-sm font-medium text-gray-500">
-                            <Pill className="text-xl font-medium text-white" />
-                        </div>
-                    </div>
-                    <div className="w-full rounded-lg bg-[var(--base-color)] px-4 py-5 shadow">
-                        <div className="flex justify-center text-center text-sm font-medium text-white">
-                            Today's New Prescriptions
-                        </div>
-                        <div className="mt-1 flex justify-center text-3xl font-semibold text-white">
-                            {props?.eprescriptions?.todaynewprescriptions}
-                        </div>
-                        <div className="mt-2 flex justify-center truncate text-sm font-medium text-gray-500">
-                            <Pill className="text-xl font-medium text-white" />
-                        </div>
-                    </div>
-                    <div className="w-full rounded-lg bg-[var(--base-color)] px-4 py-5 shadow">
-                        <div className="flex justify-center text-center text-sm font-medium text-white">
-                            Today's Old Prescriptions
-                        </div>
-                        <div className="mt-1 flex justify-center text-3xl font-semibold text-white">
-                            {props?.eprescriptions?.todayoldprescriptions}
-                        </div>
-                        <div className="mt-2 flex justify-center truncate text-sm font-medium text-gray-500">
-                            <Pill className="text-xl font-medium text-white" />
-                        </div>
-                    </div>
+                <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+                    <StatCard
+                        label="Medicines"
+                        value={props?.eprescriptions?.totalmedicine}
+                        icon={Pill}
+                        tone="brand"
+                    />
+                    <StatCard
+                        label="Patients"
+                        value={props?.eprescriptions?.totalpatients}
+                        icon={UsersRound}
+                        tone="teal"
+                    />
+                    <StatCard
+                        label="Total Prescriptions"
+                        value={props?.eprescriptions?.totalprescription}
+                        icon={Pill}
+                        tone="brand"
+                    />
+                    <StatCard
+                        label="Today's Prescriptions"
+                        value={props?.eprescriptions?.todaytotalprescription}
+                        icon={Pill}
+                        tone="amber"
+                    />
+                    <StatCard
+                        label="Today's New Prescriptions"
+                        value={props?.eprescriptions?.todaynewprescriptions}
+                        icon={Pill}
+                        tone="amber"
+                    />
+                    <StatCard
+                        label="Today's Old Prescriptions"
+                        value={props?.eprescriptions?.todayoldprescriptions}
+                        icon={Pill}
+                        tone="amber"
+                    />
                 </div>
-                <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-4">
-                    <div className="w-full rounded-lg bg-[var(--base-color)] px-4 py-5 shadow">
-                        <div className="flex justify-center truncate text-sm font-medium text-white">
-                            Total Appointments
-                        </div>
-                        <div className="mt-1 flex justify-center text-3xl font-semibold text-white">
-                            {
-                                props?.eprescriptions?.appointments
-                                    ?.totalappointments
-                            }
-                        </div>
-                        <div className="mt-2 flex justify-center truncate text-sm font-medium text-gray-500">
-                            <CalendarDays className="text-xl font-medium text-white" />
-                        </div>
-                    </div>
-                    <div className="w-full rounded-lg bg-[var(--base-color)] px-4 py-5 shadow">
-                        <div className="flex justify-center truncate text-sm font-medium text-white">
-                            Today's Appointemtns
-                        </div>
-                        <div className="mt-1 flex justify-center text-3xl font-semibold text-white">
-                            {
-                                props?.eprescriptions?.appointments
-                                    ?.todaysappointments
-                            }
-                        </div>
-                        <div className="mt-2 flex justify-center truncate text-sm font-medium text-gray-500">
-                            <CalendarDays className="text-xl font-medium text-white" />
-                        </div>
-                    </div>
-                    <div className="w-full rounded-lg bg-[var(--base-color)] px-4 py-5 shadow">
-                        <div className="flex justify-center text-center text-sm font-medium text-white">
-                            Today's Online Appointemtns
-                        </div>
-                        <div className="mt-1 flex justify-center text-3xl font-semibold text-white">
-                            {
-                                props?.eprescriptions?.appointments
-                                    ?.todayonlineappointments
-                            }
-                        </div>
-                        <div className="mt-2 flex justify-center truncate text-sm font-medium text-gray-500">
-                            <CalendarDays className="text-xl font-medium text-white" />
-                        </div>
-                    </div>
-                    <div className="w-full rounded-lg bg-[var(--base-color)] px-4 py-5 shadow">
-                        <div className="flex justify-center text-center text-sm font-medium text-white">
-                            Today's Chamber Appointemtns
-                        </div>
-                        <div className="mt-1 flex justify-center text-3xl font-semibold text-white">
-                            {
-                                props?.eprescriptions?.appointments
-                                    ?.todayofflineappointments
-                            }
-                        </div>
-                        <div className="mt-2 flex justify-center truncate text-sm font-medium text-gray-500">
-                            <CalendarDays className="text-xl font-medium text-white" />
-                        </div>
-                    </div>
+                <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <StatCard
+                        label="Total Appointments"
+                        value={
+                            props?.eprescriptions?.appointments
+                                ?.totalappointments
+                        }
+                        icon={CalendarDays}
+                        tone="violet"
+                    />
+                    <StatCard
+                        label="Today's Appointments"
+                        value={
+                            props?.eprescriptions?.appointments
+                                ?.todaysappointments
+                        }
+                        icon={CalendarDays}
+                        tone="violet"
+                    />
+                    <StatCard
+                        label="Today's Online Appointments"
+                        value={
+                            props?.eprescriptions?.appointments
+                                ?.todayonlineappointments
+                        }
+                        icon={CalendarDays}
+                        tone="violet"
+                    />
+                    <StatCard
+                        label="Today's Chamber Appointments"
+                        value={
+                            props?.eprescriptions?.appointments
+                                ?.todayofflineappointments
+                        }
+                        icon={CalendarDays}
+                        tone="violet"
+                    />
                 </div>
 
                 <div className="mb-6 grid grid-cols-1 gap-4">
-                    <div className="h-[300px] w-full rounded-lg bg-white px-4 py-5 shadow">
+                    <div className="h-[320px] w-full rounded-xl border border-border bg-card p-4 text-card-foreground shadow-[var(--shadow-card)] sm:p-5">
                         <Line options={dailyoptions} data={dailydata} />
                     </div>
                 </div>
 
                 <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    <div className="w-full rounded-lg bg-white px-4 py-5 shadow">
+                    <div className="w-full rounded-xl border border-border bg-card p-4 text-card-foreground shadow-[var(--shadow-card)] sm:p-5">
                         <Line options={loptions} data={ldata} />
                     </div>
-                    <div className="w-full rounded-lg bg-white px-4 py-5 shadow">
+                    <div className="w-full rounded-xl border border-border bg-card p-4 text-card-foreground shadow-[var(--shadow-card)] sm:p-5">
                         <Bar options={goptions} data={data} />
                     </div>
                 </div>
 
                 <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    <div className="w-full rounded-lg bg-white px-4 py-5 shadow">
-                        <h2 className="mb-1 w-full text-center text-xl font-bold">
+                    <div className="w-full rounded-xl border border-border bg-card p-4 text-card-foreground shadow-[var(--shadow-card)] sm:p-5">
+                        <h2 className="mb-3 text-base font-semibold text-foreground">
                             Top Ten Medicines
                         </h2>
                         <Box sx={{ height: 470, width: "100%" }}>
@@ -403,8 +354,8 @@ export default function EprescriptionDashboard(props) {
                             />
                         </Box>
                     </div>
-                    <div className="w-full rounded-lg bg-white px-4 py-5 shadow">
-                        <h2 className="mb-1 w-full text-center text-xl font-bold">
+                    <div className="w-full rounded-xl border border-border bg-card p-4 text-card-foreground shadow-[var(--shadow-card)] sm:p-5">
+                        <h2 className="mb-3 text-base font-semibold text-foreground">
                             Top Ten Companies
                         </h2>
                         <Box sx={{ height: 470, width: "100%" }}>

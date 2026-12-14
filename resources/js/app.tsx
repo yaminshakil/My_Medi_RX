@@ -5,6 +5,8 @@ import { createInertiaApp } from "@inertiajs/react";
 import { resolvePageComponent } from "laravel-vite-plugin/inertia-helpers";
 import { createRoot } from "react-dom/client";
 import GlobalPostNotifications from "./Components/GlobalPostNotifications";
+import { initializeTheme } from "./Components/hooks/use-appearance";
+import ThemeBridge from "./Components/theme/ThemeBridge";
 
 // React Toastify CSS (if used)
 import "react-toastify/dist/ReactToastify.css";
@@ -34,13 +36,16 @@ createInertiaApp({
         const root = createRoot(el);
 
         root.render(
-            <>
+            <ThemeBridge>
                 <App {...props} />
                 <GlobalPostNotifications />
-            </>,
+            </ThemeBridge>,
         );
     },
     progress: {
-        color: "#4B5563",
+        color: "#3b82f6",
     },
 });
+
+// Apply the saved light/dark/system choice and follow OS changes when on "system".
+initializeTheme();
