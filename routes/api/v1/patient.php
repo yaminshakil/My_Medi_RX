@@ -22,7 +22,10 @@ use App\Http\Controllers\Api\V1\Pregnancy\PregnancySymptomLogController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:api', 'profile.exists'])->group(function () {
-    Route::apiResource('/patients', PatientController::class)->except(['update']);
+    // Listing or deleting patient records is for clinic staff only; show and update
+    // also let a patient reach their own record (checked in the controller).
+    Route::apiResource('/patients', PatientController::class)->except(['update'])
+        ->middlewareFor(['index', 'destroy'], 'role:Admin|Doctor|Assistant,api');
     // 2. Add an explicit POST route for updating the patient
     Route::post('/patients/{patient}', [PatientController::class, 'update']);
     Route::get('/patient/dashboard/overview', [PatientDashboardController::class, 'index']);

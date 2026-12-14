@@ -6,7 +6,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:api'])->group(function () {
     Route::apiResource('/hospitals', HospitalController::class)
-        ->middlewareFor(['store', 'update'], 'role:Hospital,api');
+        ->middlewareFor(['store', 'update'], 'role:Hospital,api')
+        ->middlewareFor('destroy', 'role:Admin,api');
     Route::get('/hospitals-types', [HospitalController::class, 'getAllHospitalType']);
 });
 Route::prefix('nearest-medical')->group(function () {

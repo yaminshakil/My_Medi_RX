@@ -9,7 +9,8 @@ use App\Modules\BloodBank\Http\Controllers\Api\LookupApiController;
 use App\Modules\BloodBank\Http\Controllers\Api\StorageUnitApiController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('blood-bank')
+Route::middleware('can:manage-blood-bank')
+    ->prefix('blood-bank')
     ->name('blood-bank.')
     ->group(function (): void {
         Route::get('dashboard', DashboardApiController::class)->name('dashboard');

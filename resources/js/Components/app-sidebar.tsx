@@ -38,7 +38,7 @@ export function AppSidebar() {
                             <img
                                 src={logoUrl}
                                 alt="Logo"
-                                className="mx-auto my-4 h-auto max-w-[100%]"
+                                className="mx-auto my-4 h-auto w-full max-w-[160px]"
                             />
                         </Link>
                     </SidebarMenuItem>
