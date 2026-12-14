@@ -22,26 +22,40 @@ use Inertia\Response;
 
 class DoctorRosterController extends Controller
 {
+    /**
+     * Platform admins may manage any hospital; everyone else needs one of the
+     * roster permissions and may only manage the hospital their account owns.
+     */
     private function assertHospitalAccess(Request $request, int $hospitalId): void
     {
-        // Replace/extend this with your existing authorizeHospital() helper if present.
         $user = $request->user();
         abort_unless($user, 401);
 
-        if ($user->can('super admin') || $user->can('manage all hospitals')) {
+        if ($user->can('manage all hospitals')) {
             return;
         }
 
-        // If your app stores hospital_id on the admin user, this check works as-is.
-        // Otherwise replace it with your existing hospital membership check.
-        if (isset($user->hospital_id)) {
-            abort_unless((int) $user->hospital_id === $hospitalId, 403);
-        } elseif (! $user->can('manage doctor shifts')
-            && ! $user->can('manage doctor availability')
-            && ! $user->can('manage doctor rosters')
-            && ! $user->can('approve doctor leaves')) {
-            abort(403);
-        }
+        abort_unless(
+            $user->can('manage doctor shifts')
+                || $user->can('manage doctor availability')
+                || $user->can('manage doctor rosters')
+                || $user->can('approve doctor leaves')
+                || $user->can('request doctor leave'),
+            403,
+        );
+
+        abort_unless($user->hospital?->id === $hospitalId, 403, 'You can only manage your own hospital.');
+    }
+
+    /**
+     * The hospital a non-admin is limited to, or null for platform admins.
+     * A user without a hospital is limited to none (id 0 matches nothing).
+     */
+    private function ownHospitalId(Request $request): ?int
+    {
+        $user = $request->user();
+
+        return $user->can('manage all hospitals') ? null : ($user->hospital?->id ?? 0);
     }
 
     private function assertDoctorDepartment(int $hospitalId, int $departmentId, int $doctorId): void
@@ -67,26 +81,29 @@ class DoctorRosterController extends Controller
             || $request->user()?->can('manage doctor shifts')
             || $request->user()?->can('approve doctor leaves'), 403);
 
-        $hospitalId = $request->integer('hospital_id');
-        if ($hospitalId) {
-            $this->assertHospitalAccess($request, $hospitalId);
-        }
+        // Non-admins always see their own hospital, whatever the filter says.
+        $hospitalId = $this->ownHospitalId($request)
+            ?? ($request->filled('hospital_id') ? $request->integer('hospital_id') : null);
 
         return Inertia::render('Admin/Hospitals/DoctorRoster/Index', [
-            'shifts' => DoctorShift::query()->when($hospitalId, fn ($q) => $q->where('hospital_id', $hospitalId))
+            'shifts' => DoctorShift::query()->when($hospitalId !== null, fn ($q) => $q->where('hospital_id', $hospitalId))
                 ->orderBy('name')->get(),
             'availabilities' => DoctorAvailability::query()->with(['doctor:id,name', 'department:id,name', 'shift:id,name'])
-                ->when($hospitalId, fn ($q) => $q->where('hospital_id', $hospitalId))
+                ->when($hospitalId !== null, fn ($q) => $q->where('hospital_id', $hospitalId))
                 ->orderBy('day_of_week')->paginate(15)->withQueryString(),
             'rosters' => DoctorRoster::query()->with(['doctor:id,name', 'department:id,name', 'shift:id,name'])
-                ->when($hospitalId, fn ($q) => $q->where('hospital_id', $hospitalId))
+                ->when($hospitalId !== null, fn ($q) => $q->where('hospital_id', $hospitalId))
                 ->orderByDesc('roster_date')->paginate(15, ['*'], 'roster_page')->withQueryString(),
             'leaves' => DoctorLeave::query()->with(['doctor:id,name', 'approver:id,name'])
-                ->when($hospitalId, fn ($q) => $q->where('hospital_id', $hospitalId))
+                ->when($hospitalId !== null, fn ($q) => $q->where('hospital_id', $hospitalId))
                 ->orderByDesc('start_date')->paginate(15, ['*'], 'leave_page')->withQueryString(),
             'filters'   => ['hospital_id' => $hospitalId ?: null],
             'days'      => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-            'hospitals' => Hospital::query()->select('id', 'hospital_name')->orderBy('hospital_name')->get(),
+            'hospitals' => Hospital::query()
+                ->select('id', 'hospital_name')
+                ->when($this->ownHospitalId($request) !== null, fn ($q) => $q->whereKey($this->ownHospitalId($request)))
+                ->orderBy('hospital_name')
+                ->get(),
         ]);
     }
 
@@ -190,7 +207,14 @@ class DoctorRosterController extends Controller
     {
         $data = $request->validated();
         $this->assertHospitalAccess($request, (int) $data['hospital_id']);
-        abort_unless(User::whereKey($data['doctor_id'])->exists(), 422);
+        abort_unless(
+            Department::query()
+                ->where('hospital_id', $data['hospital_id'])
+                ->whereHas('doctors', fn ($q) => $q->where('users.id', $data['doctor_id']))
+                ->exists(),
+            422,
+            'Doctor is not assigned to a department of this hospital.',
+        );
         $data['status'] = 'pending';
         DoctorLeave::create($data);
 

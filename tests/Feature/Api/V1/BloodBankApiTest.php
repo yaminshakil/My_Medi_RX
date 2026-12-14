@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api\V1;
 
 use App\Models\Hospital;
+use App\Models\Patient as AppPatient;
 use App\Models\User;
 use App\Modules\BloodBank\Models\BloodBag;
 use App\Modules\BloodBank\Models\BloodDonor;
@@ -133,11 +134,11 @@ class BloodBankApiTest extends TestCase
         $hospital = $this->hospitalFor($user);
         $storageUnit = StorageUnit::create(['name' => 'Issue fridge', 'is_active' => true]);
         $bag = $this->availableBag($storageUnit, 'BAG-ISSUE-001');
-        $patient = Patient::create([
-            'mrn'         => 'MRN-API-001',
-            'name'        => 'API Patient',
-            'blood_group' => 'O+',
-        ]);
+        $patient = Patient::query()->findOrFail(AppPatient::factory()->create([
+            'patient_number' => 'MRN-API-001',
+            'name'           => 'API Patient',
+            'blood_group'    => 'O+',
+        ])->id);
         $physician = Physician::create(['name' => 'Dr API', 'is_active' => true]);
         $this->actingAs($user, 'api');
 

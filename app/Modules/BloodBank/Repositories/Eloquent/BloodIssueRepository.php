@@ -21,6 +21,7 @@ class BloodIssueRepository implements BloodIssueRepositoryInterface
                 ->where('issue_number', 'like', "%{$s}%")
                 ->orWhereHas('patient', fn ($p) => $p
                     ->where('name', 'like', "%{$s}%")
+                    ->orWhere('patient_number', 'like', "%{$s}%")
                     ->orWhere('email', 'like', "%{$s}%")
                     ->orWhere('phone', 'like', "%{$s}%"))
                 ->orWhereHas('bag', fn ($b) => $b->where('bag_number', 'like', "%{$s}%"))))

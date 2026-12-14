@@ -19,7 +19,7 @@ class DoctorRosterLookupController extends Controller
             403
         );
 
-        // Apply your existing authorizeHospital() check here.
+        $this->assertOwnsHospital($hospital->id);
 
         return response()->json([
             'data' => Department::query()
@@ -48,6 +48,7 @@ class DoctorRosterLookupController extends Controller
             422,
             'Department does not belong to the selected hospital.'
         );
+        $this->assertOwnsHospital((int) $department->hospital_id);
 
         // Uses your existing Department::doctors() relationship.
         $doctors = $department->doctors()
@@ -58,5 +59,19 @@ class DoctorRosterLookupController extends Controller
         return response()->json([
             'data' => $doctors,
         ]);
+    }
+
+    /**
+     * Platform admins may look up any hospital; others only their own.
+     */
+    private function assertOwnsHospital(int $hospitalId): void
+    {
+        $user = auth()->user();
+
+        if ($user->can('manage all hospitals')) {
+            return;
+        }
+
+        abort_unless($user->hospital?->id === $hospitalId, 403);
     }
 }

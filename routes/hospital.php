@@ -79,7 +79,7 @@ Route::middleware(['auth'])
         )->name('hospital.verification.suspend');
     });
 
-Route::middleware(['auth'])->prefix('admin')->group(function () {
+Route::middleware(['auth', 'role:Admin|Hospital'])->prefix('admin')->group(function () {
     Route::resource('departments', DepartmentController::class)
         ->parameters(['departments' => 'department'])
         ->names('department');
@@ -92,7 +92,7 @@ Route::middleware(['auth'])->prefix('admin')->group(function () {
         ->name('department.doctors.destroy');
 });
 
-Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'role:Admin|Hospital'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/doctor-roster', [DoctorRosterController::class, 'index'])
         ->name('doctor-roster.index');
 
@@ -156,7 +156,7 @@ Route::middleware(['auth', 'verified', 'role:Admin|Hospital'])->prefix('admin/pa
     Route::get('/{patient}/prescriptions/{prescription:uuid}', [PatientRecordController::class, 'prescription'])->whereUuid('patient')->name('prescriptions.show');
 });
 
-Route::prefix('admin/api')->middleware('auth')->group(function () {
+Route::prefix('admin/api')->middleware(['auth', 'role:Admin|Hospital'])->group(function () {
     Route::get(
         '/hospitals/{hospital:id}/departments',
         [DoctorRosterLookupController::class, 'departments']

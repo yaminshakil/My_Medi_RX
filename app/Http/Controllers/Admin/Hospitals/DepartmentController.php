@@ -10,8 +10,10 @@ use App\Models\Hospital;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -32,7 +34,11 @@ class DepartmentController extends Controller
             });
         }
 
-        if ($request->filled('hospital_id')) {
+        $ownHospitalId = $this->ownHospitalId($request);
+
+        if ($ownHospitalId !== null) {
+            $query->where('hospital_id', $ownHospitalId);
+        } elseif ($request->filled('hospital_id')) {
             $query->where('hospital_id', $request->integer('hospital_id'));
         }
 
@@ -59,7 +65,7 @@ class DepartmentController extends Controller
         return Inertia::render('Admin/Departments/Index', [
             'items'     => $items,
             'filters'   => $request->only(['search', 'hospital_id', 'status', 'per_page']),
-            'hospitals' => Hospital::query()->select('id', 'hospital_name')->orderBy('hospital_name')->get(),
+            'hospitals' => $this->hospitalChoices($request),
             'can'       => [
                 'create'        => $request->user()?->can('create departments') ?? false,
                 'edit'          => $request->user()?->can('edit departments') ?? false,
@@ -69,10 +75,10 @@ class DepartmentController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
         return Inertia::render('Admin/Departments/Create', [
-            'hospitals' => Hospital::query()->select('id', 'hospital_name')->orderBy('hospital_name')->get(),
+            'hospitals' => $this->hospitalChoices($request),
         ]);
     }
 
@@ -99,6 +105,7 @@ class DepartmentController extends Controller
 
         $availableDoctors = User::query()
             ->select('id', 'name', 'email')
+            ->whereHas('roles', fn ($q) => $q->where('name', 'Doctor'))
             ->whereDoesntHave('departments', fn ($q) => $q->where('departments.id', $department->id))
             ->orderBy('name')->limit(500)->get();
 
@@ -115,7 +122,7 @@ class DepartmentController extends Controller
 
         return Inertia::render('Admin/Departments/Edit', [
             'department' => $department,
-            'hospitals'  => Hospital::query()->select('id', 'hospital_name')->orderBy('hospital_name')->get(),
+            'hospitals'  => $this->hospitalChoices($request),
         ]);
     }
 
@@ -152,6 +159,15 @@ class DepartmentController extends Controller
             'is_department_head' => ['required', 'boolean'],
             'status'             => ['required', 'boolean'],
         ]);
+
+        $isDoctor = User::query()
+            ->whereKey($data['user_id'])
+            ->whereHas('roles', fn ($query) => $query->where('name', 'Doctor'))
+            ->exists();
+
+        if (! $isDoctor) {
+            throw ValidationException::withMessages(['user_id' => 'Only doctors can be assigned to a department.']);
+        }
 
         DB::transaction(function () use ($department, $data) {
             if ($data['is_department_head']) {
@@ -211,9 +227,12 @@ class DepartmentController extends Controller
         return back()->with('success', 'Doctor removed from department.');
     }
 
+    /**
+     * Platform admins may manage any hospital; everyone else needs the
+     * permission and may only manage the hospital their account owns.
+     */
     private function authorizeHospital(Request $request, int $hospitalId): void
     {
-        // Replace/extend this check with your application's hospital ownership policy.
         $user = $request->user();
         abort_unless($user, 401);
 
@@ -226,5 +245,36 @@ class DepartmentController extends Controller
             403,
             'You are not allowed to manage this hospital.'
         );
+
+        abort_unless(
+            $user->hospital?->id === $hospitalId,
+            403,
+            'You can only manage departments of your own hospital.'
+        );
+    }
+
+    /**
+     * The hospital a non-admin is limited to, or null for platform admins.
+     * A user without a hospital is limited to none (id 0 matches nothing).
+     */
+    private function ownHospitalId(Request $request): ?int
+    {
+        $user = $request->user();
+
+        return $user->can('manage all hospitals') ? null : ($user->hospital?->id ?? 0);
+    }
+
+    /**
+     * @return Collection<int, Hospital>
+     */
+    private function hospitalChoices(Request $request): Collection
+    {
+        $ownHospitalId = $this->ownHospitalId($request);
+
+        return Hospital::query()
+            ->select('id', 'hospital_name')
+            ->when($ownHospitalId !== null, fn ($query) => $query->whereKey($ownHospitalId))
+            ->orderBy('hospital_name')
+            ->get();
     }
 }
