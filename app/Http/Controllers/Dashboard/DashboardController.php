@@ -6,8 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Interfaces\DashboardRepositoryInterface;
 use App\Interfaces\Eprescriptions\DoctorChamberRepositoryInterface;
 use App\Models\Appointment;
+use App\Models\DoctorChamber;
+use App\Models\Hospital;
+use App\Services\Hospitals\HospitalDashboardService;
 use App\Services\Pharmacy\PharmacyAnalyticsService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
@@ -22,7 +26,8 @@ class DashboardController extends Controller
     public function __construct(
         DashboardRepositoryInterface $dashboardRepository,
         DoctorChamberRepositoryInterface $doctorChamberRepository,
-        PharmacyAnalyticsService $analytics
+        PharmacyAnalyticsService $analytics,
+        private HospitalDashboardService $hospitalDashboard,
     ) {
         $this->dashboardRepository = $dashboardRepository;
         $this->doctorChamberRepository = $doctorChamberRepository;
@@ -88,25 +93,9 @@ class DashboardController extends Controller
                         'pendingAppointments' => 0,
                     ],
                     'chambers' => [],
+                    'live'     => null,
                 ]);
             }
-
-            $chambers = $hospital->chambers()
-                ->with('doctor:id,name,first_name,last_name,email')
-                ->orderBy('name')
-                ->get([
-                    'id',
-                    'hospital_id',
-                    'doctor_id',
-                    'name',
-                    'city',
-                    'address',
-                    'fee',
-                    'is_active',
-                ]);
-
-            $hospitalAppointments = Appointment::query()
-                ->whereIn('chamber_id', $hospital->chambers()->select('id'));
 
             return Inertia::render('Dashboard/HospitalDashboard', [
                 'hospital' => [
@@ -116,14 +105,19 @@ class DashboardController extends Controller
                     'phone'              => $hospital->phone_number ?? $hospital->mobile_number,
                     'verificationStatus' => $hospital->verification_status,
                 ],
-                'stats' => [
-                    'totalDoctors'        => $hospital->chambers()->distinct()->count('doctor_id'),
-                    'totalChambers'       => $hospital->chambers_count,
-                    'activeChambers'      => $hospital->active_chambers_count,
-                    'todayAppointments'   => (clone $hospitalAppointments)->whereDate('appointment_date', today())->count(),
-                    'pendingAppointments' => (clone $hospitalAppointments)->where('status', 'pending')->count(),
-                ],
-                'chambers' => $chambers->map(fn ($chamber): array => [
+                'stats' => function () use ($hospital): array {
+                    $hospitalAppointments = Appointment::query()
+                        ->whereIn('chamber_id', $hospital->chambers()->select('id'));
+
+                    return [
+                        'totalDoctors'        => $hospital->chambers()->distinct()->count('doctor_id'),
+                        'totalChambers'       => $hospital->chambers_count,
+                        'activeChambers'      => $hospital->active_chambers_count,
+                        'todayAppointments'   => (clone $hospitalAppointments)->whereDate('appointment_date', today())->count(),
+                        'pendingAppointments' => (clone $hospitalAppointments)->where('status', 'pending')->count(),
+                    ];
+                },
+                'chambers' => fn () => $this->hospitalChambers($hospital)->map(fn ($chamber): array => [
                     'id'       => $chamber->id,
                     'name'     => $chamber->name,
                     'city'     => $chamber->city,
@@ -135,7 +129,28 @@ class DashboardController extends Controller
                         'email' => $chamber->doctor->email,
                     ],
                 ])->values(),
+                'live' => fn (): array => $this->hospitalDashboard->live($hospital),
             ]);
         }
+    }
+
+    /**
+     * @return Collection<int, DoctorChamber>
+     */
+    private function hospitalChambers(Hospital $hospital): Collection
+    {
+        return $hospital->chambers()
+            ->with('doctor:id,name,first_name,last_name,email')
+            ->orderBy('name')
+            ->get([
+                'id',
+                'hospital_id',
+                'doctor_id',
+                'name',
+                'city',
+                'address',
+                'fee',
+                'is_active',
+            ]);
     }
 }

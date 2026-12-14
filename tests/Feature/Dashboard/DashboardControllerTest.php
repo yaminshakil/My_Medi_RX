@@ -39,6 +39,7 @@ class DashboardControllerTest extends TestCase
         $patient = Patient::query()->create([
             'patient_number' => 'PT-1001',
             'name'           => 'Dashboard Patient',
+            'age'            => '40',
             'phone'          => '01700000000',
         ]);
         $this->createAppointment('APT-1001', $doctor, $patient, $activeChamber, today()->toDateString(), 'pending');

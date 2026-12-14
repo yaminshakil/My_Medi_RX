@@ -1,14 +1,24 @@
+import Panel from "@/Components/dashboard/Panel";
+import StatCard from "@/Components/dashboard/StatCard";
 import AppLayout from "@/Layouts/app-layout";
+import { cn } from "@/lib/utils";
 import { type BreadcrumbItem } from "@/types";
-import { Head } from "@inertiajs/react";
+import { Head, usePoll } from "@inertiajs/react";
 import {
-    Activity,
     BadgeCheck,
     Building2,
+    CalendarCheck2,
     CalendarDays,
-    Clock3,
+    CalendarPlus,
+    CalendarX2,
+    ClipboardCheck,
+    FileText,
+    ListOrdered,
+    LogIn,
     MapPin,
+    Pill,
     Stethoscope,
+    UserX,
     UsersRound,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -44,15 +54,112 @@ type HospitalDashboardProps = {
         pendingAppointments: number;
     };
     chambers: Chamber[];
+    live: Live | null;
 };
 
-type StatCard = {
-    label: string;
-    value: number;
-    description: string;
-    icon: LucideIcon;
-    iconClass: string;
+type DutyState = "on_duty" | "later" | "finished" | "on_leave";
+
+type Live = {
+    metrics: {
+        registeredPatients: number;
+        appointmentsToday: number;
+        completedToday: number;
+        remainingToday: number;
+        doctorsOnDutyNow: number;
+        doctorsRosteredToday: number;
+        doctorsOnLeave: number;
+        waitingNow: number;
+        withDoctorNow: number;
+    };
+    onDuty: {
+        doctorId: number;
+        doctor: string;
+        department: string | null;
+        room: string | null;
+        from: string | null;
+        to: string | null;
+        state: DutyState;
+    }[];
+    activity: {
+        type: string;
+        title: string;
+        detail: string | null;
+        at: string;
+    }[];
+    updatedAt: string;
 };
+
+const dutyLabels: Record<DutyState, { label: string; className: string }> = {
+    on_duty: {
+        label: "On duty now",
+        className:
+            "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200",
+    },
+    later: {
+        label: "Later today",
+        className:
+            "bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-200",
+    },
+    finished: {
+        label: "Shift ended",
+        className:
+            "bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300",
+    },
+    on_leave: {
+        label: "On leave",
+        className:
+            "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200",
+    },
+};
+
+const activityIcons: Record<string, { icon: LucideIcon; className: string }> = {
+    booking: {
+        icon: CalendarPlus,
+        className: "text-sky-700 dark:text-sky-300",
+    },
+    cancellation: {
+        icon: CalendarX2,
+        className: "text-rose-700 dark:text-rose-300",
+    },
+    no_show: { icon: UserX, className: "text-amber-700 dark:text-amber-300" },
+    check_in: {
+        icon: LogIn,
+        className: "text-violet-700 dark:text-violet-300",
+    },
+    consultation: {
+        icon: CalendarCheck2,
+        className: "text-emerald-700 dark:text-emerald-300",
+    },
+    prescription: { icon: Pill, className: "text-teal-700 dark:text-teal-300" },
+    document: { icon: FileText, className: "text-blue-700 dark:text-blue-300" },
+    discharge: {
+        icon: ClipboardCheck,
+        className: "text-emerald-700 dark:text-emerald-300",
+    },
+};
+
+function timeAgo(iso: string, now: Date): string {
+    const minutes = Math.round(
+        (now.getTime() - new Date(iso).getTime()) / 60000,
+    );
+
+    if (minutes < 1) {
+        return "just now";
+    }
+    if (minutes < 60) {
+        return `${minutes} min ago`;
+    }
+    if (minutes < 24 * 60) {
+        return `${Math.floor(minutes / 60)} h ago`;
+    }
+
+    return new Date(iso).toLocaleDateString(undefined, {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+}
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -77,49 +184,9 @@ export default function HospitalDashboard({
     hospital,
     stats,
     chambers,
+    live,
 }: HospitalDashboardProps) {
-    const statCards: StatCard[] = [
-        {
-            label: "Doctors",
-            value: stats.totalDoctors,
-            description: "Doctors across your chambers",
-            icon: UsersRound,
-            iconClass:
-                "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
-        },
-        {
-            label: "Chambers",
-            value: stats.totalChambers,
-            description: "Total hospital chambers",
-            icon: Building2,
-            iconClass:
-                "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
-        },
-        {
-            label: "Active chambers",
-            value: stats.activeChambers,
-            description: "Currently open for appointments",
-            icon: Activity,
-            iconClass:
-                "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
-        },
-        {
-            label: "Today's appointments",
-            value: stats.todayAppointments,
-            description: "Scheduled for today",
-            icon: CalendarDays,
-            iconClass:
-                "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
-        },
-        {
-            label: "Pending appointments",
-            value: stats.pendingAppointments,
-            description: "Awaiting confirmation",
-            icon: Clock3,
-            iconClass:
-                "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
-        },
-    ];
+    usePoll(15000, { only: ["live"] });
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -168,47 +235,12 @@ export default function HospitalDashboard({
                     )}
                 </section>
 
-                <section
-                    aria-label="Hospital statistics"
-                    className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5"
-                >
-                    {statCards.map(
-                        ({
-                            label,
-                            value,
-                            description,
-                            icon: Icon,
-                            iconClass,
-                        }) => (
-                            <article
-                                key={label}
-                                className="rounded-xl border border-sidebar-border/70 bg-white p-5 shadow-sm dark:border-sidebar-border dark:bg-neutral-900"
-                            >
-                                <div className="flex items-start justify-between gap-3">
-                                    <div>
-                                        <p className="text-sm font-medium text-muted-foreground">
-                                            {label}
-                                        </p>
-                                        <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground">
-                                            {value}
-                                        </p>
-                                    </div>
-                                    <div
-                                        className={`rounded-lg p-2.5 ${iconClass}`}
-                                    >
-                                        <Icon
-                                            className="size-5"
-                                            aria-hidden="true"
-                                        />
-                                    </div>
-                                </div>
-                                <p className="mt-3 text-xs text-muted-foreground">
-                                    {description}
-                                </p>
-                            </article>
-                        ),
-                    )}
-                </section>
+                {live && (
+                    <LiveOverview
+                        live={live}
+                        totalDoctors={stats.totalDoctors}
+                    />
+                )}
 
                 <section className="rounded-2xl border border-sidebar-border/70 bg-white shadow-sm dark:border-sidebar-border dark:bg-neutral-900">
                     <div className="flex flex-col gap-1 border-b border-sidebar-border/70 px-5 py-4 dark:border-sidebar-border sm:flex-row sm:items-center sm:justify-between">
@@ -313,5 +345,173 @@ export default function HospitalDashboard({
                 </section>
             </main>
         </AppLayout>
+    );
+}
+
+function LiveOverview({
+    live,
+    totalDoctors,
+}: {
+    live: Live;
+    totalDoctors: number;
+}) {
+    const { metrics } = live;
+    const now = new Date(live.updatedAt);
+
+    return (
+        <>
+            <section
+                aria-label="Today at a glance"
+                className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+            >
+                <StatCard
+                    label="Registered patients"
+                    value={metrics.registeredPatients}
+                    icon={UsersRound}
+                    tone="brand"
+                    href={route("hospital.records.index")}
+                    hint="Everyone seen or booked at this hospital"
+                />
+                <StatCard
+                    label="Appointments today"
+                    value={metrics.appointmentsToday}
+                    icon={CalendarDays}
+                    tone="amber"
+                    hint={`${metrics.completedToday} completed · ${metrics.remainingToday} still to come`}
+                />
+                <StatCard
+                    label="Doctors on duty now"
+                    value={metrics.doctorsOnDutyNow}
+                    icon={Stethoscope}
+                    tone="emerald"
+                    hint={`${metrics.doctorsRosteredToday} rostered today · ${totalDoctors} in total${metrics.doctorsOnLeave ? ` · ${metrics.doctorsOnLeave} on leave` : ""}`}
+                />
+                <StatCard
+                    label="In the queue now"
+                    value={metrics.waitingNow}
+                    icon={ListOrdered}
+                    tone="violet"
+                    href={route("hospital.queue.index")}
+                    hint={`waiting · ${metrics.withDoctorNow} with a doctor`}
+                />
+            </section>
+
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                <Panel
+                    title="On duty today"
+                    actions={
+                        <span className="text-xs text-muted-foreground">
+                            From the duty roster
+                        </span>
+                    }
+                    bodyClassName="p-0"
+                >
+                    {live.onDuty.length === 0 ? (
+                        <p className="px-5 py-8 text-center text-sm text-muted-foreground">
+                            No doctors are rostered for today.
+                        </p>
+                    ) : (
+                        <ul className="divide-y divide-border">
+                            {live.onDuty.map((row, index) => (
+                                <li
+                                    key={`${row.doctorId}-${row.from}-${index}`}
+                                    className="flex items-center gap-3 px-5 py-3"
+                                >
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate font-medium text-foreground">
+                                            {row.doctor}
+                                        </p>
+                                        <p className="truncate text-xs text-muted-foreground">
+                                            {[
+                                                row.from && row.to
+                                                    ? `${row.from}–${row.to}`
+                                                    : row.state === "on_leave"
+                                                      ? "All day"
+                                                      : null,
+                                                row.department,
+                                                row.room,
+                                            ]
+                                                .filter(Boolean)
+                                                .join(" · ")}
+                                        </p>
+                                    </div>
+                                    <span
+                                        className={cn(
+                                            "shrink-0 rounded-full px-2.5 py-1 text-xs font-medium",
+                                            dutyLabels[row.state].className,
+                                        )}
+                                    >
+                                        {dutyLabels[row.state].label}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </Panel>
+
+                <Panel
+                    title="Recent activity"
+                    actions={
+                        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <span className="relative flex size-2">
+                                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:animate-none" />
+                                <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+                            </span>
+                            Live · updated{" "}
+                            {now.toLocaleTimeString(undefined, {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                            })}
+                        </span>
+                    }
+                    bodyClassName="p-0"
+                >
+                    {live.activity.length === 0 ? (
+                        <p className="px-5 py-8 text-center text-sm text-muted-foreground">
+                            Nothing has happened in the last 7 days yet.
+                        </p>
+                    ) : (
+                        <ol className="max-h-[440px] divide-y divide-border overflow-y-auto">
+                            {live.activity.map((event, index) => {
+                                const { icon: Icon, className } =
+                                    activityIcons[event.type] ??
+                                    activityIcons.booking;
+
+                                return (
+                                    <li
+                                        key={`${event.type}-${event.at}-${index}`}
+                                        className="flex items-start gap-3 px-5 py-3"
+                                    >
+                                        <Icon
+                                            className={cn(
+                                                "mt-0.5 size-4 shrink-0",
+                                                className,
+                                            )}
+                                            aria-hidden="true"
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-sm font-medium text-foreground">
+                                                {event.title}
+                                            </p>
+                                            {event.detail && (
+                                                <p className="truncate text-xs text-muted-foreground">
+                                                    {event.detail}
+                                                </p>
+                                            )}
+                                        </div>
+                                        <time
+                                            dateTime={event.at}
+                                            className="shrink-0 text-xs text-muted-foreground"
+                                        >
+                                            {timeAgo(event.at, now)}
+                                        </time>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    )}
+                </Panel>
+            </div>
+        </>
     );
 }
