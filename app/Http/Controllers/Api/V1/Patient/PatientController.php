@@ -7,6 +7,7 @@ use App\Http\Requests\Patients\CreatePatientProfileRequest;
 use App\Http\Requests\Patients\UpdatePatientProfileRequest;
 use App\Http\Resources\Patients\PatientCollection;
 use App\Http\Resources\Patients\PatientResource;
+use App\Models\Patient;
 use App\Models\Setting;
 use App\Services\ApiResponseService;
 use App\Services\Patients\PatientProfileService;
@@ -63,12 +64,16 @@ class PatientController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
         $patientData = $this->patients->find($id);
 
         if (! $patientData) {
             return ApiResponseService::error('Patient not found', 404);
+        }
+
+        if (! $this->canAccessPatient($request, $patientData)) {
+            return ApiResponseService::error('You are not allowed to view this patient.', [], 403);
         }
 
         return ApiResponseService::success(new PatientResource($patientData), 'Patient Profile retrieved successfully!');
@@ -79,6 +84,12 @@ class PatientController extends Controller
      */
     public function update(UpdatePatientProfileRequest $request, string $id)
     {
+        $existingPatient = $this->patients->find($id);
+
+        if ($existingPatient && ! $this->canAccessPatient($request, $existingPatient)) {
+            return ApiResponseService::error('You are not allowed to update this patient.', [], 403);
+        }
+
         $data = $request->validated();
 
         $patientUpdated = $this->patients->update($id, $data);
@@ -100,5 +111,16 @@ class PatientController extends Controller
         $this->patients->delete($id);
 
         return ApiResponseService::success([], 'Patient Profile deleted successfully!');
+    }
+
+    /**
+     * Clinic staff may open any patient record; anyone else only the record linked to their own account.
+     */
+    private function canAccessPatient(Request $request, Patient $patient): bool
+    {
+        $user = $request->user();
+
+        return $user->hasAnyRole(['Admin', 'Doctor', 'Assistant'])
+            || ($patient->user_id !== null && (int) $patient->user_id === (int) $user->id);
     }
 }

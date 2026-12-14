@@ -16,6 +16,9 @@ Route::get('/', function () {
 });
 
 Route::get('install', function () {
+    // migrate:fresh drops every table, so this is never allowed outside local development.
+    abort_unless(app()->environment('local'), 403);
+
     try {
         // Run migrations
         Artisan::call('migrate:fresh', ['--force' => true, '--seed' => true]);
@@ -41,7 +44,7 @@ Route::get('install', function () {
             'message' => 'Failed to create installation record.',
         ];
     }
-});
+})->middleware(['auth', 'role:Admin']);
 
 Route::get('migrate', function () {
     try {
@@ -65,7 +68,7 @@ Route::get('migrate', function () {
             'message' => 'Failed to create Migration record.',
         ];
     }
-});
+})->middleware(['auth', 'role:Admin']);
 
 Route::get('/clear', function () {
     try {
@@ -91,7 +94,7 @@ Route::get('/clear', function () {
             'message' => 'Failed to Cache clear.',
         ];
     }
-});
+})->middleware(['auth', 'role:Admin']);
 
 Route::get('/run-seeder', [SeederController::class, 'runSeeder'])
     ->middleware(['auth', 'verified']);
