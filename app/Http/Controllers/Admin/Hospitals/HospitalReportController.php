@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\Hospitals;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Hospital\HospitalReportRequest;
 use App\Models\Hospital;
+use App\Services\Hospitals\CurrentHospital;
 use App\Services\Hospitals\HospitalReportService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response as HttpResponse;
@@ -14,7 +15,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class HospitalReportController extends Controller
 {
-    public function __construct(private HospitalReportService $reports) {}
+    public function __construct(private HospitalReportService $reports, private CurrentHospital $currentHospital) {}
 
     public function index(HospitalReportRequest $request): Response
     {
@@ -58,29 +59,12 @@ class HospitalReportController extends Controller
         );
     }
 
-    /**
-     * Admins may report on any hospital (the first one by name when none is chosen).
-     * A hospital account only ever sees its own hospital; asking for another one
-     * returns 404 so it cannot learn which hospital ids exist.
-     */
     private function resolveHospital(HospitalReportRequest $request): ?Hospital
     {
-        $user = $request->user();
-
-        if ($user->hasRole('Admin')) {
-            return $request->filled('hospital_id')
-                ? Hospital::query()->findOrFail($request->integer('hospital_id'))
-                : Hospital::query()->orderBy('hospital_name')->first();
-        }
-
-        $ownHospital = $user->hospital;
-
-        abort_if(
-            $request->filled('hospital_id') && $request->integer('hospital_id') !== $ownHospital?->id,
-            404
+        return $this->currentHospital->resolve(
+            $request->user(),
+            $request->filled('hospital_id') ? $request->integer('hospital_id') : null,
         );
-
-        return $ownHospital;
     }
 
     /**

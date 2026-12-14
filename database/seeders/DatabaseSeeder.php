@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             SubscriptionPlanMenuSeeder::class,
             PharmacyMenuSeeder::class,
             HospitalReportMenuSeeder::class,
+            OpdQueueMenuSeeder::class,
             CountriesTableSeeder::class,
             SettingSeeder::class,
             MedicalSpecialtiesSeeder::class,
