@@ -1,5 +1,10 @@
 import Panel from "@/Components/dashboard/Panel";
 import FlashBanner from "@/Components/hospital/FlashBanner";
+import MedicalHistoryPanel, {
+    AllergyAlert,
+    type HistoryOptions,
+    type MedicalHistory,
+} from "@/Components/hospital/MedicalHistoryPanel";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -93,6 +98,8 @@ type Props = {
     prescriptions: PrescriptionRow[];
     categories: { value: string; label: string }[];
     maxUploadMb: number;
+    history: MedicalHistory;
+    historyOptions: HistoryOptions;
 };
 
 const formatDate = (value: string | null) =>
@@ -118,6 +125,8 @@ export default function PatientRecordShow({
     prescriptions,
     categories,
     maxUploadMb,
+    history,
+    historyOptions,
 }: Props) {
     const [pendingDelete, setPendingDelete] = useState<
         | { kind: "document"; id: number; label: string }
@@ -125,9 +134,10 @@ export default function PatientRecordShow({
         | null
     >(null);
 
-    const adminQuery: Record<string, string | number> = hospitalQuery.hospital_id
-        ? { hospital_id: hospitalQuery.hospital_id }
-        : {};
+    const adminQuery: Record<string, string | number> =
+        hospitalQuery.hospital_id
+            ? { hospital_id: hospitalQuery.hospital_id }
+            : {};
 
     const confirmDelete = () => {
         if (!pendingDelete) {
@@ -191,10 +201,18 @@ export default function PatientRecordShow({
                                 value={patient.emergency}
                             />
                         </dl>
+                        <AllergyAlert allergies={history.allergies} />
                     </div>
                 </Panel>
 
                 <FlashBanner errorKeys={["summary"]} />
+
+                <MedicalHistoryPanel
+                    history={history}
+                    options={historyOptions}
+                    patientUuid={patient.uuid}
+                    hospitalQuery={hospitalQuery}
+                />
 
                 <Tabs defaultValue="documents" className="space-y-4">
                     <TabsList>

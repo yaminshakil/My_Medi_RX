@@ -9,6 +9,7 @@ use App\Models\Patient;
 use App\Models\Prescription;
 use App\Services\Hospitals\CurrentHospital;
 use App\Services\Hospitals\HospitalPatients;
+use App\Services\Hospitals\MedicalHistoryService;
 use App\Services\Hospitals\PatientRecordService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ class PatientRecordController extends Controller
         private CurrentHospital $currentHospital,
         private HospitalPatients $hospitalPatients,
         private PatientRecordService $records,
+        private MedicalHistoryService $history,
     ) {}
 
     public function index(Request $request): Response
@@ -65,10 +67,12 @@ class PatientRecordController extends Controller
 
         return Inertia::render('Admin/Hospitals/PatientRecords/Show', [
             ...$this->records->record($hospital, $patient),
-            'hospital'      => $hospital->only(['id', 'hospital_name']),
-            'hospitalQuery' => $this->hospitalQuery($request, $hospital),
-            'categories'    => $this->records->categoryOptions(),
-            'maxUploadMb'   => intdiv(StorePatientDocumentRequest::MAX_FILE_KILOBYTES, 1024),
+            'history'        => $this->history->forRecord($hospital, $patient),
+            'historyOptions' => $this->history->formOptions(),
+            'hospital'       => $hospital->only(['id', 'hospital_name']),
+            'hospitalQuery'  => $this->hospitalQuery($request, $hospital),
+            'categories'     => $this->records->categoryOptions(),
+            'maxUploadMb'    => intdiv(StorePatientDocumentRequest::MAX_FILE_KILOBYTES, 1024),
         ]);
     }
 

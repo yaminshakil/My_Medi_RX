@@ -38,6 +38,11 @@ class Patient extends Model
         return $this->hasMany(PatientDocument::class);
     }
 
+    public function medicalHistory(): HasMany
+    {
+        return $this->hasMany(PatientMedicalHistory::class);
+    }
+
     public function dischargeSummaries(): HasMany
     {
         return $this->hasMany(DischargeSummary::class);

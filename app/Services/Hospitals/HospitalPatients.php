@@ -7,6 +7,7 @@ use App\Models\DischargeSummary;
 use App\Models\Hospital;
 use App\Models\Patient;
 use App\Models\PatientDocument;
+use App\Models\PatientMedicalHistory;
 use App\Models\Prescription;
 use App\Models\QueueToken;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,7 +17,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * Which patients a hospital may look up.
  *
  * A patient is "known" to a hospital once they have had an appointment, a
- * queue token, a prescription, a document or a discharge summary there.
+ * queue token, a prescription, a document, a discharge summary or a medical
+ * history entry there.
  * Partial matches (part of a name or phone) only cover known patients; any
  * other patient can only be found by their exact phone or patient number, so
  * the search cannot be used to browse every patient on the platform.
@@ -34,7 +36,8 @@ class HospitalPatients
             ->union(Prescription::query()->whereIn('chamber_id', $chamberIds)->select('patient_id')->toBase())
             ->union(QueueToken::query()->where('hospital_id', $hospital->id)->select('patient_id')->toBase())
             ->union(PatientDocument::query()->where('hospital_id', $hospital->id)->select('patient_id')->toBase())
-            ->union(DischargeSummary::query()->where('hospital_id', $hospital->id)->select('patient_id')->toBase());
+            ->union(DischargeSummary::query()->where('hospital_id', $hospital->id)->select('patient_id')->toBase())
+            ->union(PatientMedicalHistory::query()->where('hospital_id', $hospital->id)->select('patient_id')->toBase());
     }
 
     public function isKnown(Hospital $hospital, Patient $patient): bool
