@@ -155,7 +155,7 @@
                 <div class="mb-3">
                     <h2 class="text-base-color font-semibold border-b pb-1 mb-1">Chief Complaint</h2>
                     <ul class="list-disc list-inside space-y-1">
-                        @forelse($prescription->symptoms as $symptom)
+                        @forelse($prescription->symptoms ?? [] as $symptom)
                             <li>{{ $symptom['name'] ?? '-' }}</li>
                         @empty
                             <li>No Complaint found</li>
@@ -202,7 +202,7 @@
                 <div class="mb-3">
                     <h2 class="text-base-color font-semibold border-b pb-1 mb-1">On Examination (O/Ex)</h2>
                     <ul class="list-disc list-inside space-y-1">
-                        @forelse($prescription->onexaminations as $onexamination)
+                        @forelse($prescription->onexaminations ?? [] as $onexamination)
                             <li>{{ $onexamination['name'] ?? '-' }}</li>
                         @empty
                             <li>No Examination found</li>
@@ -216,7 +216,7 @@
                 <div class="mb-3">
                     <h2 class="text-base-color font-semibold border-b pb-1 mb-1">Investigation</h2>
                     <ul class="list-disc list-inside space-y-1">
-                        @forelse($prescription->investigations as $investigation)
+                        @forelse($prescription->investigations ?? [] as $investigation)
                             <li>{{ $investigation['name'] ?? '-' }}</li>
                         @empty
                             <li>No Investigation found</li>

@@ -1,4 +1,5 @@
 import Panel from "@/Components/dashboard/Panel";
+import { Banner } from "@/Components/hospital/FlashBanner";
 import StatCard from "@/Components/dashboard/StatCard";
 import { Button } from "@/Components/ui/button";
 import { Input } from "@/Components/ui/input";
@@ -288,28 +289,6 @@ export default function OpdQueue({ hospital, hospitals, today, board }: Props) {
                 )}
             </section>
         </AppLayout>
-    );
-}
-
-function Banner({
-    tone,
-    children,
-}: {
-    tone: "success" | "error";
-    children: ReactNode;
-}) {
-    return (
-        <div
-            role={tone === "error" ? "alert" : "status"}
-            className={cn(
-                "rounded-lg border px-4 py-3 text-sm font-medium",
-                tone === "success"
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-200"
-                    : "border-red-200 bg-red-50 text-red-800 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-200",
-            )}
-        >
-            {children}
-        </div>
     );
 }
 

@@ -26,6 +26,8 @@ class OpdQueueService
 {
     private const DISPLAY_NEXT_TOKENS = 3;
 
+    public function __construct(private HospitalPatients $hospitalPatients) {}
+
     /**
      * Everything the reception page shows for one day.
      *
@@ -222,38 +224,19 @@ class OpdQueueService
     }
 
     /**
-     * Finds registered patients for a walk-in. Partial matches only cover patients
-     * this hospital has already seen; anyone else needs their exact phone number or
-     * patient number, so the search cannot be used to browse every patient.
+     * Finds registered patients for a walk-in (see HospitalPatients for the rules).
      *
-     * @return list<array{id: int, name: string, patient_number: string, phone: string|null}>
+     * @return list<array{id: int, uuid: string, name: string, patient_number: string, phone: string|null}>
      */
     public function searchPatients(Hospital $hospital, string $term): array
     {
-        $term = trim($term);
-        $chamberIds = $hospital->chambers()->select('id');
-
-        $knownPatientIds = Appointment::query()->whereIn('chamber_id', $chamberIds)->select('patient_id')
-            ->union(QueueToken::query()->where('hospital_id', $hospital->id)->select('patient_id'));
-
-        return Patient::query()
-            ->where(function ($query) use ($term, $knownPatientIds): void {
-                $query->where(function ($exact) use ($term): void {
-                    $exact->where('phone', $term)->orWhere('patient_number', $term);
-                })->orWhere(function ($partial) use ($term, $knownPatientIds): void {
-                    $partial->whereIn('id', $knownPatientIds)
-                        ->where(function ($match) use ($term): void {
-                            $match->where('name', 'like', "%{$term}%")
-                                ->orWhere('phone', 'like', "%{$term}%")
-                                ->orWhere('patient_number', 'like', "%{$term}%");
-                        });
-                });
-            })
+        return $this->hospitalPatients->search($hospital, $term)
             ->orderBy('name')
             ->limit(10)
-            ->get(['id', 'name', 'patient_number', 'phone'])
+            ->get(['id', 'uuid', 'name', 'patient_number', 'phone'])
             ->map(fn (Patient $patient): array => [
                 'id'             => $patient->id,
+                'uuid'           => $patient->uuid,
                 'name'           => $patient->name,
                 'patient_number' => $patient->patient_number,
                 'phone'          => $patient->phone,

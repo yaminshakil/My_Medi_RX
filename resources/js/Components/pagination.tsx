@@ -39,6 +39,14 @@ function useVisibleScrollWidth() {
 
 export const Pagination = ({ items }) => {
     const { translations } = usePage<AppPageProps>().props;
+    const common = {
+        Showing: "Showing",
+        to: "to",
+        from_total: "of",
+        entries: "entries",
+        ...(translations as { common?: Record<string, string> } | undefined)
+            ?.common,
+    };
     const { ref, width } = useVisibleScrollWidth();
 
     if (!items || !items.total) {
@@ -52,13 +60,13 @@ export const Pagination = ({ items }) => {
             className="sticky left-0 flex max-w-full flex-col items-center justify-between gap-3 text-sm text-muted-foreground sm:flex-row"
         >
             <p>
-                {translations.common.Showing}{" "}
+                {common.Showing}{" "}
                 <strong className="text-foreground">{items.from}</strong>{" "}
-                {translations.common.to}{" "}
+                {common.to}{" "}
                 <strong className="text-foreground">{items.to}</strong>{" "}
-                {translations.common.from_total}{" "}
+                {common.from_total}{" "}
                 <strong className="text-foreground">{items.total}</strong>{" "}
-                {translations.common.entries}
+                {common.entries}
             </p>
             <nav
                 aria-label="Pagination"

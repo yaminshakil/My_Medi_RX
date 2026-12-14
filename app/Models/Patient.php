@@ -33,6 +33,16 @@ class Patient extends Model
         return $this->hasMany(Prescription::class)->orderBy('created_at', 'desc');
     }
 
+    public function documents(): HasMany
+    {
+        return $this->hasMany(PatientDocument::class);
+    }
+
+    public function dischargeSummaries(): HasMany
+    {
+        return $this->hasMany(DischargeSummary::class);
+    }
+
     public function vitals(): HasMany
     {
         return $this->hasMany(Vital::class)->latest();

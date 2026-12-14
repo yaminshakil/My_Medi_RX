@@ -1,12 +1,15 @@
 <?php
 
 use App\Http\Controllers\Admin\Hospitals\DepartmentController;
+use App\Http\Controllers\Admin\Hospitals\DischargeSummaryController;
 use App\Http\Controllers\Admin\Hospitals\DoctorRosterController;
 use App\Http\Controllers\Admin\Hospitals\DoctorRosterLookupController;
 use App\Http\Controllers\Admin\Hospitals\HospitalController;
 use App\Http\Controllers\Admin\Hospitals\HospitalReportController;
 use App\Http\Controllers\Admin\Hospitals\HospitalVerificationController;
 use App\Http\Controllers\Admin\Hospitals\OpdQueueController;
+use App\Http\Controllers\Admin\Hospitals\PatientDocumentController;
+use App\Http\Controllers\Admin\Hospitals\PatientRecordController;
 use App\Http\Controllers\Frontend\Diagnostic\DiagnosticController;
 use Illuminate\Support\Facades\Route;
 
@@ -128,6 +131,24 @@ Route::middleware(['auth', 'verified', 'role:Admin|Hospital'])->prefix('admin/op
     Route::patch('/tokens/{token}/{action}', [OpdQueueController::class, 'update'])
         ->whereIn('action', ['call', 'start', 'complete', 'skip', 'requeue', 'cancel'])
         ->name('tokens.update');
+});
+
+Route::middleware(['auth', 'verified', 'role:Admin|Hospital'])->prefix('admin/patient-records')->name('hospital.records.')->group(function () {
+    Route::get('/', [PatientRecordController::class, 'index'])->name('index');
+
+    Route::get('/documents/{document}/file', [PatientDocumentController::class, 'file'])->name('documents.file');
+    Route::delete('/documents/{document}', [PatientDocumentController::class, 'destroy'])->name('documents.destroy');
+
+    Route::get('/discharge-summaries/{summary}/edit', [DischargeSummaryController::class, 'edit'])->name('summaries.edit');
+    Route::put('/discharge-summaries/{summary}', [DischargeSummaryController::class, 'update'])->name('summaries.update');
+    Route::delete('/discharge-summaries/{summary}', [DischargeSummaryController::class, 'destroy'])->name('summaries.destroy');
+    Route::get('/discharge-summaries/{summary}/pdf', [DischargeSummaryController::class, 'pdf'])->name('summaries.pdf');
+
+    Route::get('/{patient}', [PatientRecordController::class, 'show'])->whereUuid('patient')->name('show');
+    Route::post('/{patient}/documents', [PatientDocumentController::class, 'store'])->whereUuid('patient')->name('documents.store');
+    Route::get('/{patient}/discharge-summaries/create', [DischargeSummaryController::class, 'create'])->whereUuid('patient')->name('summaries.create');
+    Route::post('/{patient}/discharge-summaries', [DischargeSummaryController::class, 'store'])->whereUuid('patient')->name('summaries.store');
+    Route::get('/{patient}/prescriptions/{prescription:uuid}', [PatientRecordController::class, 'prescription'])->whereUuid('patient')->name('prescriptions.show');
 });
 
 Route::prefix('admin/api')->middleware('auth')->group(function () {
