@@ -112,6 +112,10 @@ class InstallRepository implements InstallRepositoryInterface
 
         $admin->assignRole('Admin');
 
+        if (! $admin->hasVerifiedEmail()) {
+            $admin->markEmailAsVerified();
+        }
+
         Blog::where('author_id', 1)->update([
             'author_id' => $admin->id,
         ]);

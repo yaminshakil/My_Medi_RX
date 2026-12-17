@@ -1,4 +1,4 @@
-import InputError from "@/components/input-error";
+import InputError from "@/Components/input-error";
 import { useAutoFocusError } from "@/lib/utils";
 import { Card, Select } from "antd";
 import type { BaseSelectRef } from "antd/es/select";

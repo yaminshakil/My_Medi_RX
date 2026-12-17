@@ -16,7 +16,7 @@ class ProfileTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->get('/profile');
+            ->get('/admin/settings/profile');
 
         $response->assertOk();
     }
@@ -27,14 +27,15 @@ class ProfileTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->patch('/profile', [
-                'name'  => 'Test User',
-                'email' => 'test@example.com',
+            ->patch('/admin/settings/profile', [
+                'first_name' => 'Test',
+                'last_name'  => 'User',
+                'email'      => 'test@example.com',
             ]);
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect('/profile');
+            ->assertRedirect('/admin/settings/profile');
 
         $user->refresh();
 
@@ -49,14 +50,15 @@ class ProfileTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->patch('/profile', [
-                'name'  => 'Test User',
-                'email' => $user->email,
+            ->patch('/admin/settings/profile', [
+                'first_name' => 'Test',
+                'last_name'  => 'User',
+                'email'      => $user->email,
             ]);
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect('/profile');
+            ->assertRedirect('/admin/settings/profile');
 
         $this->assertNotNull($user->refresh()->email_verified_at);
     }
@@ -67,7 +69,7 @@ class ProfileTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->delete('/profile', [
+            ->delete('/admin/settings/profile', [
                 'password' => 'password',
             ]);
 
@@ -85,14 +87,14 @@ class ProfileTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->from('/profile')
-            ->delete('/profile', [
+            ->from('/admin/settings/profile')
+            ->delete('/admin/settings/profile', [
                 'password' => 'wrong-password',
             ]);
 
         $response
             ->assertSessionHasErrors('password')
-            ->assertRedirect('/profile');
+            ->assertRedirect('/admin/settings/profile');
 
         $this->assertNotNull($user->fresh());
     }

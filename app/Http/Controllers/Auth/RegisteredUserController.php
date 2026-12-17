@@ -3,20 +3,19 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\Patient;
+use App\Models\Doctor;
 use App\Models\Role;
 use App\Models\User;
-use App\Models\Doctor;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use Illuminate\Validation\Rule;
 
 class RegisteredUserController extends Controller
 {
@@ -51,10 +50,10 @@ class RegisteredUserController extends Controller
             'email'             => 'required|string|lowercase|email|max:255|unique:'.User::class,
             'password'          => ['required', 'confirmed', Rules\Password::defaults()],
             'registration_type' => 'required|string|in:Patient,Doctor,Pharmacy,Hospital',
-            'bmdc_number' => [
-            Rule::requiredIf(
-                $request->registration_type === 'Doctor'
-            ),
+            'bmdc_number'       => [
+                Rule::requiredIf(
+                    $request->registration_type === 'Doctor'
+                ),
                 'nullable',
                 'string',
                 'max:100',
@@ -68,8 +67,6 @@ class RegisteredUserController extends Controller
             'email'      => $request->email,
             'password'   => Hash::make($request->password),
         ]);
-
-        $patient = Patient::where('email', $request->email)->update(['user_id' => $user->id]);
 
         $role = Role::where('name', $request->registration_type)
             ->where('guard_name', 'web')

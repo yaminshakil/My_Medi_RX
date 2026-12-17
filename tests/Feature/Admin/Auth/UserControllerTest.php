@@ -192,6 +192,7 @@ class UserControllerTest extends TestCase
         return Patient::query()->create([
             'patient_number' => $patientNumber,
             'name'           => $name,
+            'age'            => '30',
             'phone'          => '01700000000',
         ]);
     }

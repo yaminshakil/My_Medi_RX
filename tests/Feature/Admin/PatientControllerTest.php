@@ -36,6 +36,7 @@ class PatientControllerTest extends TestCase
         $patient = Patient::query()->create([
             'patient_number' => 'MRX-0001',
             'name'           => 'Samira Akter',
+            'age'            => '30',
             'date_of_birth'  => '1990-04-15',
             'gender'         => 'female',
             'phone'          => '01700000000',

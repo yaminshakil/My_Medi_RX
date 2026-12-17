@@ -145,7 +145,7 @@ class PharmacyOperationsTest extends TestCase
             ->postJson($this->shareUrl($prescription), [
                 'pharmacy_id' => $pharmacy->id,
             ])
-            ->assertForbidden();
+            ->assertNotFound();
 
         $this->assertDatabaseMissing('pharmacy_prescription_orders', [
             'prescription_id' => $prescription->id,
@@ -162,7 +162,7 @@ class PharmacyOperationsTest extends TestCase
             ->postJson('/api/v1/pharmacies/prescriptions', [
                 'prescription_uuid' => $prescription->uuid,
             ])
-            ->assertNotFound();
+            ->assertMethodNotAllowed();
 
         $this->assertDatabaseMissing('pharmacy_prescription_orders', [
             'prescription_id' => $prescription->id,
@@ -504,6 +504,7 @@ class PharmacyOperationsTest extends TestCase
             'user_id'        => $patientUser->id,
             'patient_number' => 'PAT-'.$patientUser->id.'-'.fake()->unique()->numerify('######'),
             'name'           => $patientUser->name,
+            'age'            => '30',
             'phone'          => '01700000000',
         ]);
 

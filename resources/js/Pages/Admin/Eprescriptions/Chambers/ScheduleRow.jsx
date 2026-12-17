@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { Button } from "@/Components/ui/button";
 import { Trash2 } from "lucide-react";
 const days = [
     { value: 6, label: "Saturday" },

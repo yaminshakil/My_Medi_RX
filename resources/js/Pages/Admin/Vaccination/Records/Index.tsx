@@ -1,19 +1,19 @@
 import { useMemo, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { Plus, Search, Pencil, Trash2 } from 'lucide-react';
-import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
+import AppLayout from '@/Layouts/app-layout';
+import { Button } from '@/Components/ui/button';
+import { Input } from '@/Components/ui/input';
+import { Badge } from '@/Components/ui/badge';
 import {
     Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table';
+} from '@/Components/ui/table';
 import {
     AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
     AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import StatusBadge from '@/components/vaccination/StatusBadge';
-import type { Paginated, VaccinationRecord } from '@/components/vaccination/types';
+} from '@/Components/ui/alert-dialog';
+import StatusBadge from '@/Components/vaccination/StatusBadge';
+import type { Paginated, VaccinationRecord } from '@/Components/vaccination/types';
 
 type Props = { records: Paginated<VaccinationRecord> };
 

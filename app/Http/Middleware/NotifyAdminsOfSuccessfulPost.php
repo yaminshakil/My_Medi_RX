@@ -34,7 +34,8 @@ class NotifyAdminsOfSuccessfulPost
         $route = $request->route();
         $routeAction = $route?->getName() ?? $route?->uri() ?? $request->path();
         $action = Str::headline(str_replace(['.', '/', '{', '}'], ' ', $routeAction));
-        $admins = User::role('Admin')->get();
+        // By role name, whatever the guard: User::role() throws when the role is missing.
+        $admins = User::query()->whereHas('roles', fn ($query) => $query->where('name', 'Admin'))->get();
 
         Notification::send(
             $admins,
@@ -68,12 +69,10 @@ class NotifyAdminsOfSuccessfulPost
             return false;
         }
 
-        if ($request->hasSession()) {
-            $newFlashData = $request->session()->get('_flash.new', []);
-
-            if (is_array($newFlashData) && array_intersect(['errors', 'error'], $newFlashData) !== []) {
-                return false;
-            }
+        // This middleware runs after the session is saved, and saving moves this
+        // request's flash keys out of "_flash.new", so check the keys themselves.
+        if ($request->hasSession() && ($request->session()->has('errors') || $request->session()->has('error'))) {
+            return false;
         }
 
         return true;

@@ -50,6 +50,9 @@ class UserRepository implements UserRepositoryInterface
 
         $user->syncRoles($data['roles']);
 
+        // An admin created this account for its owner, so it needs no email confirmation.
+        $user->markEmailAsVerified();
+
         return $user;
     }
 

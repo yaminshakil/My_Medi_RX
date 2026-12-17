@@ -112,6 +112,7 @@ class NotificationCenterTest extends TestCase
         $this->actingAs($doctor);
         $request = Request::create('/admin/appointments', 'GET');
         $request->setUserResolver(fn () => $doctor);
+        $request->setLaravelSession(app('session.store'));
 
         $sharedProps = app(HandleInertiaRequests::class)->share($request);
         $notifications = ($sharedProps['notifications'])();

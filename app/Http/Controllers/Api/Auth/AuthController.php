@@ -66,7 +66,7 @@ class AuthController extends Controller
             });
 
             // Notify administrators
-            $admins = User::role('Admin')->get();
+            $admins = User::query()->whereHas('roles', fn ($query) => $query->where('name', 'Admin'))->get();
 
             Notification::send(
                 $admins,
@@ -165,6 +165,11 @@ class AuthController extends Controller
                 'google_id'         => $socialUser->getId(), // Ensure you have this column or a social_id column
                 'email_verified_at' => now(),
             ]);
+
+            // The provider has confirmed this email address.
+            if (! $user->hasVerifiedEmail()) {
+                $user->markEmailAsVerified();
+            }
 
             if ($user->status === 'suspended') {
                 return ApiResponseService::error('Your account has been suspended. Please contact support', [], Response::HTTP_UNAUTHORIZED);

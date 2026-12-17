@@ -133,13 +133,16 @@ class PharmacyAnalyticsControllerTest extends TestCase
 
     private function createPharmacy(User $owner, string $status, string $createdAt): Pharmacy
     {
-        return Pharmacy::query()->create([
-            'user_id'    => $owner->id,
-            'name'       => 'Central Care',
-            'slug'       => 'central-care-'.$owner->id,
-            'status'     => $status,
-            'created_at' => $createdAt,
-            'updated_at' => $createdAt,
+        $pharmacy = Pharmacy::query()->create([
+            'user_id' => $owner->id,
+            'name'    => 'Central Care',
+            'slug'    => 'central-care-'.$owner->id,
+            'status'  => $status,
         ]);
+
+        // Timestamps are not mass assignable, so set them directly.
+        $pharmacy->forceFill(['created_at' => $createdAt, 'updated_at' => $createdAt])->saveQuietly();
+
+        return $pharmacy;
     }
 }

@@ -26,6 +26,9 @@ class DoctorRepository implements DoctorRepositoryInterface
             'password' => Hash::make($data['password']),
         ]);
 
+        // An admin created this account for the doctor, so it needs no email confirmation.
+        $user->markEmailAsVerified();
+
         $profileImagePath = null;
         if (isset($data['profile_image'])) {
             $profileImagePath = $data['profile_image']->store('profiles', 'public');

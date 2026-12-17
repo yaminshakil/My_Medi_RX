@@ -38,13 +38,14 @@ class MenstrualCycleService
         $periodLength = (int) $profile->period_length;
 
         // Normalize to the current cycle if a previous cycle has elapsed.
-        $daysSinceStart = $lastPeriod->diffInDays($today);
+        // Carbon 3 returns days as a float; whole days keep the === checks below working.
+        $daysSinceStart = (int) $lastPeriod->diffInDays($today);
         $cyclesElapsed = intdiv($daysSinceStart, $cycleLength);
 
         $cycleStart = $lastPeriod->copy()
             ->addDays($cyclesElapsed * $cycleLength);
 
-        $cycleDay = $cycleStart->diffInDays($today) + 1;
+        $cycleDay = (int) $cycleStart->diffInDays($today) + 1;
 
         // Estimated ovulation is approximately 14 days before the next period.
         $ovulationDay = max(1, $cycleLength - 14 + 1);
@@ -52,10 +53,7 @@ class MenstrualCycleService
         if ($cycleDay <= $periodLength) {
             $phase = 'Menstrual Phase';
             $description = 'Menstrual phase — period days.';
-        } elseif (
-            $cycleDay >= max($periodLength + 1, $ovulationDay - 5)
-            && $cycleDay < $ovulationDay
-        ) {
+        } elseif ($cycleDay < $ovulationDay) {
             $phase = 'Follicular Phase';
             $description = 'Follicular phase — fertility may increase as ovulation approaches.';
         } elseif ($cycleDay === $ovulationDay) {

@@ -498,6 +498,7 @@ class PharmacyInventoryItemControllerTest extends TestCase
             'user_id'        => $patientUser->id,
             'patient_number' => 'PAT-'.$patientUser->id,
             'name'           => $patientUser->name,
+            'age'            => '30',
             'phone'          => '01700000000',
         ]);
         $prescription = Prescription::query()->create([

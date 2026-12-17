@@ -174,7 +174,7 @@ class DashboardControllerTest extends TestCase
                 ->where('patientinfo.medications.today.total', 2)
                 ->where('patientinfo.medications.today.taken', 1)
                 ->where('patientinfo.medications.today.upcoming', 1)
-                ->where('patientinfo.medications.adherence.percentage', 50.0)
+                ->where('patientinfo.medications.adherence.percentage', 50)
                 ->where('patientinfo.vitals.bloodPressure', '120/80')
                 ->where('patientinfo.pregnancy.status', 'active')
                 ->where('patientinfo.pregnancy.currentWeek', 7)

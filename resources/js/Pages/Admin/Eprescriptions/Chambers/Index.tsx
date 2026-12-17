@@ -1,15 +1,15 @@
-import { ConfirmDialog } from "@/components/ConfirmDialog";
-import PageHeader from "@/components/PageHeader";
-import { Pagination } from "@/components/pagination";
-import Table from "@/components/Table";
-import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/Components/ConfirmDialog";
+import PageHeader from "@/Components/PageHeader";
+import { Pagination } from "@/Components/pagination";
+import Table from "@/Components/Table";
+import { Button } from "@/Components/ui/button";
 import {
     Tooltip,
     TooltipContent,
     TooltipProvider,
     TooltipTrigger,
-} from "@/components/ui/tooltip";
-import AppLayout from "@/layouts/app-layout";
+} from "@/Components/ui/tooltip";
+import AppLayout from "@/Layouts/app-layout";
 import { useCan } from "@/lib/can";
 import { type BreadcrumbItem } from "@/types";
 import { Head, router, useForm, usePage } from "@inertiajs/react";

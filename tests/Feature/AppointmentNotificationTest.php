@@ -26,6 +26,7 @@ class AppointmentNotificationTest extends TestCase
         $patient = Patient::create([
             'patient_number' => 'PAT-TEST-001',
             'name'           => 'Alex Smith',
+            'age'            => '30',
             'phone'          => '01700000000',
         ]);
         $chamber = DoctorChamber::create([

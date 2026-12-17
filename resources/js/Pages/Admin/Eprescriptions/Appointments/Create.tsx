@@ -1,10 +1,10 @@
-import AppointmentCalendar from "@/components/Appointments/AppointmentCalendar";
-import AvailableTimeSlot from "@/components/Appointments/AvailableTimeSlot";
-import BookingErrors from "@/components/Appointments/BookingErrors";
-import ConfirmBtn from "@/components/Appointments/ConfirmBtn";
-import PatientSearchSelect from "@/components/Appointments/PatientSearchSelect";
-import SelectChamber from "@/components/Appointments/SelectChamber";
-import AppLayout from "@/layouts/app-layout";
+import AppointmentCalendar from "@/Components/Appointments/AppointmentCalendar";
+import AvailableTimeSlot from "@/Components/Appointments/AvailableTimeSlot";
+import BookingErrors from "@/Components/Appointments/BookingErrors";
+import ConfirmBtn from "@/Components/Appointments/ConfirmBtn";
+import PatientSearchSelect from "@/Components/Appointments/PatientSearchSelect";
+import SelectChamber from "@/Components/Appointments/SelectChamber";
+import AppLayout from "@/Layouts/app-layout";
 import { type BreadcrumbItem } from "@/types";
 import { Head, useForm } from "@inertiajs/react";
 import { useState } from "react";

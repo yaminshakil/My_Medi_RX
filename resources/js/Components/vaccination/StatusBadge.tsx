@@ -1,4 +1,4 @@
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@/Components/ui/badge';
 import type { VaccinationRecord } from './types';
 
 const statusStyles: Record<VaccinationRecord['status'], string> = {

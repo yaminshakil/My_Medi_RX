@@ -1,10 +1,10 @@
-import AddVital from "@/components/AddVital";
+import AddVital from "@/Components/AddVital";
 import { CommonModal } from "@/Components/CommonModal";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
-import PageHeader from "@/components/PageHeader";
-import { Pagination } from "@/components/pagination";
-import { Button } from "@/components/ui/button";
-import AppLayout from "@/layouts/app-layout";
+import { ConfirmDialog } from "@/Components/ConfirmDialog";
+import PageHeader from "@/Components/PageHeader";
+import { Pagination } from "@/Components/pagination";
+import { Button } from "@/Components/ui/button";
+import AppLayout from "@/Layouts/app-layout";
 import { useCan } from "@/lib/can";
 import { type BreadcrumbItem } from "@/types";
 import { Head, Link, router, useForm, usePage } from "@inertiajs/react";

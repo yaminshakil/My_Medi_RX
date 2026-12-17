@@ -1,10 +1,10 @@
-import AppointmentCalendar from "@/components/Appointments/AppointmentCalendar";
-import AvailableTimeSlot from "@/components/Appointments/AvailableTimeSlot";
-import BookingErrors from "@/components/Appointments/BookingErrors";
-import EditPatientSearchSelect from "@/components/Appointments/EditPatientSearchSelect";
-import SelectChamber from "@/components/Appointments/SelectChamber";
-import UpdateBtn from "@/components/Appointments/UpdateBtn";
-import AppLayout from "@/layouts/app-layout";
+import AppointmentCalendar from "@/Components/Appointments/AppointmentCalendar";
+import AvailableTimeSlot from "@/Components/Appointments/AvailableTimeSlot";
+import BookingErrors from "@/Components/Appointments/BookingErrors";
+import EditPatientSearchSelect from "@/Components/Appointments/EditPatientSearchSelect";
+import SelectChamber from "@/Components/Appointments/SelectChamber";
+import UpdateBtn from "@/Components/Appointments/UpdateBtn";
+import AppLayout from "@/Layouts/app-layout";
 import { type BreadcrumbItem } from "@/types";
 import { Head, useForm } from "@inertiajs/react";
 import dayjs from "dayjs";
