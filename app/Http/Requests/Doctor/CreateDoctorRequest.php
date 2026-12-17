@@ -4,6 +4,7 @@ namespace App\Http\Requests\Doctor;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Password;
 
 class CreateDoctorRequest extends FormRequest
 {
@@ -27,7 +28,7 @@ class CreateDoctorRequest extends FormRequest
         return [
             'name'                 => 'required|string|max:255',
             'email'                => 'required|email|unique:users,email,'.$userId,
-            'password'             => $this->isMethod('post') ? 'required|min:8|confirmed' : 'nullable|min:8|confirmed',
+            'password'             => $this->isMethod('post') ? ['required', 'confirmed', Password::defaults()] : ['nullable', 'confirmed', Password::defaults()],
             'profile_image'        => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'phone'                => 'nullable|string|max:20',
             'gender'               => 'nullable|in:male,female,other',

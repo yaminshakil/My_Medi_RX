@@ -1,8 +1,10 @@
 import { Head, useForm } from "@inertiajs/react";
-import { LoaderCircle } from "lucide-react";
-import { FormEventHandler } from "react";
+import { Select } from "antd";
+import { Eye, EyeOff, LoaderCircle } from "lucide-react";
+import { FormEventHandler, useState } from "react";
 
 import InputError from "@/Components/input-error";
+import PasswordRequirements from "@/Components/password-requirements";
 import TextLink from "@/Components/text-link";
 import { Button } from "@/Components/ui/button";
 import {
@@ -15,9 +17,6 @@ import {
 import { Input } from "@/Components/ui/input";
 import { Label } from "@/Components/ui/label";
 import AuthLayout from "@/Layouts/auth-layout";
-import { Select } from "antd";
-import { Eye, EyeOff, Lock } from "lucide-react";
-import React, { useState } from "react";
 
 type RegisterForm = {
     first_name: string;
@@ -29,11 +28,6 @@ type RegisterForm = {
     bmdc_number: string;
 };
 
-const registrationtype = [
-    { value: "Patient", label: "User or Patient" },
-    { value: "Doctor", label: "Doctor" },
-];
-
 interface RoleOption {
     value: string;
     label: string;
@@ -43,8 +37,19 @@ interface Props {
     roles: RoleOption[];
 }
 
+/** Errors on the dark card: a light box keeps the red text readable. */
+const errorClass =
+    "rounded-md bg-red-50 px-2.5 py-1.5 text-red-700 dark:bg-red-950/80 dark:text-red-200";
+const hintClass = "text-xs text-white/75";
+
+/** Same clean-up the server does: " a 12345 " becomes "A-12345". */
+function formatBmdc(value: string): string {
+    const match = value.trim().match(/^([AaBb])\s*-?\s*(\d+)$/);
+
+    return match ? `${match[1].toUpperCase()}-${match[2]}` : value.trim();
+}
+
 export default function Register({ roles }: Props) {
-    const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
 
     const { data, setData, post, processing, errors, reset } = useForm<
@@ -66,9 +71,20 @@ export default function Register({ roles }: Props) {
         });
     };
 
-    const togglePasswordVisibility = () => {
-        setShowPassword((prev) => !prev);
-    };
+    const passwordToggle = (
+        <button
+            type="button"
+            onClick={() => setShowPassword((shown) => !shown)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            className="absolute right-3 rounded-md p-1 text-gray-400 transition-colors hover:text-gray-600 focus:outline-none dark:hover:text-gray-200"
+        >
+            {showPassword ? (
+                <EyeOff className="h-5 w-5" />
+            ) : (
+                <Eye className="h-5 w-5" />
+            )}
+        </button>
+    );
 
     return (
         <AuthLayout title="" description="">
@@ -87,29 +103,33 @@ export default function Register({ roles }: Props) {
                         role="form"
                         className="flex flex-col gap-6"
                         onSubmit={submit}
+                        noValidate
                     >
-                        <div className="grid gap-6">
+                        <div className="grid gap-5">
                             <div className="grid gap-2">
-                                <Label htmlFor="name" className="text-white">
-                                    First Name
+                                <Label
+                                    htmlFor="first_name"
+                                    className="text-white"
+                                >
+                                    First name
                                 </Label>
                                 <Input
-                                    id="name"
+                                    id="first_name"
                                     type="text"
                                     required
                                     autoFocus
-                                    tabIndex={1}
-                                    autoComplete="name"
+                                    autoComplete="given-name"
                                     value={data.first_name}
                                     onChange={(e) =>
                                         setData("first_name", e.target.value)
                                     }
                                     disabled={processing}
                                     placeholder="First name"
+                                    aria-invalid={!!errors.first_name}
                                 />
                                 <InputError
                                     message={errors.first_name}
-                                    className="mt-2"
+                                    className={errorClass}
                                 />
                             </div>
 
@@ -118,24 +138,24 @@ export default function Register({ roles }: Props) {
                                     htmlFor="last_name"
                                     className="text-white"
                                 >
-                                    Last Name
+                                    Last name
                                 </Label>
                                 <Input
                                     id="last_name"
                                     type="text"
                                     required
-                                    tabIndex={2}
-                                    autoComplete="last-name"
+                                    autoComplete="family-name"
                                     value={data.last_name}
                                     onChange={(e) =>
                                         setData("last_name", e.target.value)
                                     }
                                     disabled={processing}
                                     placeholder="Last name"
+                                    aria-invalid={!!errors.last_name}
                                 />
                                 <InputError
                                     message={errors.last_name}
-                                    className="mt-2"
+                                    className={errorClass}
                                 />
                             </div>
 
@@ -147,17 +167,109 @@ export default function Register({ roles }: Props) {
                                     id="email"
                                     type="email"
                                     required
-                                    tabIndex={2}
                                     autoComplete="email"
                                     value={data.email}
                                     onChange={(e) =>
                                         setData("email", e.target.value)
                                     }
                                     disabled={processing}
-                                    placeholder="email@example.com"
+                                    placeholder="name@example.com"
+                                    aria-invalid={!!errors.email}
+                                    aria-describedby="email_hint"
                                 />
-                                <InputError message={errors.email} />
+                                <p id="email_hint" className={hintClass}>
+                                    We will send a link to this address to
+                                    confirm it is yours.
+                                </p>
+                                <InputError
+                                    message={errors.email}
+                                    className={errorClass}
+                                />
                             </div>
+
+                            <div className="grid gap-2">
+                                <Label
+                                    htmlFor="registration_type"
+                                    className="text-white"
+                                >
+                                    Account type
+                                </Label>
+                                <Select
+                                    id="registration_type"
+                                    placeholder="Choose your account type"
+                                    showSearch
+                                    optionFilterProp="label"
+                                    value={data.registration_type || undefined}
+                                    onChange={(value) =>
+                                        setData("registration_type", value)
+                                    }
+                                    status={
+                                        errors.registration_type
+                                            ? "error"
+                                            : undefined
+                                    }
+                                    className="basic-single m-0 !h-[36px] w-full rounded-md disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50"
+                                    options={roles}
+                                    disabled={processing}
+                                />
+                                <InputError
+                                    message={errors.registration_type}
+                                    className={errorClass}
+                                />
+                            </div>
+
+                            {data.registration_type === "Doctor" && (
+                                <div className="grid gap-2">
+                                    <Label
+                                        htmlFor="bmdc_number"
+                                        className="text-white"
+                                    >
+                                        BMDC registration number
+                                        <span
+                                            className="ml-1 text-red-300"
+                                            aria-hidden
+                                        >
+                                            *
+                                        </span>
+                                    </Label>
+                                    <Input
+                                        id="bmdc_number"
+                                        type="text"
+                                        required
+                                        autoComplete="off"
+                                        value={data.bmdc_number}
+                                        onChange={(e) =>
+                                            setData(
+                                                "bmdc_number",
+                                                e.target.value,
+                                            )
+                                        }
+                                        onBlur={(e) =>
+                                            setData(
+                                                "bmdc_number",
+                                                formatBmdc(e.target.value),
+                                            )
+                                        }
+                                        disabled={processing}
+                                        placeholder="e.g. A-12345"
+                                        aria-invalid={!!errors.bmdc_number}
+                                        aria-describedby="bmdc_hint"
+                                    />
+                                    <p id="bmdc_hint" className={hintClass}>
+                                        Enter the number on your Bangladesh
+                                        Medical &amp; Dental Council
+                                        certificate: <strong>A-</strong>{" "}
+                                        followed by digits for doctors (e.g.
+                                        A-12345), <strong>B-</strong> for
+                                        dentists (e.g. B-1234). We use it to
+                                        verify your account.
+                                    </p>
+                                    <InputError
+                                        message={errors.bmdc_number}
+                                        className={errorClass}
+                                    />
+                                </div>
+                            )}
 
                             <div className="grid gap-2">
                                 <Label
@@ -173,34 +285,29 @@ export default function Register({ roles }: Props) {
                                             showPassword ? "text" : "password"
                                         }
                                         required
-                                        tabIndex={3}
                                         autoComplete="new-password"
                                         value={data.password}
                                         onChange={(e) =>
                                             setData("password", e.target.value)
                                         }
                                         disabled={processing}
-                                        placeholder="Password"
+                                        placeholder="Create a password"
+                                        className="pr-10"
+                                        aria-invalid={!!errors.password}
+                                        aria-describedby="password_rules"
                                     />
-                                    {/* Right Toggle Button (Eye / EyeOff) */}
-                                    <button
-                                        type="button"
-                                        onClick={togglePasswordVisibility}
-                                        aria-label={
-                                            showPassword
-                                                ? "Hide password"
-                                                : "Show password"
-                                        }
-                                        className="absolute right-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors focus:outline-none p-1 rounded-md"
-                                    >
-                                        {showPassword ? (
-                                            <EyeOff className="w-5 h-5" />
-                                        ) : (
-                                            <Eye className="w-5 h-5" />
-                                        )}
-                                    </button>
-                                    <InputError message={errors.password} />
+                                    {passwordToggle}
                                 </div>
+                                <PasswordRequirements
+                                    id="password_rules"
+                                    password={data.password}
+                                    confirmation={data.password_confirmation}
+                                    tone="onDark"
+                                />
+                                <InputError
+                                    message={errors.password}
+                                    className={errorClass}
+                                />
                             </div>
 
                             <div className="grid gap-2">
@@ -217,7 +324,6 @@ export default function Register({ roles }: Props) {
                                             showPassword ? "text" : "password"
                                         }
                                         required
-                                        tabIndex={4}
                                         autoComplete="new-password"
                                         value={data.password_confirmation}
                                         onChange={(e) =>
@@ -227,90 +333,23 @@ export default function Register({ roles }: Props) {
                                             )
                                         }
                                         disabled={processing}
-                                        placeholder="Confirm password"
-                                    />
-                                    {/* Right Toggle Button (Eye / EyeOff) */}
-                                    <button
-                                        type="button"
-                                        onClick={togglePasswordVisibility}
-                                        aria-label={
-                                            showPassword
-                                                ? "Hide password"
-                                                : "Show password"
+                                        placeholder="Enter the password again"
+                                        className="pr-10"
+                                        aria-invalid={
+                                            !!errors.password_confirmation
                                         }
-                                        className="absolute right-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors focus:outline-none p-1 rounded-md"
-                                    >
-                                        {showPassword ? (
-                                            <EyeOff className="w-5 h-5" />
-                                        ) : (
-                                            <Eye className="w-5 h-5" />
-                                        )}
-                                    </button>
-                                    <InputError
-                                        message={errors.password_confirmation}
                                     />
+                                    {passwordToggle}
                                 </div>
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label
-                                    htmlFor="registration_type"
-                                    className="text-white"
-                                >
-                                    Registration Type
-                                </Label>
-
-                                <Select
-                                    id="registration_type"
-                                    placeholder="Select Registration Type"
-                                    showSearch
-                                    optionFilterProp="label"
-                                    value={data.registration_type || undefined}
-                                    onChange={(value) =>
-                                        setData("registration_type", value)
-                                    }
-                                    className="basic-single m-0 !h-[36px] w-full rounded-md disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50"
-                                    options={roles}
-                                    disabled={processing}
-                                    tabIndex={5}
-                                />
-
                                 <InputError
-                                    message={errors.registration_type}
-                                    className="mt-2 text-red-700"
+                                    message={errors.password_confirmation}
+                                    className={errorClass}
                                 />
                             </div>
-
-                            {data.registration_type === "Doctor" && (
-                            <div className="grid gap-2">
-                                    <Label htmlFor="bmdc_number" className="text-white">
-                                        BMDC Registration Number
-                                        <span className="text-red-500 ml-1">*</span>
-                                    </Label>
-
-                                    <Input
-                                        id="bmdc_number"
-                                        type="text"
-                                        required
-                                        value={data.bmdc_number}
-                                        onChange={(e) =>
-                                            setData("bmdc_number", e.target.value)
-                                        }
-                                        disabled={processing}
-                                        placeholder="Enter BMDC registration number"
-                                    />
-
-                                    <InputError
-                                        message={errors.bmdc_number}
-                                        className="mt-1"
-                                    />
-                                </div>
-                            )}
 
                             <Button
                                 type="submit"
                                 className="mt-2 w-full cursor-pointer text-white"
-                                tabIndex={6}
                                 disabled={processing}
                             >
                                 {processing && (
@@ -325,7 +364,6 @@ export default function Register({ roles }: Props) {
                             <TextLink
                                 href={route("login")}
                                 className="text-white"
-                                tabIndex={6}
                             >
                                 Log in
                             </TextLink>

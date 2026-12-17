@@ -35,10 +35,11 @@ class NewPasswordController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            'token'    => 'required',
-            'email'    => 'required|email',
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ]);
+            'token'                 => 'required',
+            'email'                 => 'required|email',
+            'password'              => ['required', Rules\Password::defaults()],
+            'password_confirmation' => ['required', 'same:password'],
+        ], RegisteredUserController::MESSAGES);
 
         // Here we will attempt to reset the user's password. If it is successful we
         // will update the password on an actual user model and persist it to the

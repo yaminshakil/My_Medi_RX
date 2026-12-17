@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 
 class AppServiceProvider extends ServiceProvider
@@ -28,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->configurePasswordPolicy();
+
         // Wrap all DB interactions safely
         try {
             if (Schema::hasTable('settings')) {
@@ -57,5 +60,20 @@ class AppServiceProvider extends ServiceProvider
             }
         });
         Vite::prefetch(concurrency: 3);
+    }
+
+    /**
+     * Every new password, wherever it is set: at least 8 characters with
+     * upper- and lower-case letters, a number and a symbol. In production it
+     * is also checked against known data breaches (only the first 5
+     * characters of its SHA-1 hash leave the server).
+     */
+    private function configurePasswordPolicy(): void
+    {
+        Password::defaults(function (): Password {
+            $rule = Password::min(8)->letters()->mixedCase()->numbers()->symbols();
+
+            return $this->app->isProduction() ? $rule->uncompromised() : $rule;
+        });
     }
 }

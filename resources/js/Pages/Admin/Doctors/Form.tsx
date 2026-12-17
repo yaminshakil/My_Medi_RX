@@ -1,5 +1,6 @@
 import FormFooter from "@/Components/Form/FormFooter";
 import InputError from "@/Components/input-error";
+import PasswordRequirements from "@/Components/password-requirements";
 import LogoCropper from "@/Components/LogoCropper";
 import SpecialtiesSelect from "@/Components/SpecialtiesSelect";
 import { Input } from "@/Components/ui/input";
@@ -94,7 +95,7 @@ export default function Form({
                             }
                         >
                             Password{" "}
-                            {!isUpdate && "(leave blank if not changing)"}
+                            {isUpdate && "(leave blank if not changing)"}
                         </Label>
                         <Input
                             id="password"
@@ -106,7 +107,15 @@ export default function Form({
                             }
                             disabled={processing}
                             placeholder="Password"
+                            autoComplete="new-password"
+                            aria-invalid={!!errors.password}
                         />
+                        {(!isUpdate || data.password !== "") && (
+                            <PasswordRequirements
+                                password={data.password}
+                                confirmation={data.password_confirmation}
+                            />
+                        )}
                         <InputError
                             message={errors.password}
                             className="mt-2"

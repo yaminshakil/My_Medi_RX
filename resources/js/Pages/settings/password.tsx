@@ -1,4 +1,5 @@
 import InputError from "@/Components/input-error";
+import PasswordRequirements from "@/Components/password-requirements";
 import AppLayout from "@/Layouts/app-layout";
 import SettingsLayout from "@/Layouts/settings/layout";
 import { type BreadcrumbItem } from "@/types";
@@ -103,6 +104,14 @@ export default function Password() {
                                 className="mt-1 block w-full"
                                 autoComplete="new-password"
                                 placeholder="New password"
+                                aria-invalid={!!errors.password}
+                                aria-describedby="password_rules"
+                            />
+
+                            <PasswordRequirements
+                                id="password_rules"
+                                password={data.password}
+                                confirmation={data.password_confirmation}
                             />
 
                             <InputError message={errors.password} />

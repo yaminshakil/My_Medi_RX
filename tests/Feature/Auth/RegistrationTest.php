@@ -26,8 +26,8 @@ class RegistrationTest extends TestCase
             'last_name'             => 'User',
             'registration_type'     => 'Patient',
             'email'                 => 'test@example.com',
-            'password'              => 'password',
-            'password_confirmation' => 'password',
+            'password'              => 'Medi-Rx-2026!',
+            'password_confirmation' => 'Medi-Rx-2026!',
         ]);
 
         $this->assertAuthenticated();

@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Rules\BmdcNumber;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -11,6 +13,14 @@ class RegisterRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'email'       => is_string($this->input('email')) ? strtolower(trim($this->input('email'))) : $this->input('email'),
+            'bmdc_number' => BmdcNumber::normalize($this->input('bmdc_number')),
+        ]);
     }
 
     public function rules(): array
@@ -57,38 +67,26 @@ class RegisterRequest extends FormRequest
             ],
 
             'bmdc_number' => [
-                'nullable',
+                'exclude_unless:registration_type,Doctor',
+                'required',
                 'string',
-                'max:255',
-                Rule::requiredIf(
-                    fn () => $this->registration_type === 'Doctor'
-                ),
+                new BmdcNumber,
                 Rule::unique('doctors', 'registration_no'),
             ],
         ];
     }
 
+    /**
+     * The same wording as the web sign-up form, plus the mobile number.
+     *
+     * @return array<string, string>
+     */
     public function messages(): array
     {
-        return [
-            'first_name.required' => 'First name is required.',
-            'last_name.required'  => 'Last name is required.',
-
-            'email.required' => 'Email address is required.',
-            'email.email'    => 'Please provide a valid email address.',
-            'email.unique'   => 'This email address is already registered.',
-
-            'password.required'  => 'Password is required.',
-            'password.confirmed' => 'Password confirmation does not match.',
-
-            'registration_type.required' => 'Registration type is required.',
-            'registration_type.in'       => 'Registration type must be Doctor, Patient, Hospital, or Pharmacy.',
-
-            'mobile.required' => 'Mobile number is required.',
-            'mobile.unique'   => 'This mobile number is already registered. Please use another mobile number.',
-
-            'bmdc_number.required' => 'BMDC registration number is required for doctors.',
-            'bmdc_number.unique'   => 'This BMDC registration number is already registered.',
+        return RegisteredUserController::MESSAGES + [
+            'password.confirmed' => 'The passwords do not match. Please enter the same password in both fields.',
+            'mobile.required'    => 'Please enter your mobile number.',
+            'mobile.unique'      => 'This mobile number is already registered. Please use another number or log in.',
         ];
     }
 

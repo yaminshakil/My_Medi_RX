@@ -6,12 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Doctor;
 use App\Models\Role;
 use App\Models\User;
+use App\Rules\BmdcNumber;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -19,6 +19,26 @@ use Inertia\Response;
 
 class RegisteredUserController extends Controller
 {
+    /**
+     * Messages that say what went wrong and how to fix it.
+     *
+     * @var array<string, string>
+     */
+    public const MESSAGES = [
+        'first_name.required'            => 'Please enter your first name.',
+        'last_name.required'             => 'Please enter your last name.',
+        'email.required'                 => 'Please enter your email address.',
+        'email.email'                    => 'Please enter a valid email address, for example name@example.com.',
+        'email.unique'                   => 'An account with this email address already exists. Please log in or reset your password.',
+        'password.required'              => 'Please create a password.',
+        'password_confirmation.required' => 'Please enter your password again to confirm it.',
+        'password_confirmation.same'     => 'The passwords do not match. Please enter the same password in both fields.',
+        'registration_type.required'     => 'Please choose an account type.',
+        'registration_type.in'           => 'Please choose one of the listed account types.',
+        'bmdc_number.required'           => 'Please enter your BMDC registration number. It is required for doctor accounts.',
+        'bmdc_number.unique'             => 'This BMDC registration number is already registered. If it is yours, please contact support.',
+    ];
+
     /**
      * Show the registration page.
      */
@@ -44,22 +64,26 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $request->merge([
+            'email'       => is_string($request->input('email')) ? strtolower(trim($request->input('email'))) : $request->input('email'),
+            'bmdc_number' => BmdcNumber::normalize($request->input('bmdc_number')),
+        ]);
+
         $request->validate([
-            'first_name'        => 'required|string|max:255',
-            'last_name'         => 'required|string|max:255',
-            'email'             => 'required|string|lowercase|email|max:255|unique:'.User::class,
-            'password'          => ['required', 'confirmed', Rules\Password::defaults()],
-            'registration_type' => 'required|string|in:Patient,Doctor,Pharmacy,Hospital',
-            'bmdc_number'       => [
-                Rule::requiredIf(
-                    $request->registration_type === 'Doctor'
-                ),
-                'nullable',
+            'first_name'            => ['required', 'string', 'max:255'],
+            'last_name'             => ['required', 'string', 'max:255'],
+            'email'                 => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'password'              => ['required', Rules\Password::defaults()],
+            'password_confirmation' => ['required', 'same:password'],
+            'registration_type'     => ['required', 'string', 'in:Patient,Doctor,Pharmacy,Hospital'],
+            'bmdc_number'           => [
+                'exclude_unless:registration_type,Doctor',
+                'required',
                 'string',
-                'max:100',
+                new BmdcNumber,
                 'unique:doctors,registration_no',
             ],
-        ]);
+        ], self::MESSAGES);
 
         $user = User::create([
             'first_name' => $request->first_name,

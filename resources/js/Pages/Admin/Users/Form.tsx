@@ -1,5 +1,6 @@
 import MainForm from "@/Components/Form/MainForm";
 import InputError from "@/Components/input-error";
+import PasswordRequirements from "@/Components/password-requirements";
 import { Input } from "@/Components/ui/input";
 import { Label } from "@/Components/ui/label";
 import { router } from "@inertiajs/react";
@@ -110,12 +111,19 @@ export default function Form({
                     required={!isUpdate}
                     autoFocus
                     tabIndex={1}
-                    autoComplete="password"
+                    autoComplete="new-password"
                     value={data.password}
                     onChange={(e) => setData("password", e.target.value)}
                     disabled={processing}
-                    placeholder="password"
+                    placeholder="Password"
+                    aria-invalid={!!errors.password}
                 />
+                {(!isUpdate || data.password !== "") && (
+                    <PasswordRequirements
+                        password={data.password}
+                        confirmation={data.password_confirmation}
+                    />
+                )}
                 <InputError message={errors.password} className="mt-2" />
             </div>
             <div className="grid gap-2">

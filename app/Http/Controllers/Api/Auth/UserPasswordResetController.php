@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class UserPasswordResetController extends Controller
 {
@@ -121,7 +122,7 @@ class UserPasswordResetController extends Controller
         $request->validate([
             'otp_code' => 'required',
             'email'    => 'required|email',
-            'password' => 'required|min:8|confirmed',
+            'password' => ['required', 'confirmed', PasswordRule::defaults()],
         ]);
 
         $email = $request->input('email');

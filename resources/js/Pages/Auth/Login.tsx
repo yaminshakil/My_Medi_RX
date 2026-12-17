@@ -30,6 +30,10 @@ interface LoginProps {
     canResetPassword: boolean;
 }
 
+/** Errors on the dark card: a light box keeps the red text readable. */
+const errorClass =
+    "rounded-md bg-red-50 px-2.5 py-1.5 text-red-700 dark:bg-red-950/80 dark:text-red-200";
+
 export default function Login({ status, canResetPassword }: LoginProps) {
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
@@ -82,9 +86,13 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                     onChange={(e) =>
                                         setData("email", e.target.value)
                                     }
-                                    placeholder="email@example.com"
+                                    placeholder="name@example.com"
+                                    aria-invalid={!!errors.email}
                                 />
-                                <InputError message={errors.email} />
+                                <InputError
+                                    message={errors.email}
+                                    className={errorClass}
+                                />
                             </div>
 
                             <div className="grid gap-2">
@@ -119,6 +127,8 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                             setData("password", e.target.value)
                                         }
                                         placeholder="Password"
+                                        className="pr-10"
+                                        aria-invalid={!!errors.password}
                                     />
                                     {/* Right Toggle Button (Eye / EyeOff) */}
                                     <button
@@ -137,8 +147,11 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                             <Eye className="w-5 h-5" />
                                         )}
                                     </button>
-                                    <InputError message={errors.password} />
                                 </div>
+                                <InputError
+                                    message={errors.password}
+                                    className={errorClass}
+                                />
                             </div>
 
                             <div className="flex items-center space-x-3">

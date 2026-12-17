@@ -95,8 +95,8 @@ class PatientRecordLinkingTest extends TestCase
             'first_name'            => 'Amina',
             'last_name'             => 'Rahman',
             'email'                 => $email,
-            'password'              => 'password',
-            'password_confirmation' => 'password',
+            'password'              => 'Medi-Rx-2026!',
+            'password_confirmation' => 'Medi-Rx-2026!',
             'registration_type'     => 'Patient',
         ];
     }

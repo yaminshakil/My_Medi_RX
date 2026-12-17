@@ -3,6 +3,7 @@ import { LoaderCircle } from "lucide-react";
 import { FormEventHandler } from "react";
 
 import InputError from "@/Components/input-error";
+import PasswordRequirements from "@/Components/password-requirements";
 import { Button } from "@/Components/ui/button";
 import { Input } from "@/Components/ui/input";
 import { Label } from "@/Components/ui/label";
@@ -74,7 +75,14 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                             onChange={(e) =>
                                 setData("password", e.target.value)
                             }
-                            placeholder="Password"
+                            placeholder="New password"
+                            aria-invalid={!!errors.password}
+                            aria-describedby="password_rules"
+                        />
+                        <PasswordRequirements
+                            id="password_rules"
+                            password={data.password}
+                            confirmation={data.password_confirmation}
                         />
                         <InputError message={errors.password} />
                     </div>
