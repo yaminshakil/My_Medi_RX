@@ -33,13 +33,15 @@ return new class extends Migration
             $table->foreignId('vital_id')->nullable()->constrained('vitals')->onDelete('set null');
 
             // Optional Appointments snapshot
-            $table->foreignId('appointment_id')->nullable()->constrained('appointments')->onDelete('set null');
+            // Foreign key added once appointments exists (2026_12_18_000000_add_prescription_appointment_and_chamber_keys).
+            $table->foreignId('appointment_id')->nullable()->index();
 
             // Notes / instructions
             $table->text('instructions')->nullable();
             $table->text('follow_up_advice')->nullable();
             // Chamber I
-            $table->foreignId('chamber_id')->nullable()->constrained('doctor_chambers')->onDelete('set null');
+            // Foreign key added once doctor_chambers exists (see above).
+            $table->foreignId('chamber_id')->nullable()->index();
             $table->string('chamber_logo')->nullable();
             $table->longText('header_left');
             $table->longText('header_right');

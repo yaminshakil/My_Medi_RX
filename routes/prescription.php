@@ -37,10 +37,8 @@ Route::prefix('admin')->middleware(['web', 'auth', 'profile.exists', 'role.redir
     Route::get('eprescriptions/create', [PrescriptionController::class, 'saveAndNewPrescription'])->name('prescriptions.saveandnew');
     Route::post('eprescriptions/saveandnew/create', [PrescriptionController::class, 'saveAndNewPrescriptionCreate'])->name('prescriptions.saveandnew.store');
     Route::post('eprescriptions/appointment/create/{patient_id}', [PrescriptionController::class, 'quickAppointment'])->name('prescriptions.saveandnew.quickAppointment');
-    Route::get('eprescriptions/get-patients', [PrescriptionController::class, 'getAllPateint'])
+    Route::get('eprescriptions/get-patients', [PrescriptionController::class, 'searchPatients'])
         ->name('prescriptions.patients');
-    Route::post('eprescriptions/createpatient', [PrescriptionController::class, 'createPatient'])
-        ->name('prescriptions.createpatient');
 
     // Eprescription
     Route::get('/api/instructions', [InstructionController::class, 'index'])->name('admin.instruction.index');

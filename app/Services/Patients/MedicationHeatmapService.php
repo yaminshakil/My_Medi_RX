@@ -37,6 +37,11 @@ class MedicationHeatmapService
                 : Carbon::parse($log->scheduled_at)->toDateString();
         });
 
+        $todayTotal = MedicationLog::query()
+            ->where('patient_id', $patient->id)
+            ->whereDate('scheduled_at', today())
+            ->count();
+
         $heatmap = [];
 
         foreach (CarbonPeriod::create($startDate, $endDate) as $date) {
@@ -56,13 +61,7 @@ class MedicationHeatmapService
             }
 
             $dayLogs = $logsByDate->get($dateString, collect());
-            $today = Carbon::today();
-
-            $todayLogs = MedicationLog::where('patient_id', $patient->id)
-                ->whereDate('scheduled_at', $today)
-                ->get();
-
-            $total = $todayLogs->count();
+            $total = $dayLogs->count();
 
             $taken = $dayLogs
                 ->where('status', 'taken')
@@ -97,7 +96,7 @@ class MedicationHeatmapService
             'monthName' => $startDate->format('F Y'),
             'totalDays' => $startDate->daysInMonth,
             'heatmap'   => $heatmap,
-            'total'     => $total,
+            'total'     => $todayTotal,
         ];
     }
 }

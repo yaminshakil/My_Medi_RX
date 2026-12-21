@@ -1,0 +1,73 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Menu;
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Gives doctors, patients, pharmacies and hospitals side menu links to the
+ * pages they use, and removes the ones that are not for them: the doctor list
+ * from doctors, and the patient list (which they cannot open) from patients.
+ * Admin links stay as they are. Safe to run more than once.
+ */
+class RoleNavigationMenuSeeder extends Seeder
+{
+    use WithoutModelEvents;
+
+    /**
+     * @var array<string, array{name: string, bn: string, icon: string, order: int, roles: list<string>}>
+     */
+    private const MENUS = [
+        '/admin/dashboard'           => ['name' => 'Dashboard', 'bn' => 'ড্যাশবোর্ড', 'icon' => 'LayoutDashboard', 'order' => 0, 'roles' => ['Doctor', 'Patient', 'Pharmacy', 'Hospital']],
+        '/admin/appointments'        => ['name' => 'Appointments', 'bn' => 'অ্যাপয়েন্টমেন্ট', 'icon' => 'CalendarDays', 'order' => 1, 'roles' => ['Doctor', 'Patient']],
+        '/admin/prescriptions'       => ['name' => 'Prescriptions', 'bn' => 'প্রেসক্রিপশন', 'icon' => 'ClipboardList', 'order' => 2, 'roles' => ['Doctor', 'Patient']],
+        '/admin/chambers'            => ['name' => 'Chambers', 'bn' => 'চেম্বার', 'icon' => 'Building2', 'order' => 8, 'roles' => ['Doctor']],
+        '/admin/medical-specialties' => ['name' => 'Medical Specialties', 'bn' => 'চিকিৎসা বিশেষত্ব', 'icon' => 'Stethoscope', 'order' => 9, 'roles' => ['Doctor']],
+        '/admin/doctor/profile'      => ['name' => 'My Profile', 'bn' => 'আমার প্রোফাইল', 'icon' => 'UserRound', 'order' => 10, 'roles' => ['Doctor']],
+        '/vaccination-schedules'     => ['name' => 'Vaccinations', 'bn' => 'টিকা', 'icon' => 'Syringe', 'order' => 3, 'roles' => ['Patient']],
+        '/patient/blood-bank'        => ['name' => 'Blood Bank', 'bn' => 'ব্লাড ব্যাংক', 'icon' => 'Droplet', 'order' => 4, 'roles' => ['Patient']],
+        '/admin/pateint/profile'     => ['name' => 'My Profile', 'bn' => 'আমার প্রোফাইল', 'icon' => 'UserRound', 'order' => 10, 'roles' => ['Patient']],
+        '/admin/inventory'           => ['name' => 'Inventory & Stock', 'bn' => 'ইনভেন্টরি ও স্টক', 'icon' => 'Boxes', 'order' => 9, 'roles' => ['Pharmacy']],
+    ];
+
+    public function run(): void
+    {
+        $roles = DB::table('roles')->where('guard_name', 'web')->pluck('id', 'name');
+
+        foreach (['Doctor' => '/admin/doctors', 'Patient' => '/admin/patients'] as $role => $slug) {
+            if (! $roles->has($role)) {
+                continue;
+            }
+
+            $links = Menu::query()->where('slug', $slug)->whereNotNull('parent_id')->get();
+            $groups = Menu::query()->whereKey($links->pluck('parent_id'))->get();
+            $siblings = Menu::query()->whereIn('parent_id', $groups->modelKeys())->get();
+
+            foreach ($links->concat($groups)->concat($siblings)->unique('id') as $menu) {
+                $menu->roles()->detach($roles[$role]);
+            }
+        }
+
+        foreach (self::MENUS as $slug => $item) {
+            // An existing link keeps the name, icon and place an admin gave it.
+            $menu = Menu::query()->firstOrCreate(
+                ['slug' => $slug, 'parent_id' => null],
+                [
+                    'name'        => $item['name'],
+                    'menu_method' => 'get',
+                    'menu_icon'   => $item['icon'],
+                    'order_by'    => $item['order'],
+                ],
+            );
+
+            if ($menu->wasRecentlyCreated) {
+                $menu->setTranslation('name', 'bn', $item['bn']);
+            }
+
+            $menu->roles()->syncWithoutDetaching($roles->only($item['roles'])->values()->all());
+        }
+    }
+}

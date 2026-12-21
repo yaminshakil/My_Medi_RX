@@ -9,3 +9,6 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('subscriptions:expire')->everyMinute();
+Schedule::command('medications:send-dose-reminders')->everyMinute()->withoutOverlapping(10);
+Schedule::command('medications:generate-doses')->hourly()->withoutOverlapping(30);
+Schedule::command('patients:send-care-reminders')->dailyAt('09:00')->withoutOverlapping(30);

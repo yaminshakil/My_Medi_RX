@@ -18,7 +18,7 @@ class PasswordUpdateTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->from('/profile')
-            ->put('/password', [
+            ->put(route('password.update'), [
                 'current_password'      => 'password',
                 'password'              => 'New-Pass-2026!',
                 'password_confirmation' => 'New-Pass-2026!',
@@ -38,7 +38,7 @@ class PasswordUpdateTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->from('/profile')
-            ->put('/password', [
+            ->put(route('password.update'), [
                 'current_password'      => 'wrong-password',
                 'password'              => 'New-Pass-2026!',
                 'password_confirmation' => 'New-Pass-2026!',
@@ -47,5 +47,20 @@ class PasswordUpdateTest extends TestCase
         $response
             ->assertSessionHasErrors('current_password')
             ->assertRedirect('/profile');
+    }
+
+    public function test_a_mismatched_confirmation_is_reported_on_the_confirmation_field(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->from('/profile')
+            ->put(route('password.update'), [
+                'current_password'      => 'password',
+                'password'              => 'New-Pass-2026!',
+                'password_confirmation' => 'Other-Pass-2026!',
+            ])
+            ->assertSessionHasErrors('password_confirmation')
+            ->assertSessionDoesntHaveErrors('password');
     }
 }

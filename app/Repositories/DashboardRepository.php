@@ -327,7 +327,7 @@ class DashboardRepository implements DashboardRepositoryInterface
             ? $patient->medicationLogs()
                 ->whereDate('scheduled_at', $today)
                 ->where('status', 'upcoming')
-                ->where('scheduled_at', '<', $now)
+                ->overdue()
                 ->count()
             : 0;
 

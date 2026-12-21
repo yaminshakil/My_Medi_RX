@@ -14,6 +14,8 @@ class NotificationController extends Controller
         'appointment_confirmation' => ['icon' => 'calendarCheck', 'colorHex' => '#4CAF50'],
         'appointment_booked'       => ['icon' => 'calendarCheck', 'colorHex' => '#4CAF50'],
         'medication_reminder'      => ['icon' => 'pill', 'colorHex' => '#009688'],
+        'refill_reminder'          => ['icon' => 'pill', 'colorHex' => '#FF9800'],
+        'vaccination_reminder'     => ['icon' => 'info', 'colorHex' => '#3F51B5'],
         'lab_results_ready'        => ['icon' => 'fileText', 'colorHex' => '#2196F3'],
         'lab_report'               => ['icon' => 'fileText', 'colorHex' => '#2196F3'],
         'prescription_issued'      => ['icon' => 'checkCircle2', 'colorHex' => '#FF9800'],

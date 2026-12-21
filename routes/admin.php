@@ -18,7 +18,7 @@ use App\Http\Controllers\Admin\Review\AdminReviewController;
 use App\Http\Controllers\Admin\Vaccines\VaccineController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('admin')->middleware(['auth', 'verified', 'role.redirect:Admin,Doctor'])->group(function () {
+Route::prefix('admin')->middleware(['auth', 'verified', 'role.redirect:Admin'])->group(function () {
     Route::post('/menus/update-order', [MenuController::class, 'updateOrder'])->name('menus.updateOrder');
     Route::get('/menus', [MenuController::class, 'index'])->name('menus.index');
     Route::get('/menus/create', [MenuController::class, 'create'])->name('menus.create');
@@ -26,7 +26,9 @@ Route::prefix('admin')->middleware(['auth', 'verified', 'role.redirect:Admin,Doc
     Route::get('/menus/{id}/edit', [MenuController::class, 'edit'])->name('menus.edit');
     Route::post('/menus/{id}/update', [MenuController::class, 'update'])->name('menus.update');
     Route::delete('/menus/{id}/destroy', [MenuController::class, 'destroy'])->name('menus.destroy');
+});
 
+Route::prefix('admin')->middleware(['auth', 'verified', 'role.redirect:Admin,Doctor'])->group(function () {
     Route::get('/users/{id}/analytics/export/{format}', [UserController::class, 'exportDoctorAnalytics'])
         ->where(['id' => '[0-9]+', 'format' => 'csv|pdf'])
         ->middleware('permission:users.menu')

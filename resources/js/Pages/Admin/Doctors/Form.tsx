@@ -1,4 +1,5 @@
 import FormFooter from "@/Components/Form/FormFooter";
+import BmdcNumberField from "@/Components/bmdc-number-field";
 import InputError from "@/Components/input-error";
 import PasswordRequirements from "@/Components/password-requirements";
 import LogoCropper from "@/Components/LogoCropper";
@@ -142,6 +143,8 @@ export default function Form({
                             }
                             disabled={processing}
                             placeholder="Confirm password"
+                            autoComplete="new-password"
+                            aria-invalid={!!errors.password_confirmation}
                         />
                         <InputError message={errors.password_confirmation} />
                     </div>
@@ -217,7 +220,7 @@ export default function Form({
                                 setData("working_institute", e.target.value)
                             }
                             disabled={processing}
-                            placeholder="e.g. Abc Medical Colledge and Hospital"
+                            placeholder="e.g. ABC Medical College Hospital"
                         />
                         <InputError
                             message={errors.working_institute}
@@ -228,23 +231,12 @@ export default function Form({
 
                 {/* Right Column - Professional Info */}
                 <div className="flex flex-col gap-4 rounded-lg border p-4">
-                    <div className="grid gap-2">
-                        <Label htmlFor="registration_no">Registration No</Label>
-                        <Input
-                            id="registration_no"
-                            type="text"
-                            value={data.registration_no || ""}
-                            onChange={(e) =>
-                                setData("registration_no", e.target.value)
-                            }
-                            disabled={processing}
-                            placeholder="e.g. 542242"
-                        />
-                        <InputError
-                            message={errors.registration_no}
-                            className="mt-2"
-                        />
-                    </div>
+                    <BmdcNumberField
+                        value={data.registration_no || ""}
+                        onChange={(value) => setData("registration_no", value)}
+                        error={errors.registration_no}
+                        disabled={processing}
+                    />
 
                     <div className="grid gap-2">
                         <Label

@@ -147,6 +147,7 @@ export default function Form({
                     }
                     disabled={processing}
                     placeholder="Confirm password"
+                    aria-invalid={!!errors.password_confirmation}
                 />
                 <InputError message={errors.password_confirmation} />
             </div>

@@ -4,13 +4,14 @@ namespace App\Http\Controllers\Admin\Eprescriptions;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Eprescription\CreateEprescriptionRequest;
-use App\Http\Requests\Patients\CreatePatientRequest;
-use App\Interfaces\Patients\PatientRepositoryInterface;
+use App\Models\Patient;
 use App\Models\Prescription;
 use App\Services\Eprescriptions\AppointmentService;
 use App\Services\Eprescriptions\PrescriptionService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
 class PrescriptionController extends Controller
@@ -19,18 +20,14 @@ class PrescriptionController extends Controller
 
     protected $appointmentService;
 
-    protected $prescriptionpatient;
-
     protected $user;
 
     public function __construct(
         PrescriptionService $prescriptionService,
-        AppointmentService $appointmentService,
-        PatientRepositoryInterface $prescriptionpatient
+        AppointmentService $appointmentService
     ) {
         $this->prescriptionService = $prescriptionService;
         $this->appointmentService = $appointmentService;
-        $this->prescriptionpatient = $prescriptionpatient;
         $this->user = Auth::user();
     }
 
@@ -56,6 +53,8 @@ class PrescriptionController extends Controller
 
     public function create()
     {
+        abort_if($this->user->hasRole('Patient'), 403);
+
         $data = $this->prescriptionService->saveAndNewPrescription();
 
         return Inertia::render('Admin/Eprescriptions/Prescriptions/Create', $data);
@@ -63,6 +62,8 @@ class PrescriptionController extends Controller
 
     public function store(CreateEprescriptionRequest $request)
     {
+        abort_if($this->user->hasRole('Patient'), 403);
+
         $data = $request->validated();
         $prescription = $this->prescriptionService->store($data);
 
@@ -71,6 +72,8 @@ class PrescriptionController extends Controller
 
     public function edit($id)
     {
+        abort_if($this->user->hasRole('Patient'), 403);
+
         return Inertia::render('Admin/Eprescriptions/Prescriptions/EditPrescription', [
             'prescription' => $this->prescriptionService->find($id),
         ]);
@@ -78,6 +81,8 @@ class PrescriptionController extends Controller
 
     public function destroy($id)
     {
+        Gate::authorize('access', [Patient::class, Prescription::findOrFail($id)->patient]);
+
         $this->prescriptionService->delete($id);
 
         return redirect()->route('prescriptions.index')->with('success', 'Prescription deleted.');
@@ -87,7 +92,8 @@ class PrescriptionController extends Controller
     {
         // Load prescription with related patient, doctor, etc.
         $prescription = Prescription::with(['patient', 'doctor', 'vitals', 'medications', 'medications.medicines'])
-            ->where('uuid', $uuid)->first();
+            ->where('uuid', $uuid)->firstOrFail();
+        Gate::authorize('access', [Patient::class, $prescription->patient]);
 
         return view('eprescriptions.pdf', compact('prescription'));
     }
@@ -140,22 +146,16 @@ class PrescriptionController extends Controller
         }
     }
 
-    /** All Pateints */
-    public function getAllPateint()
-    {
-        $data = $this->prescriptionService->getAllPatient();
-
-        return $data;
-    }
-
     /**
-     * Store a newly created resource in storage.
+     * Patients matching a mobile number or name, or the one with the given id.
      */
-    public function createPatient(CreatePatientRequest $request)
+    public function searchPatients(Request $request): Collection
     {
-        $data = $request->validated();
-        $patientdata = $this->prescriptionpatient->create($data);
+        $input = $request->validate([
+            'search'     => ['nullable', 'string', 'max:50'],
+            'patient_id' => ['nullable', 'integer'],
+        ]);
 
-        return redirect()->back()->with('patient_id', $patientdata->id);
+        return $this->prescriptionService->searchPatients($input['search'] ?? null, $input['patient_id'] ?? null);
     }
 }

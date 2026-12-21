@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api\V1\Patient;
 
 use App\Http\Controllers\Controller;
+use App\Models\Patient;
 use App\Models\Vital;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class VitalTrendsController extends Controller
 {
@@ -14,6 +16,7 @@ class VitalTrendsController extends Controller
         // 1. Get 'days' from query parameter, defaulting to 7 if not provided
         $daysCount = (int) $request->input('days', 7);
         $patientId = $id;
+        Gate::authorize('access', [Patient::class, Patient::find($patientId)]);
 
         // 2. Generate dynamic dates list based on the requested days count
         $dates = [];

@@ -145,6 +145,7 @@ class AppointmentBookingRulesTest extends TestCase
     {
         $patientUser = User::factory()->create();
         $patientUser->assignRole(Role::firstOrCreate(['name' => 'Patient', 'guard_name' => 'web']));
+        $this->patient->update(['user_id' => $patientUser->id]);
         $otherChamber = DoctorChamber::factory()->create();
 
         $this->actingAs($patientUser, 'api')

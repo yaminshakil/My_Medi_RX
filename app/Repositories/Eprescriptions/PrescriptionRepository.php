@@ -15,6 +15,7 @@ use App\Models\Vital;
 use App\Notifications\PrescriptionIssuedNotification;
 use App\Services\Eprescriptions\PrescriptionNumberService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -66,6 +67,9 @@ class PrescriptionRepository implements PrescriptionRepositoryInterface
             $prescriptions = $prescriptions->where('doctor_id', $this->doctor_id);
         } elseif ($this->patient_id) {
             $prescriptions = $prescriptions->where('patient_id', $this->patient_id);
+        } elseif (! $this->user->hasRole('Admin')) {
+            // Only administrators see everyone's records, so an account without a profile sees none.
+            $prescriptions->whereRaw('1 = 0');
         }
 
         $prescriptions = $prescriptions->latest()->paginate($parPage)->withQueryString();
@@ -265,9 +269,15 @@ class PrescriptionRepository implements PrescriptionRepositoryInterface
         ];
     }
 
-    public function getAllPatient()
+    public function searchPatients(?string $search, ?int $patientId = null)
     {
-        $patients = Patient::latest()->get();
+        $patients = Patient::query()
+            ->when(
+                $patientId !== null,
+                fn (Builder $query) => $query->whereKey($patientId),
+                fn (Builder $query) => $query->matching((string) $search)->orderBy('name')->limit(20),
+            )
+            ->get();
         $patients->load(['vital', 'appointment', 'prescriptions' => function ($prescriptionQuery) {
             $prescriptionQuery->where('doctor_id', $this->doctor_id)
                 ->latest(); // order prescriptions by latest
@@ -283,7 +293,7 @@ class PrescriptionRepository implements PrescriptionRepositoryInterface
                 'prescriptions'  => $patient->prescriptions,
                 'appointment'    => $patient->appointment,
                 'gender'         => ucfirst(strtolower($patient->gender)),
-                'age'            => $patient->date_of_birth->diff(Carbon::now()),
+                'age'            => $patient->age,
                 'current_date'   => Carbon::now()->format('d-M-Y'),
             ];
         });

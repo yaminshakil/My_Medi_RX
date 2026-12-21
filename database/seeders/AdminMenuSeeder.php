@@ -34,7 +34,6 @@ class AdminMenuSeeder extends Seeder
         $map['patients_child'] = DB::table('menus')->insertGetId($this->data('Patients', '/admin/patients', 'Users', 0, $map['patients_parent']));
         $map['medicines_list'] = DB::table('menus')->insertGetId($this->data('Medicines', '/admin/medicines', 'Pill', 0, $map['medicines_parent']));
         $map['medicines_manufacturers'] = DB::table('menus')->insertGetId($this->data('Manufacturers', '/admin/manufacturers', 'Building2', 1, $map['medicines_parent']));
-        $map['medicines_manufacturers'] = DB::table('menus')->insertGetId($this->data('Manufacturers', '/admin/manufacturers', 'Building2', 1, $map['medicines_parent']));
 
         // Role Assignments
         $this->assignRoles($map['dashboard'], [1]);
@@ -45,11 +44,11 @@ class AdminMenuSeeder extends Seeder
         $this->assignRoles($map['menus_list'], [1]);
         $this->assignRoles($map['menus_create'], [1]);
         $this->assignRoles($map['settings'], [1]);
-        $this->assignRoles($map['doctors_parent'], [1, 2]);
-        $this->assignRoles($map['doctors'], [1, 2]);
-        $this->assignRoles($map['doctors_specialties'], [1, 2]);
-        $this->assignRoles($map['patients_parent'], [1, 2, 3]);
-        $this->assignRoles($map['patients_child'], [1, 2, 3]);
+        $this->assignRoles($map['doctors_parent'], [1]);
+        $this->assignRoles($map['doctors'], [1]);
+        $this->assignRoles($map['doctors_specialties'], [1]);
+        $this->assignRoles($map['patients_parent'], [1, 2]);
+        $this->assignRoles($map['patients_child'], [1, 2]);
     }
 
     /**

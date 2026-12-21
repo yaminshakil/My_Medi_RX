@@ -89,6 +89,9 @@ class AppointmentRepository implements AppointmentRepositoryInterface
                     }]);
                 },
             ]);
+        } elseif (! $this->user->hasRole('Admin')) {
+            // Only administrators see everyone's records, so an account without a profile sees none.
+            $appointments->whereRaw('1 = 0');
         }
 
         if ($status) {
@@ -122,7 +125,7 @@ class AppointmentRepository implements AppointmentRepositoryInterface
             'chamber'            => $appointment->chamber,
             'appointment_number' => $appointment->appointment_number,
             'appointment_date'   => $appointment->appointment_date->format('Y-m-d'),
-            'appointment_time'   => $appointment->appointment_time->format('g:i A'),
+            'appointment_time'   => $appointment->appointment_time?->format('g:i A'),
             'prescriptions'      => $appointment?->patient?->prescriptions,
             'vitals'             => $appointment->patient?->vitals()->latest()->take(1)->get(),
             'status'             => $appointment->status,
@@ -168,14 +171,14 @@ class AppointmentRepository implements AppointmentRepositoryInterface
 
         $patientName = $appointment->patient?->name ?? 'A patient';
         $appointmentDate = $appointment->appointment_date->format('M j, Y');
-        $appointmentTime = $appointment->appointment_time->format('g:i A');
+        $appointmentTime = $appointment->appointment_time?->format(' \a\t g:i A');
 
         try {
             foreach ($doctor->firebaseDeviceTokens()->pluck('id') as $deviceTokenId) {
                 SendFirebasePushNotification::dispatch(
                     (int) $deviceTokenId,
                     'New Appointment',
-                    "{$patientName} booked an appointment for {$appointmentDate} at {$appointmentTime}.",
+                    "{$patientName} booked an appointment for {$appointmentDate}{$appointmentTime}.",
                     [
                         'type'           => 'appointment_booked',
                         'appointment_id' => (string) $appointment->getKey(),
@@ -266,7 +269,7 @@ class AppointmentRepository implements AppointmentRepositoryInterface
             $currency_symbol = Setting::getValue('currency_symbol');
             $data = [
                 'booking_date'    => $appointment->appointment_date->format('Y-m-d'),
-                'time_serial'     => $appointment->appointment_time->format('h:i:s A'),
+                'time_serial'     => $appointment->appointment_time?->format('h:i:s A'),
                 'doctor_name'     => $doctor->name,
                 'doctor_fees'     => $appointment->chamber->fee,
                 'site_currency'   => $currency,

@@ -142,6 +142,18 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
         return $this->status === 'active';
     }
 
+    /**
+     * Why this account may not be used, or null when it may.
+     */
+    public function blockedMessage(): ?string
+    {
+        return match ($this->status) {
+            'suspended' => __('auth.suspended'),
+            'inactive'  => __('auth.inactive'),
+            default     => null,
+        };
+    }
+
     public function getIsPatientAttribute(): bool
     {
         return $this->hasRole('Patient');

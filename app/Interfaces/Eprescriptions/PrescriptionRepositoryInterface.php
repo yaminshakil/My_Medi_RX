@@ -14,7 +14,7 @@ interface PrescriptionRepositoryInterface
 
     public function getAllMedicine();
 
-    public function getAllPatient();
+    public function searchPatients(?string $search, ?int $patientId = null);
 
     public function saveAndNewPrescription();
 

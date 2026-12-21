@@ -51,9 +51,9 @@ class PrescriptionService
         return $this->prescriptionRepo->getAllMedicine();
     }
 
-    public function getAllPatient()
+    public function searchPatients(?string $search, ?int $patientId = null)
     {
-        return $this->prescriptionRepo->getAllPatient();
+        return $this->prescriptionRepo->searchPatients($search, $patientId);
     }
 
     public function saveAndNewPrescription()

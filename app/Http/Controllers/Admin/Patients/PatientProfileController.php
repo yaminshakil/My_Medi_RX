@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Patients\CreatePatientProfileRequest;
 use App\Http\Requests\Patients\UpdatePatientProfileRequest;
 use App\Interfaces\Patients\PatientProfileRepositoryInterface;
+use App\Models\Patient;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
 class PatientProfileController extends Controller
@@ -23,6 +25,8 @@ class PatientProfileController extends Controller
      */
     public function store(CreatePatientProfileRequest $request)
     {
+        Gate::authorize('register', Patient::class);
+
         $data = $request->validated();
 
         $patient = $this->patients->create($data);
@@ -36,7 +40,8 @@ class PatientProfileController extends Controller
      */
     public function edit(string $id)
     {
-        $patient = $this->patients->find($id);
+        $patient = Patient::with('user', 'user.profileImage')->findOrFail($id);
+        Gate::authorize('access', [Patient::class, $patient]);
 
         return Inertia::render('Profile/Patient/Edit', [
             'patient' => $patient,
@@ -49,6 +54,8 @@ class PatientProfileController extends Controller
     public function update(UpdatePatientProfileRequest $request, $id)
     {
         $data = $request->validated();
+        Gate::authorize('access', [Patient::class, Patient::findOrFail($id)]);
+
         $this->patients->update($id, $data);
 
         return redirect()->back()
@@ -60,6 +67,8 @@ class PatientProfileController extends Controller
      */
     public function destroy(string $id)
     {
+        Gate::authorize('access', [Patient::class, Patient::findOrFail($id)]);
+
         $this->patients->delete($id);
 
         return redirect()->back()->with('success', 'Patient deleted successfully');

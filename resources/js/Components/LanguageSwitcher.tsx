@@ -1,40 +1,47 @@
+import { Button } from "@/Components/ui/button";
 import { router, usePage } from "@inertiajs/react";
+import { Languages } from "lucide-react";
 
 interface Language {
     code: string;
     name: string;
 }
 
-interface SharedProps {
+interface LanguageProps {
     locale: string;
     languages: Language[];
 }
 
+/** Icon button that moves to the next available language on each click. */
 export default function LanguageSwitcher() {
-    const { locale, languages } = usePage<SharedProps>().props;
-    console.log(locale, languages);
-    const handleLanguageChange = (language: string) => {
+    const { locale, languages } = usePage().props as unknown as LanguageProps;
+
+    if (languages.length < 2) {
+        return null;
+    }
+
+    const switchLanguage = () => {
+        const current = languages.findIndex(({ code }) => code === locale);
+        const next = languages[(current + 1) % languages.length];
+
         router.get(
-            `/language/${language}`,
+            `/language/${next.code}`,
             {},
-            {
-                preserveState: true,
-                preserveScroll: true,
-            },
+            { preserveState: true, preserveScroll: true },
         );
     };
 
     return (
-        <select
-            value={locale}
-            onChange={(e) => handleLanguageChange(e.target.value)}
-            className="border rounded-md px-3 py-2"
+        <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            title="Change language"
+            className="h-9 w-9 rounded-md"
+            onClick={switchLanguage}
         >
-            {languages.map((language) => (
-                <option key={language.code} value={language.code}>
-                    {language.name}
-                </option>
-            ))}
-        </select>
+            <Languages className="h-5 w-5" />
+            <span className="sr-only">Change language</span>
+        </Button>
     );
 }

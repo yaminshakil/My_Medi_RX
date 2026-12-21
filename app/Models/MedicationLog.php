@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MedicationLog extends Model
 {
+    /** How long after its time a dose can still be marked as taken. */
+    private const MINUTES_UNTIL_MISSED = 120;
+
     protected $fillable = [
         'patient_id',
         'patient_medication_id',
@@ -16,6 +20,7 @@ class MedicationLog extends Model
         'taken_at',
         'status',
         'snoozed_until',
+        'reminded_at',
         'notes',
     ];
 
@@ -24,7 +29,20 @@ class MedicationLog extends Model
         'scheduled_at'   => 'datetime',
         'taken_at'       => 'datetime',
         'snoozed_until'  => 'datetime',
+        'reminded_at'    => 'datetime',
     ];
+
+    /**
+     * Doses nobody answered in time.
+     */
+    public function scopeOverdue(Builder $query): void
+    {
+        $cutoff = now()->subMinutes(self::MINUTES_UNTIL_MISSED);
+
+        $query->where(fn (Builder $overdue) => $overdue
+            ->where(fn (Builder $dose) => $dose->where('status', 'upcoming')->where('scheduled_at', '<', $cutoff))
+            ->orWhere(fn (Builder $dose) => $dose->where('status', 'snoozed')->where('snoozed_until', '<', $cutoff)));
+    }
 
     public function patient()
     {

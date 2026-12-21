@@ -12,7 +12,7 @@
         };
     </script>
     @php
-        function hexToRgb($hex) {
+        $hexToRgb = function ($hex) {
             $hex = str_replace('#', '', $hex);
             if (strlen($hex) === 3) {
                 $r = hexdec(str_repeat(substr($hex, 0, 1), 2));
@@ -24,10 +24,10 @@
                 $b = hexdec(substr($hex, 4, 2));
             }
             return "$r, $g, $b";
-        }
+        };
 
         $themeColor = $appSettings['site_base_color'] ?? '#16a34a';  // fallback if not set
-        $themeRgb = hexToRgb($themeColor);
+        $themeRgb = $hexToRgb($themeColor);
     @endphp
 
     <style>

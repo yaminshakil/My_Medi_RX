@@ -1,4 +1,3 @@
-import AddPatient from "@/Components/AddPatient";
 import AddVital from "@/Components/AddVital";
 import { CommonModal } from "@/Components/CommonModal";
 import { ConfirmDialog } from "@/Components/ConfirmDialog";
@@ -31,9 +30,11 @@ const breadcrumbs: BreadcrumbItem[] = [
 export default function Create(props) {
     const { flash } = usePage().props;
     const [showAddVitalModal, setShowAddVitalModal] = useState(false);
-    const [showAddPatientModal, setShowAddPatientModal] = useState(false);
     const [medicines, setMedicines] = useState([]);
     const [patients, setPatients] = useState([]);
+    const [selectedPatient, setSelectedPatient] = useState(null);
+    const [patientSearch, setPatientSearch] = useState("");
+    const [searchingPatients, setSearchingPatients] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
     const [addMedicineShowConfirm, setAddMedicineShowConfirm] = useState(false);
     const [localErrors, setLocalErrors] = useState({});
@@ -116,7 +117,7 @@ export default function Create(props) {
         postVital(route("vitals.store"), {
             preserveScroll: true,
             onSuccess: () => {
-                fetchPatients();
+                refreshPatient();
                 setShowAddVitalModal(false);
             },
             onError: (errors) => {
@@ -129,49 +130,6 @@ export default function Create(props) {
         setShowAddVitalModal(false);
     };
 
-    /* Add patient */
-    const {
-        data: patientData,
-        setData: setPatientData,
-        post: postPatient,
-        errors: errorsPateint,
-    } = useForm({
-        name: "",
-        phone: "",
-        email: "",
-        date_of_birth: "",
-        address: "",
-        city: "",
-        gender: "",
-        blood_group: "",
-        marital_status: "",
-    });
-
-    const onHandlePatientChange = (event) => {
-        setPatientData(
-            event.target.name,
-            event.target.type === "checkbox"
-                ? event.target.checked
-                : event.target.value,
-        );
-    };
-
-    const handleAddPatient = () => {
-        postPatient(route("prescriptions.createpatient"), {
-            onSuccess: () => {
-                setShowAddPatientModal(false);
-                fetchPatients();
-            },
-        });
-    };
-
-    const handleAddPateintCancel = () => {
-        setShowAddPatientModal(false);
-    };
-
-    const selectedPatient = patients.find((p) => p.id === data.patient_id);
-    console.log(selectedPatient);
-
     useEffect(() => {
         if (selectedPatient?.appointment) {
             setData((prev) => ({
@@ -180,22 +138,68 @@ export default function Create(props) {
                 vital_id: selectedPatient?.vital?.id,
             }));
         }
-        console.log(
-            "selectedPatient?.appointment",
-            selectedPatient?.appointment,
-        );
     }, [selectedPatient]);
 
-    const fetchPatients = () => {
-        axios
-            .get("/admin/eprescriptions/get-patients")
-            .then((res) => setPatients(res.data))
-            .catch(console.error);
+    const canSearchPatients = patientSearch.trim().length >= 3;
+
+    // Look the patient up on the server a moment after typing stops.
+    useEffect(() => {
+        // Never offer someone who does not match what is typed now.
+        setPatients([]);
+
+        if (!canSearchPatients) {
+            setSearchingPatients(false);
+            return;
+        }
+
+        const request = new AbortController();
+        setSearchingPatients(true);
+        const timer = setTimeout(() => {
+            axios
+                .get(route("prescriptions.patients"), {
+                    params: { search: patientSearch.trim() },
+                    signal: request.signal,
+                })
+                .then((res) => {
+                    setPatients(res.data);
+                    setSearchingPatients(false);
+                })
+                .catch((error) => {
+                    if (!axios.isCancel(error)) {
+                        setSearchingPatients(false);
+                        toast.error(
+                            "The patient search did not work. Please try again.",
+                        );
+                    }
+                });
+        }, 300);
+
+        return () => {
+            clearTimeout(timer);
+            request.abort();
+        };
+    }, [patientSearch]);
+
+    // The appointment and vitals belong to the patient, so they go together.
+    const selectPatient = (patientId) => {
+        setSelectedPatient(patients.find((p) => p.id === patientId) ?? null);
+        setData((prev) => ({
+            ...prev,
+            patient_id: patientId ?? "",
+            appointment_id: "",
+            vital_id: "",
+        }));
     };
 
-    useEffect(() => {
-        fetchPatients();
-    }, []);
+    /** Reads the selected patient again after adding vitals or an appointment. */
+    const refreshPatient = () => {
+        axios
+            .get(route("prescriptions.patients"), {
+                params: { patient_id: data.patient_id },
+            })
+            .then((res) => setSelectedPatient(res.data[0] ?? null))
+            .catch(console.error);
+    };
 
     // Prescription
 
@@ -332,9 +336,7 @@ export default function Create(props) {
         post(
             route("prescriptions.saveandnew.quickAppointment", data.patient_id),
             {
-                onSuccess: () => {
-                    fetchPatients();
-                },
+                onSuccess: () => refreshPatient(),
             },
         );
     };
@@ -372,7 +374,7 @@ export default function Create(props) {
                     route("eprescription.pdf", res.props.flash.message.uuid),
                     "_blank",
                 );
-                fetchPatients();
+                setSelectedPatient(null);
                 setData((prev) => ({
                     ...prev,
                     patient_id: "",
@@ -472,17 +474,6 @@ export default function Create(props) {
         setShowAddGynaeHiModal(false);
     };
 
-    useEffect(() => {
-        const patient = patients.find((p) => p.id === data.patient_id);
-        if (patient?.appointment) {
-            setData((prev) => ({
-                ...prev,
-                appointment_id: patient.appointment.id,
-                vital_id: patient.vital?.id,
-            }));
-        }
-    }, [patients, data.patient_id]);
-
     const mimealtimeOption = [
         { label: "Before Meal", value: "Before Meal" },
         { label: "After Meal", value: "After Meal" },
@@ -497,7 +488,6 @@ export default function Create(props) {
         }
     }, [flash]);
 
-    console.log(selectedPatient);
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="E-Prescription" />
@@ -506,9 +496,11 @@ export default function Create(props) {
                 <Header
                     patients={patients}
                     data={data}
-                    setData={setData}
+                    selectPatient={selectPatient}
+                    patientSearch={patientSearch}
+                    setPatientSearch={setPatientSearch}
+                    searchingPatients={searchingPatients}
                     selectedPatient={selectedPatient}
-                    setShowAddPatientModal={setShowAddPatientModal}
                     quickAppointment={quickAppointment}
                 />
                 <header className="flex items-center justify-between border-b bg-white px-6 py-3 shadow">
@@ -1030,21 +1022,6 @@ export default function Create(props) {
                         vitalData={vitalData}
                         setVitalData={setVitalData}
                         onHandleChange={onHandleVitalChange}
-                    />
-                </CommonModal>
-                {/* Add Patient */}
-                <CommonModal
-                    onConfirm={handleAddPatient}
-                    onCancel={handleAddPateintCancel}
-                    isOpen={showAddPatientModal}
-                    onClose={() => setShowAddPatientModal(false)}
-                    title="Add Patient"
-                >
-                    <AddPatient
-                        patientData={patientData}
-                        setPatientData={setPatientData}
-                        onHandleChange={onHandlePatientChange}
-                        errorsPateint={errorsPateint}
                     />
                 </CommonModal>
                 <ConfirmDialog

@@ -10,8 +10,10 @@ interface DoctorSummary {
 
 export default function DoctorMoreDropdown({
     doctor,
+    canManage,
 }: {
     doctor: DoctorSummary;
+    canManage: boolean;
 }) {
     const [open, setOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
@@ -70,21 +72,27 @@ export default function DoctorMoreDropdown({
                         View Details
                     </button>
 
-                    <button
-                        onClick={toggleFeatured}
-                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
-                    >
-                        {doctor?.featured
-                            ? "Mark as Non Featured"
-                            : "Mark as Featured"}
-                    </button>
+                    {canManage && (
+                        <>
+                            <button
+                                onClick={toggleFeatured}
+                                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+                            >
+                                {doctor?.featured
+                                    ? "Mark as Non Featured"
+                                    : "Mark as Featured"}
+                            </button>
 
-                    <button
-                        onClick={toggleActive}
-                        className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
-                    >
-                        {doctor?.active ? "Mark as Inactive" : "Mark as Active"}
-                    </button>
+                            <button
+                                onClick={toggleActive}
+                                className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+                            >
+                                {doctor?.active
+                                    ? "Mark as Inactive"
+                                    : "Mark as Active"}
+                            </button>
+                        </>
+                    )}
                 </div>
             )}
         </div>

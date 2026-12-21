@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\ApiResponseService;
 use App\Services\Eprescriptions\AppointmentService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class AppointmentController extends Controller
@@ -68,7 +69,7 @@ class AppointmentController extends Controller
             return [
                 'chamber_id'       => $appointment->chamber_id,
                 'appointment_date' => $appointment->appointment_date->format('Y-m-d'),
-                'appointment_time' => $appointment->appointment_time->format('H:i:s'),
+                'appointment_time' => $appointment->appointment_time?->format('H:i:s'),
             ];
         });
 
@@ -167,6 +168,8 @@ class AppointmentController extends Controller
      */
     public function store(CreateAppointmentRequest $request)
     {
+        Gate::authorize('access', [Patient::class, Patient::find($request->validated('patient_id'))]);
+
         try {
             $data = $request->validated();
 
@@ -200,6 +203,9 @@ class AppointmentController extends Controller
     public function update(UpdateAppointmentRequest $request, string $id)
     {
         $data = $request->validated();
+        Gate::authorize('access', [Patient::class, Appointment::findOrFail($id)->patient]);
+        Gate::authorize('access', [Patient::class, Patient::find($data['patient_id'])]);
+
         $this->appointmentService->update($data, $id);
 
         $appointmentData = $this->appointmentService->find($id);

@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Api\V1\Prescriptions;
 
 use App\Http\Controllers\Controller;
+use App\Models\Patient;
+use App\Models\Prescription;
 use App\Models\Setting;
 use App\Services\ApiResponseService;
 use App\Services\Eprescriptions\PrescriptionService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class PrescriptionController extends Controller
 {
@@ -46,6 +49,8 @@ class PrescriptionController extends Controller
      */
     public function show(string $id)
     {
+        Gate::authorize('access', [Patient::class, Prescription::findOrFail($id)->patient]);
+
         $prescription = $this->prescriptionService->find($id);
 
         return ApiResponseService::success(
@@ -72,6 +77,8 @@ class PrescriptionController extends Controller
 
     public function getPrescriMedication($id)
     {
+        Gate::authorize('access', [Patient::class, Prescription::findOrFail($id)->patient]);
+
         $medications = $this->prescriptionService->getPrescriMedication($id);
 
         return ApiResponseService::success(

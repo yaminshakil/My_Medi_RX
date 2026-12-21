@@ -20,7 +20,7 @@ export default function Index(props) {
     const [expanded, setExpanded] = useState({});
     const [showConfirm, setShowConfirm] = useState(false);
     const [patientId, setPatientId] = useState(false);
-    const canCreate = useCan("Create");
+    const canCreate = useCan("Create") && props.canAdd;
     const canEdit = useCan("Edit");
     const canDelete = useCan("Delete");
 

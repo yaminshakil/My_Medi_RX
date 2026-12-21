@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -51,6 +52,40 @@ class Patient extends Model
     public function vitals(): HasMany
     {
         return $this->hasMany(Vital::class)->latest();
+    }
+
+    /**
+     * Finds patients by mobile number, however it is written (+880, spaces,
+     * dashes or Bangla digits), or by name. Too short a term matches nobody.
+     *
+     * @param  Builder<Patient>  $query
+     */
+    public function scopeMatching(Builder $query, string $term): void
+    {
+        $term = trim(strtr($term, array_combine(['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'], range('0', '9'))));
+
+        if (preg_match('/^[\d\s()+-]+$/', $term) === 1) {
+            $digits = (string) preg_replace('/\D/', '', $term);
+            $number = (string) preg_replace('/^(?:(?:00)?880|0)/', '', $digits);
+
+            if (strlen($digits) < 4 || $number === '') {
+                $query->whereRaw('1 = 0');
+
+                return;
+            }
+
+            $query->whereRaw("REPLACE(REPLACE(phone, ' ', ''), '-', '') LIKE ?", ["%{$number}%"]);
+
+            return;
+        }
+
+        if (mb_strlen($term) < 3) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $query->where('name', 'like', '%'.addcslashes($term, '%_\\').'%');
     }
 
     // Accessor: get age in years

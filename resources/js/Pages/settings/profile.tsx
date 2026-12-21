@@ -20,7 +20,8 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 type ProfileForm = {
-    name: string;
+    first_name: string;
+    last_name: string;
     email: string;
 };
 
@@ -35,7 +36,8 @@ export default function Profile({
 
     const { data, setData, patch, errors, processing, recentlySuccessful } =
         useForm<Required<ProfileForm>>({
-            name: auth.user.name,
+            first_name: String(auth.user.first_name ?? ""),
+            last_name: String(auth.user.last_name ?? ""),
             email: auth.user.email,
         });
 
@@ -60,23 +62,44 @@ export default function Profile({
 
                     <form onSubmit={submit} className="space-y-6">
                         <div className="grid gap-2">
-                            <Label htmlFor="name">Name</Label>
+                            <Label htmlFor="first_name">First name</Label>
 
                             <Input
-                                id="name"
+                                id="first_name"
                                 className="mt-1 block w-full"
-                                value={data.name}
+                                value={data.first_name}
                                 onChange={(e) =>
-                                    setData("name", e.target.value)
+                                    setData("first_name", e.target.value)
                                 }
                                 required
-                                autoComplete="name"
-                                placeholder="Full name"
+                                autoComplete="given-name"
+                                placeholder="First name"
                             />
 
                             <InputError
                                 className="mt-2"
-                                message={errors.name}
+                                message={errors.first_name}
+                            />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="last_name">Last name</Label>
+
+                            <Input
+                                id="last_name"
+                                className="mt-1 block w-full"
+                                value={data.last_name}
+                                onChange={(e) =>
+                                    setData("last_name", e.target.value)
+                                }
+                                required
+                                autoComplete="family-name"
+                                placeholder="Last name"
+                            />
+
+                            <InputError
+                                className="mt-2"
+                                message={errors.last_name}
                             />
                         </div>
 
@@ -92,7 +115,7 @@ export default function Profile({
                                     setData("email", e.target.value)
                                 }
                                 required
-                                autoComplete="username"
+                                autoComplete="email"
                                 placeholder="Email address"
                             />
 

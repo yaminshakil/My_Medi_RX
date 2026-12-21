@@ -87,11 +87,6 @@ export default function EprescriptionDashboard(props) {
         { field: "total_used", headerName: "Total", width: 100 },
     ];
 
-    const handleAddpatient = (e) => {
-        e.preventDefault();
-        router.visit(route("patients.create"), { method: "get" });
-    };
-
     const handleCreatePrescription = (e) => {
         e.preventDefault();
         router.get(route("prescriptions.saveandnew"));
@@ -182,15 +177,6 @@ export default function EprescriptionDashboard(props) {
             <Head title="Dashboard" />
             <section className="mx-auto w-full max-w-[1600px] p-4 sm:p-6">
                 <div className="flex flex-col md:flex-row md:justify-end md:space-x-4">
-                    <div className="mb-4 md:mb-0">
-                        <Button
-                            className="w-full text-white md:w-auto"
-                            onClick={(e) => handleAddpatient(e)}
-                        >
-                            + Add Patient
-                        </Button>
-                    </div>
-
                     <div className="mb-4 md:mb-0">
                         <Button
                             className="w-full text-white md:w-auto"

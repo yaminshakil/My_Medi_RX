@@ -1,7 +1,7 @@
 import "../css/app.css";
 import "./bootstrap";
 
-import { createInertiaApp } from "@inertiajs/react";
+import { createInertiaApp, router } from "@inertiajs/react";
 import { resolvePageComponent } from "laravel-vite-plugin/inertia-helpers";
 import { createRoot } from "react-dom/client";
 import GlobalPostNotifications from "./Components/GlobalPostNotifications";
@@ -24,6 +24,23 @@ configureEcho({
 });
 
 const appName = import.meta.env.VITE_APP_NAME || "Laravel";
+
+// Preloaded pages contain the signed-in user's details. Drop them whenever the
+// user changes, so the next person to log in never sees the previous user's page.
+let signedInUserId: number | null | undefined;
+
+router.on("navigate", ({ detail: { page } }) => {
+    const { user } = (page.props.auth ?? {}) as {
+        user?: { id: number } | null;
+    };
+    const userId = user?.id ?? null;
+
+    if (signedInUserId !== undefined && userId !== signedInUserId) {
+        router.flushAll();
+    }
+
+    signedInUserId = userId;
+});
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,

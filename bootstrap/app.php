@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureActiveSubscription;
 use App\Http\Middleware\EnsureAdminApiRole;
 use App\Http\Middleware\EnsureProfileExists;
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(NotifyAdminsOfSuccessfulPost::class);
         $middleware->api(append: [
+            EnsureAccountIsActive::class.':api',
             NotifyFirebaseOfSuccessfulApiPost::class,
         ]);
         $middleware->preventRequestForgery(except: [
@@ -51,6 +53,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleAppearance::class,
             SetLocale::class,
+            EnsureAccountIsActive::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);

@@ -26,8 +26,12 @@ Route::prefix('admin')->middleware(['web', 'auth'])->group(function () {
     Route::delete('/pateint/appointment/{id}/delete', [PatientProfileController::class, 'appointmentDestroy'])->name('patients.appointment.destroy');
 });
 
+Route::prefix('admin')->middleware(['web', 'auth', 'profile.exists', 'role.redirect:Admin,Assistant'])->group(function () {
+    Route::resource('patients', PatientController::class)->only(['create', 'store']);
+});
+
 Route::prefix('admin')->middleware(['web', 'auth', 'profile.exists', 'role.redirect:Admin,Doctor,Assistant'])->group(function () {
-    Route::resource('patients', PatientController::class);
+    Route::resource('patients', PatientController::class)->except(['create', 'store']);
 });
 
 Route::prefix('admin/menstrual-cycle')

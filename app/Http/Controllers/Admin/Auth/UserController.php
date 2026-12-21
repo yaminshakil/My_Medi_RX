@@ -70,7 +70,7 @@ class UserController extends Controller
      */
     public function store(CreateUserRequest $request)
     {
-        $data = $request->validated();
+        $data = $request->safe()->except('password_confirmation');
 
         $user = $this->userService->create($data);
 
@@ -209,7 +209,7 @@ class UserController extends Controller
      */
     public function update(UpdateUserRequest $request, User $user)
     {
-        $data = $request->validated();
+        $data = $request->safe()->except('password_confirmation');
 
         $user = $this->userService->update($data, $user);
 

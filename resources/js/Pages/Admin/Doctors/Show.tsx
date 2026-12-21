@@ -75,6 +75,7 @@ interface DoctorRecord {
 }
 
 interface ShowProps {
+    canManage: boolean;
     doctor: DoctorRecord;
 }
 
@@ -121,7 +122,7 @@ function InfoRow({
     );
 }
 
-export default function Show({ doctor }: ShowProps) {
+export default function Show({ doctor, canManage }: ShowProps) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: "Doctors", href: route("doctors.index") },
         { title: "Doctor Details", href: "" },
@@ -140,16 +141,20 @@ export default function Show({ doctor }: ShowProps) {
                     breadcrumbs={breadcrumbs}
                     description="Doctor profile, qualifications, and professional experience"
                     actions={
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() =>
-                                router.visit(route("doctors.edit", doctor.uuid))
-                            }
-                            className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
-                        >
-                            Edit Doctor
-                        </Button>
+                        canManage && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                    router.visit(
+                                        route("doctors.edit", doctor.uuid),
+                                    )
+                                }
+                                className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                            >
+                                Edit Doctor
+                            </Button>
+                        )
                     }
                 />
 

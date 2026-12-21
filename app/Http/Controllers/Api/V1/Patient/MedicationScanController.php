@@ -4,63 +4,53 @@ namespace App\Http\Controllers\Api\V1\Patient;
 
 use App\Http\Controllers\Controller;
 use App\Models\Patient;
+use App\Models\PatientMedication;
+use App\Services\Patients\PrescriptionImportService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Crypt;
 
 class MedicationScanController extends Controller
 {
-    private function patient(Request $request): Patient
-    {
-        return Patient::where('user_id', $request->user()->id)
-            ->firstOrFail();
-    }
-
-    public function qr(Request $request)
+    public function qr(Request $request, PrescriptionImportService $imports): JsonResponse
     {
         $data = $request->validate([
             'qr_token' => ['required', 'string', 'max:5000'],
         ]);
 
-        try {
-            $payload = json_decode(
-                Crypt::decryptString($data['qr_token']),
-                true,
-                512,
-                JSON_THROW_ON_ERROR
-            );
-        } catch (\Throwable $e) {
+        $prescription = $imports->findByScan($data['qr_token']);
+
+        if (! $prescription) {
             return response()->json([
                 'message' => 'Invalid or expired prescription QR code.',
             ], 422);
         }
 
-        $prescriptionMedicineId = $payload['prescription_medicine_id'] ?? null;
+        $patient = Patient::query()->where('user_id', $request->user()->id)->first();
 
-        if (! $prescriptionMedicineId) {
+        if (! $patient) {
             return response()->json([
-                'message' => 'QR code does not contain a valid prescription reference.',
+                'message' => 'Complete your patient profile before adding a prescription.',
             ], 422);
         }
 
-        $prescriptionMedicine = $this->patient($request)
-            ->prescriptionMedicines()
-            ->with('medicine')
-            ->where('prescription_medicines.id', $prescriptionMedicineId)
-            ->first();
+        $result = $imports->import($prescription, $patient);
 
-        if (! $prescriptionMedicine) {
-            return response()->json([
-                'message' => 'Prescription not found for this patient.',
-            ], 404);
-        }
-
-        // Return verified details for confirmation.
-        // Create the patient medication only after confirmation,
-        // unless your workflow explicitly authorizes automatic import.
         return response()->json([
-            'message' => 'Prescription verified. Confirm before importing.',
-            'data'    => $prescriptionMedicine,
-        ]);
+            'message' => $result['added'] > 0
+                ? 'Prescription added to your medicines.'
+                : 'This prescription is already in your medicines.',
+            'data' => [
+                'prescription_number' => $prescription->prescription_number,
+                'added'               => $result['added'],
+                'medications'         => $result['medications'],
+                // Medicines whose dosage could not be read: the patient sets these times.
+                'needs_schedule' => $result['medications']
+                    ->where('status', 'active')
+                    ->filter(fn (PatientMedication $medication): bool => $medication->schedules->isEmpty())
+                    ->pluck('id')
+                    ->values(),
+            ],
+        ], $result['added'] > 0 ? 201 : 200);
     }
 
     public function ocr(Request $request)

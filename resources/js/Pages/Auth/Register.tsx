@@ -4,6 +4,7 @@ import { Eye, EyeOff, LoaderCircle } from "lucide-react";
 import { FormEventHandler, useState } from "react";
 
 import InputError from "@/Components/input-error";
+import { formatBmdc } from "@/Components/bmdc-number-field";
 import PasswordRequirements from "@/Components/password-requirements";
 import TextLink from "@/Components/text-link";
 import { Button } from "@/Components/ui/button";
@@ -41,13 +42,6 @@ interface Props {
 const errorClass =
     "rounded-md bg-red-50 px-2.5 py-1.5 text-red-700 dark:bg-red-950/80 dark:text-red-200";
 const hintClass = "text-xs text-white/75";
-
-/** Same clean-up the server does: " a 12345 " becomes "A-12345". */
-function formatBmdc(value: string): string {
-    const match = value.trim().match(/^([AaBb])\s*-?\s*(\d+)$/);
-
-    return match ? `${match[1].toUpperCase()}-${match[2]}` : value.trim();
-}
 
 export default function Register({ roles }: Props) {
     const [showPassword, setShowPassword] = useState(false);

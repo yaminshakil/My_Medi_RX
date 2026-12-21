@@ -14,6 +14,7 @@ use App\Services\Eprescriptions\AppointmentService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
@@ -37,7 +38,7 @@ class AppointmentController extends Controller
         } elseif ($this->user->hasRole('Assistant')) {
             $this->doctor_id = $this->user->doctor_assistant->doctor_id;
         } elseif ($this->user->hasRole('Patient')) {
-            $this->patient_id = $this->user->patient->id;
+            $this->patient_id = $this->user->patient?->id;
         }
     }
 
@@ -92,7 +93,7 @@ class AppointmentController extends Controller
             return [
                 'chamber_id'       => $appointment->chamber_id,
                 'appointment_date' => $appointment->appointment_date->format('Y-m-d'),
-                'appointment_time' => $appointment->appointment_time->format('H:i:s'),
+                'appointment_time' => $appointment->appointment_time?->format('H:i:s'),
             ];
         });
 
@@ -153,6 +154,8 @@ class AppointmentController extends Controller
      */
     public function store(CreateAppointmentRequest $request)
     {
+        Gate::authorize('access', [Patient::class, Patient::find($request->validated('patient_id'))]);
+
         try {
             $data = $request->validated();
             $appointment = $this->appointmentService->create($data);
@@ -175,7 +178,8 @@ class AppointmentController extends Controller
     public function edit(string $id)
     {
         // Fetch booked appointments for this doctor
-        $appointment = Appointment::with('doctor', 'doctor.chambers', 'chamber', 'patient')->find($id);
+        $appointment = Appointment::with('doctor', 'doctor.chambers', 'chamber', 'patient')->findOrFail($id);
+        Gate::authorize('access', [Patient::class, $appointment->patient]);
 
         $appointments = Appointment::where('doctor_id', $appointment->doctor_id)
             ->get(['chamber_id', 'appointment_date', 'appointment_time']);
@@ -184,21 +188,14 @@ class AppointmentController extends Controller
             return [
                 'chamber_id'       => $appointment->chamber_id,
                 'appointment_date' => $appointment->appointment_date->format('Y-m-d'),
-                'appointment_time' => $appointment->appointment_time->format('H:i:s'),
+                'appointment_time' => $appointment->appointment_time?->format('H:i:s'),
             ];
         });
 
-        if ($this->user->hasRole('Doctor') || $this->user->hasRole('Assistant')) {
-            return Inertia::render('Admin/Eprescriptions/Appointments/Edit', [
-                'appointment'  => $appointment,
-                'appointments' => $appointments,
-            ]);
-        } elseif ($this->user->hasRole('Patient')) {
-            return Inertia::render('Frontend/Eprescription/Appointments/Edit', [
-                'appointment'  => $appointment,
-                'appointments' => $appointments,
-            ]);
-        }
+        return Inertia::render('Admin/Eprescriptions/Appointments/Edit', [
+            'appointment'  => $appointment,
+            'appointments' => $appointments,
+        ]);
     }
 
     /**
@@ -207,6 +204,9 @@ class AppointmentController extends Controller
     public function update(UpdateAppointmentRequest $request, string $id)
     {
         $data = $request->validated();
+        Gate::authorize('access', [Patient::class, Appointment::findOrFail($id)->patient]);
+        Gate::authorize('access', [Patient::class, Patient::find($data['patient_id'])]);
+
         $this->appointmentService->update($data, $id);
 
         return redirect()->route('appointments.index')->with('success', 'Appointments updated successfully');
@@ -217,6 +217,8 @@ class AppointmentController extends Controller
      */
     public function destroy(string $id)
     {
+        Gate::authorize('access', [Patient::class, Appointment::findOrFail($id)->patient]);
+
         $this->appointmentService->delete($id);
 
         return redirect()->route('appointments.index')->with('success', 'Appointments deleted successfully');
@@ -297,7 +299,9 @@ class AppointmentController extends Controller
     {
         if ($request->filled('status') && $request->filled('appointment_id')) {
             $status = $request->status;
-            $appointment = $this->appointmentService->find($request->appointment_id);
+            $appointment = Appointment::findOrFail($request->appointment_id);
+            Gate::authorize('access', [Patient::class, $appointment->patient]);
+
             $appointment->update(['status' => $status]);
 
             $templateSlug = 'appointment_status';

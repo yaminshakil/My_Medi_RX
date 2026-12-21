@@ -49,16 +49,16 @@ class Appointment extends Model
 
     public function getAppointmentDatetimeAttribute()
     {
-        return $this->appointment_date->format('Y-m-d').' '.$this->appointment_time->format('H:i:s');
+        return $this->appointment_date->format('Y-m-d').' '.$this->appointment_time?->format('H:i:s');
     }
 
     public function getBookingDateAttribute()
     {
-        return $this->appointment_date->format('Y-m-d').' '.$this->appointment_time->format('H:i:s');
+        return $this->appointment_date->format('Y-m-d').' '.$this->appointment_time?->format('H:i:s');
     }
 
     public function getBookingTimeAttribute()
     {
-        return $this->appointment_time->format('h:i:s A');
+        return $this->appointment_time?->format('h:i:s A');
     }
 }

@@ -18,8 +18,8 @@ export default function ({ selectedPatient }) {
                         <span>
                             Age:{" "}
                             <strong>
-                                {selectedPatient.age.y} Yrs{" "}
-                                {selectedPatient.age.m} Mo
+                                {selectedPatient.age?.y ?? "–"} Yrs{" "}
+                                {selectedPatient.age?.m ?? "–"} Mo
                             </strong>
                         </span>
                         <span>

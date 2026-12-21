@@ -11,6 +11,8 @@ use App\Models\User;
 use App\Services\Doctors\DoctorService;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -55,8 +57,9 @@ class ManageDoctorController extends Controller
         ]);
 
         return Inertia::render('Admin/Doctors/Index', [
-            'doctors' => $doctors,
-            'filters' => $request->only(['search', 'per_page']),
+            'doctors'   => $doctors,
+            'canManage' => $request->user()->hasRole('Admin'),
+            'filters'   => $request->only(['search', 'per_page']),
         ]);
     }
 
@@ -88,7 +91,8 @@ class ManageDoctorController extends Controller
         }
 
         return Inertia::render('Admin/Doctors/Show', [
-            'doctor' => $doctor,
+            'doctor'    => $doctor,
+            'canManage' => Auth::user()->hasRole('Admin'),
         ]);
     }
 
@@ -137,6 +141,8 @@ class ManageDoctorController extends Controller
      */
     public function destroy(Doctor $doctor)
     {
+        Gate::authorize('delete', $doctor);
+
         $this->doctorService->delete($doctor);
 
         return redirect()->back()->with('success', 'Doctor Deleted successfully.');
@@ -156,10 +162,10 @@ class ManageDoctorController extends Controller
             return back()->with('error', 'Suspended users cannot be toggled. Change their status from the suspension screen.');
         }
 
-        $user->update([
-            'status' => $user->status === 'active' ? 'inactive' : 'active',
-        ]);
-        $doctor->update(['active' => ! $doctor->active]);
+        $active = $user->status !== 'active';
+
+        $user->update(['status' => $active ? 'active' : 'inactive']);
+        $doctor->update(['active' => $active]);
 
         return redirect()->back()->with('success', 'Doctor updated successfully.');
     }

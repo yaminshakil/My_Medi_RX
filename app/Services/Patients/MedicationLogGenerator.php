@@ -9,6 +9,42 @@ use Carbon\CarbonPeriod;
 
 class MedicationLogGenerator
 {
+    private const DAYS_AHEAD = 7;
+
+    /**
+     * Creates the coming week's doses. Safe to repeat: doses that exist are left alone.
+     */
+    public function generateUpcoming(MedicationSchedule $schedule): void
+    {
+        $schedule->loadMissing('medication');
+
+        if (! $schedule->is_active || $schedule->medication?->status !== 'active') {
+            return;
+        }
+
+        $this->generate(
+            $schedule,
+            now()->toDateString(),
+            now()->addDays(self::DAYS_AHEAD - 1)->toDateString()
+        );
+    }
+
+    /**
+     * Replaces the doses still to come after a schedule or its medicine changed.
+     */
+    public function refresh(MedicationSchedule $schedule): void
+    {
+        $schedule->logs()
+            ->where('status', 'upcoming')
+            ->where('scheduled_at', '>', now())
+            ->delete();
+
+        $this->generateUpcoming($schedule);
+    }
+
+    /**
+     * Doses due before now are not created: they could only ever count as missed.
+     */
     public function generate(
         MedicationSchedule $schedule,
         string $from,
@@ -18,53 +54,46 @@ class MedicationLogGenerator
         $end = Carbon::parse($to)->startOfDay();
 
         if ($schedule->start_date) {
-            $start = $start->max(
-                Carbon::parse($schedule->start_date)->startOfDay()
-            );
+            $start = $start->max($schedule->start_date->copy()->startOfDay());
         }
 
-        if ($schedule->end_date) {
-            $end = $end->min(
-                Carbon::parse($schedule->end_date)->startOfDay()
-            );
+        foreach ([$schedule->end_date, $schedule->medication->end_date] as $endDate) {
+            if ($endDate) {
+                $end = $end->min($endDate->copy()->startOfDay());
+            }
         }
 
         if ($start->gt($end)) {
             return;
         }
 
-        $daysOfWeek = $schedule->days_of_week;
-
-        if (is_string($daysOfWeek)) {
-            $daysOfWeek = json_decode($daysOfWeek, true) ?? [];
-        }
+        // Sunday may be given as 0 or as ISO 7.
+        $daysOfWeek = array_map(fn ($day): int => (int) $day % 7, $schedule->days_of_week ?? []);
+        $rows = [];
 
         foreach (CarbonPeriod::create($start, $end) as $date) {
-            // If days_of_week is configured, use ISO weekdays:
-            // Monday = 1 ... Sunday = 7.
-            if (
-                ! empty($daysOfWeek) &&
-                ! in_array($date->dayOfWeekIso, $daysOfWeek)
-            ) {
+            if ($daysOfWeek !== [] && ! in_array($date->dayOfWeek, $daysOfWeek, true)) {
                 continue;
             }
 
-            $scheduledAt = $date->copy()->setTimeFromTimeString(
-                $schedule->scheduled_time
-            );
+            $scheduledAt = $date->copy()->setTimeFromTimeString($schedule->scheduled_time);
 
-            MedicationLog::firstOrCreate(
-                [
-                    'medication_schedule_id' => $schedule->id,
-                    'scheduled_at'           => $scheduledAt,
-                ],
-                [
-                    'patient_id'            => $schedule->medication->patient_id,
-                    'patient_medication_id' => $schedule->patient_medication_id,
-                    'scheduled_date'        => $date->toDateString(),
-                    'status'                => 'upcoming',
-                ]
-            );
+            if ($scheduledAt->isPast()) {
+                continue;
+            }
+
+            $rows[] = [
+                'medication_schedule_id' => $schedule->id,
+                'scheduled_at'           => $scheduledAt->toDateTimeString(),
+                'patient_id'             => $schedule->medication->patient_id,
+                'patient_medication_id'  => $schedule->patient_medication_id,
+                'scheduled_date'         => $date->toDateString(),
+                'status'                 => 'upcoming',
+                'created_at'             => now(),
+                'updated_at'             => now(),
+            ];
         }
+
+        MedicationLog::query()->insertOrIgnore($rows);
     }
 }

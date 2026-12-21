@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\api\Hospitals;
+namespace App\Http\Controllers\Api\Hospitals;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Hospital\HospitalStoreRequest;

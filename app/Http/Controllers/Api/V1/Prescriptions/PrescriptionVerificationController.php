@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Api\V1\Prescriptions;
 
 use App\Http\Controllers\Controller;
+use App\Models\Patient;
 use App\Models\Prescription;
 use App\Models\PrescriptionQrCode;
 use App\Services\Eprescriptions\PrescriptionQrService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
 
 class PrescriptionVerificationController extends Controller
 {
@@ -30,6 +32,8 @@ class PrescriptionVerificationController extends Controller
         Prescription $prescription,
         PrescriptionQrService $qrService
     ) {
+        Gate::authorize('access', [Patient::class, $prescription->patient]);
+
         if ($prescription->status !== 'issued') {
             return response()->json([
                 'success' => false,
@@ -45,7 +49,7 @@ class PrescriptionVerificationController extends Controller
 
     public function getQr(Prescription $prescription): JsonResponse
     {
-        // Apply your existing prescription authorization policy here.
+        Gate::authorize('access', [Patient::class, $prescription->patient]);
 
         $qr = PrescriptionQrCode::where(
             'prescription_id',

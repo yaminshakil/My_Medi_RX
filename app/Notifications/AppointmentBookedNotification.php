@@ -29,12 +29,12 @@ class AppointmentBookedNotification extends Notification
     {
         $patientName = $this->appointment->patient?->name ?? 'A patient';
         $appointmentDate = $this->appointment->appointment_date->format('M j, Y');
-        $appointmentTime = $this->appointment->appointment_time->format('g:i A');
+        $appointmentTime = $this->appointment->appointment_time?->format(' \a\t g:i A');
 
         return [
             'type'           => 'appointment_booked',
             'title'          => 'New Appointment',
-            'message'        => "{$patientName} booked an appointment for {$appointmentDate} at {$appointmentTime}.",
+            'message'        => "{$patientName} booked an appointment for {$appointmentDate}{$appointmentTime}.",
             'appointment_id' => (string) $this->appointment->getKey(),
             'icon'           => 'calendarCheck',
             'colorHex'       => '#4CAF50',

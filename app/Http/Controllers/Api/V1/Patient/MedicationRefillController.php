@@ -56,6 +56,8 @@ class MedicationRefillController extends Controller
             $locked->total_quantity =
                 ($locked->total_quantity ?? 0) + $data['quantity'];
 
+            $locked->refill_reminded_at = null;
+
             $locked->save();
         });
 

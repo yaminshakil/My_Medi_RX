@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests\Doctor;
 
+use App\Models\Doctor;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CreateDoctorProfileRequest extends FormRequest
 {
+    use ValidatesDoctorDetails;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -31,7 +34,7 @@ class CreateDoctorProfileRequest extends FormRequest
             'working_institute'    => 'required|string|max:255',
             'designation'          => 'required|string|max:255',
             'qualification'        => 'required|string|max:255',
-            'registration_no'      => 'nullable|string|max:255',
+            'registration_no'      => $this->registrationNumberRules(),
             'experience_years'     => 'nullable|integer|min:0',
             'bio'                  => 'nullable|string',
             'specialization_ids'   => ['required', 'array'], // must be an array if present
@@ -44,13 +47,8 @@ class CreateDoctorProfileRequest extends FormRequest
         ];
     }
 
-    public function messages(): array
+    protected function editedDoctor(): ?Doctor
     {
-        return [
-            'specialization_ids.required'  => 'Please select at least one specialty.',
-            'specialization_ids.array'     => 'Specialties must be an array.',
-            'specialization_ids.*.integer' => 'Each specialty must be a valid ID.',
-            'specialization_ids.*.exists'  => 'One or more selected specialties do not exist.',
-        ];
+        return $this->user()?->doctor;
     }
 }

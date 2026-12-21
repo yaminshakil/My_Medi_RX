@@ -11,6 +11,7 @@ use App\Services\Doctors\DoctorEducationService;
 use App\Services\Doctors\DoctorExperienceService;
 use App\Services\Doctors\DoctorService;
 use App\Services\Profile\ProfileServices;
+use Illuminate\Support\Facades\Gate;
 
 class DoctorController extends Controller
 {
@@ -80,6 +81,9 @@ class DoctorController extends Controller
     public function destroy(string $id)
     {
         $doctor = $this->profileService->getDoctorProfile($id);
+        abort_if($doctor === null, 404, 'Doctor not found.');
+        Gate::authorize('delete', $doctor);
+
         $this->doctorService->delete($doctor);
 
         return ApiResponseService::success([], 'Doctor Deleted successfully.');

@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Admin\Patients;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Patients\CreatePatientRequest;
 use App\Http\Requests\Patients\UpdatePatientRequest;
+use App\Models\Patient;
 use App\Models\Setting;
 use App\Services\Patients\PatientService;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -55,6 +57,7 @@ class PatientController extends Controller
         return Inertia::render('Admin/Patients/Index', [
             'patients' => $patients,
             'filters'  => $request->only(['search', 'per_page', 'sort_by', 'sort_direction']),
+            'canAdd'   => Gate::allows('register', Patient::class),
         ]);
     }
 

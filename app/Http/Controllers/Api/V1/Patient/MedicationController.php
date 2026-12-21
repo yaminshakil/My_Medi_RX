@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Patient;
 use App\Http\Controllers\Controller;
 use App\Models\Patient;
 use App\Models\PatientMedication;
+use App\Services\Patients\MedicationLogGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -134,6 +135,7 @@ class MedicationController extends Controller
         ]);
 
         $medication->update($data);
+        $this->refreshDoses($medication);
 
         return response()->json([
             'message' => 'Medication updated successfully.',
@@ -149,6 +151,7 @@ class MedicationController extends Controller
 
         // Keep historical medication logs for reporting.
         $medication->update(['status' => 'discontinued']);
+        $this->refreshDoses($medication);
 
         return response()->json([
             'message' => 'Medication discontinued successfully.',
@@ -164,21 +167,13 @@ class MedicationController extends Controller
 
         $today = now()->toDateString();
 
+        $patient->medicationLogs()->overdue()->update(['status' => 'missed']);
+
         $logs = $patient->medicationLogs()
             ->with('medication')
             ->whereDate('scheduled_at', $today)
             ->orderBy('scheduled_at')
             ->get();
-
-        $logs->each(function ($log) {
-            if (
-                $log->status === 'upcoming' &&
-                $log->scheduled_at->isPast()
-            ) {
-                $log->status = 'missed';
-                $log->save();
-            }
-        });
 
         return response()->json([
             'success' => true,
@@ -210,6 +205,20 @@ class MedicationController extends Controller
                 ],
             ],
         ]);
+    }
+
+    /**
+     * Pausing, stopping or resuming a medicine, or moving its end date, changes the doses to come.
+     */
+    private function refreshDoses(PatientMedication $medication): void
+    {
+        if (! $medication->wasChanged(['status', 'end_date'])) {
+            return;
+        }
+
+        foreach ($medication->schedules()->get() as $schedule) {
+            app(MedicationLogGenerator::class)->refresh($schedule);
+        }
     }
 
     private function authorizeMedication(

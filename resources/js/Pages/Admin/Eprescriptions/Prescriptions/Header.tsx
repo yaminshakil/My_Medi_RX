@@ -6,54 +6,70 @@ import { Repeat } from "lucide-react";
 
 const { Option } = Select;
 
+function searchHint(search: string, searching: boolean): string {
+    if (search.trim().length < 3) {
+        return "Type the patient's mobile number, for example 01712345678.";
+    }
+
+    return searching
+        ? "Searching…"
+        : "No patient found. Check the number, or ask the patient to register and complete their profile with it.";
+}
+
 export default function PatientAndAppointmentHeader({
     patients,
     data,
-    setData,
+    selectPatient,
+    patientSearch,
+    setPatientSearch,
+    searchingPatients,
     selectedPatient,
-    setShowAddPatientModal,
     quickAppointment,
 }) {
+    // While searching only matches are offered; otherwise the chosen patient.
+    const options =
+        patientSearch || !selectedPatient ? patients : [selectedPatient];
+
     return (
         <header className="flex h-auto flex-col items-center justify-between border-b bg-white px-6 py-3 align-middle shadow md:h-40 md:flex-row">
             <div className="flex flex-col items-center space-x-2 text-sm md:flex-row">
                 <div className="flex-1 text-left">
-                    <label className="text-lg font-bold">Select Patient</label>
+                    <label htmlFor="patient" className="text-lg font-bold">
+                        Find patient
+                    </label>
                     <Select
+                        id="patient"
                         allowClear
                         showSearch
-                        style={{ width: "100%" }}
-                        placeholder="Search by name or mobile"
+                        style={{ width: "100%", minWidth: 280 }}
+                        placeholder="Enter mobile number"
                         value={data.patient_id || undefined}
-                        onChange={(value) => setData("patient_id", value)}
-                        filterOption={(input, option) => {
-                            const name = option?.name?.toLowerCase() || "";
-                            const mobile = option?.mobile?.toLowerCase() || "";
-                            return (
-                                name.includes(input.toLowerCase()) ||
-                                mobile.includes(input.toLowerCase())
-                            );
-                        }}
+                        onChange={selectPatient}
+                        searchValue={patientSearch}
+                        onSearch={setPatientSearch}
+                        loading={searchingPatients}
+                        filterOption={false}
+                        notFoundContent={
+                            <p
+                                role="status"
+                                className="py-1 whitespace-normal text-foreground"
+                            >
+                                {searchHint(patientSearch, searchingPatients)}
+                            </p>
+                        }
                     >
-                        {patients.map((p) => (
+                        {options.map((p) => (
                             <Option
                                 key={p.id}
                                 value={p.id}
                                 name={p.name}
                                 mobile={p.mobile}
                             >
-                                {p.name} ({p.mobile})
+                                {p.mobile} · {p.name}
                             </Option>
                         ))}
                     </Select>
                 </div>
-                <Button
-                    onClick={() => setShowAddPatientModal(true)}
-                    type="button"
-                    className="mt-6 text-white"
-                >
-                    + Add patient
-                </Button>
             </div>
             {selectedPatient?.prescriptions.length > 0 &&
                 selectedPatient?.appointment?.id && (

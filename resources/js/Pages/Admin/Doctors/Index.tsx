@@ -17,13 +17,13 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-export default function Index({ doctors }) {
+export default function Index({ doctors, canManage }) {
     const { flash, filters } = usePage().props;
     const [showConfirm, setShowConfirm] = useState(false);
     const [doctor, setDoctor] = useState(false);
-    const canCreate = useCan("Create");
-    const canEdit = useCan("Edit");
-    const canDelete = useCan("Delete");
+    const canCreate = useCan("Create") && canManage;
+    const canEdit = useCan("Edit") && canManage;
+    const canDelete = useCan("Delete") && canManage;
 
     const { data, setData } = useForm({
         search: filters?.search || "",
@@ -149,7 +149,10 @@ export default function Index({ doctors }) {
                             onEdit={handleEdit}
                             onDelete={handleDelete}
                             renderActions={(doctor) => (
-                                <MoreDropdown doctor={doctor?.doctor} />
+                                <MoreDropdown
+                                    doctor={doctor?.doctor}
+                                    canManage={canManage}
+                                />
                             )}
                             emptyMessage="No Doctor found."
                         />

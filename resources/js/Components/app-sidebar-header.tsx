@@ -16,7 +16,10 @@ export function AppSidebarHeader({
     return (
         <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/85 px-4 backdrop-blur-md transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 md:px-6">
             <div className="flex items-center gap-2">
-                <SidebarTrigger className="-ml-1" />
+                <SidebarTrigger
+                    title="Show or hide the menu (Ctrl+B)"
+                    className="-ml-1 size-9 max-md:size-11 [&_svg]:size-5!"
+                />
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
             </div>
             <div className="flex items-center gap-1 sm:gap-2">

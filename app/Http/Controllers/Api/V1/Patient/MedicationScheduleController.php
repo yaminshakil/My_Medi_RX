@@ -55,14 +55,7 @@ class MedicationScheduleController extends Controller
             'is_active' => true,
         ]);
 
-        app(MedicationLogGenerator::class)->generate(
-            $schedule,
-            now()->toDateString(),
-            now()->addDays(6)->toDateString()
-        );
-
-        // Generate dose logs through a dedicated service/job.
-        // Do not create duplicate logs when schedules are edited.
+        app(MedicationLogGenerator::class)->generateUpcoming($schedule);
 
         return response()->json([
             'message' => 'Medication schedule created.',
@@ -88,6 +81,7 @@ class MedicationScheduleController extends Controller
         ]);
 
         $schedule->update($data);
+        app(MedicationLogGenerator::class)->refresh($schedule);
 
         return response()->json([
             'message' => 'Schedule updated.',
@@ -103,6 +97,7 @@ class MedicationScheduleController extends Controller
 
         // Preserve logs already recorded against this schedule.
         $schedule->update(['is_active' => false]);
+        app(MedicationLogGenerator::class)->refresh($schedule);
 
         return response()->json([
             'message' => 'Schedule deactivated.',

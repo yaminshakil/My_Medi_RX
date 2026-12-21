@@ -26,10 +26,28 @@ class UpdateUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name'     => 'required|string|max:255',
-            'email'    => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->user->id)],
-            'password' => ['nullable', 'confirmed', Password::defaults()],
-            'roles'    => 'required|array',
+            'name'                  => 'required|string|max:255',
+            'email'                 => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->user->id)],
+            'password'              => ['nullable', Password::defaults()],
+            'password_confirmation' => ['required_with:password', 'same:password'],
+            'roles'                 => 'required|array',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'name.required'           => 'Please enter the user\'s full name.',
+            'email.required'          => 'Please enter an email address.',
+            'email.lowercase'         => 'Please enter the email address in lowercase letters.',
+            'email.email'             => 'Please enter a valid email address, for example name@example.com.',
+            'email.unique'            => 'An account with this email address already exists. Please use another one.',
+            'password.required'       => 'Please create a password.',
+            'password_confirmation.*' => 'The passwords do not match. Please enter the same password in both fields.',
+            'roles.required'          => 'Please select at least one role.',
         ];
     }
 }

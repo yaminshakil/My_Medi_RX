@@ -31,12 +31,16 @@ Route::prefix('admin/doctor')->middleware(['web', 'auth', 'profile.exists', 'rol
     Route::delete('experiences/{id}', [DoctorExperienceController::class, 'destroy'])->name('doctor.experiences.destroy');
 });
 
-Route::prefix('admin')->middleware(['web', 'profile.exists', 'auth', 'role.redirect:Admin,Doctor'])->group(function () {
+Route::prefix('admin')->middleware(['web', 'profile.exists', 'auth', 'role.redirect:Admin'])->group(function () {
     Route::post('/doctors/{doctor}/toggle-featured', [ManageDoctorController::class, 'toggleFeatured'])->name('doctors.toggleFeatured');
     Route::post('/doctors/{doctor}/toggle-active', [ManageDoctorController::class, 'toggleActive'])->name('doctors.toggleActive');
 
-    Route::resource('doctors', ManageDoctorController::class)->except(['update']);
+    Route::resource('doctors', ManageDoctorController::class)->only(['index', 'create', 'store', 'show', 'edit']);
     Route::post('doctors/update/{doctor}', [ManageDoctorController::class, 'update'])->name('doctors.update');
+});
+
+Route::prefix('admin')->middleware(['web', 'profile.exists', 'auth', 'role.redirect:Admin,Doctor'])->group(function () {
+    Route::resource('doctors', ManageDoctorController::class)->only(['destroy']);
 
     Route::resource('medical-specialties', MedicalSpecialtyController::class);
 });

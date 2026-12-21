@@ -22,6 +22,7 @@ class PatientMedication extends Model
         'total_quantity',
         'remaining_quantity',
         'refill_threshold',
+        'refill_reminded_at',
         'instructions',
         'status',
     ];
@@ -32,6 +33,7 @@ class PatientMedication extends Model
         'total_quantity'     => 'integer',
         'remaining_quantity' => 'integer',
         'refill_threshold'   => 'integer',
+        'refill_reminded_at' => 'datetime',
     ];
 
     public function patient()

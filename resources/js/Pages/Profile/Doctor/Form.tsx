@@ -1,3 +1,4 @@
+import BmdcNumberField from '@/Components/bmdc-number-field';
 import InputError from '@/Components/input-error';
 import LogoCropper from '@/Components/LogoCropper';
 import SpecialtiesSelect from '@/Components/SpecialtiesSelect';
@@ -92,7 +93,7 @@ export default function Form({ data, setData, errors, handleSubmit, processing, 
                             value={data.working_institute || ''}
                             onChange={(e) => setData('working_institute', e.target.value)}
                             disabled={processing}
-                            placeholder="e.g. Abc Medical Colledge and Hospital"
+                            placeholder="e.g. ABC Medical College Hospital"
                         />
                         <InputError message={errors.working_institute} className="mt-2" />
                     </div>
@@ -126,18 +127,12 @@ export default function Form({ data, setData, errors, handleSubmit, processing, 
                         <InputError message={errors.qualification} className="mt-2" />
                     </div>
 
-                    <div>
-                        <Label htmlFor="registration_no">Registration No</Label>
-                        <Input
-                            id="registration_no"
-                            type="text"
-                            value={data.registration_no || ''}
-                            onChange={(e) => setData('registration_no', e.target.value)}
-                            disabled={processing}
-                            placeholder="e.g. 542242"
-                        />
-                        <InputError message={errors.registration_no} className="mt-2" />
-                    </div>
+                    <BmdcNumberField
+                        value={data.registration_no || ''}
+                        onChange={(value) => setData('registration_no', value)}
+                        error={errors.registration_no}
+                        disabled={processing}
+                    />
 
                     <div>
                         <Label htmlFor="experience_years">Experience (Years)</Label>

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\APi\V1\Patient;
+namespace App\Http\Controllers\Api\V1\Patient;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Patients\CreatePatientProfileRequest;
@@ -13,6 +13,7 @@ use App\Services\ApiResponseService;
 use App\Services\Patients\PatientProfileService;
 use App\Services\Patients\PatientService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class PatientController extends Controller
 {
@@ -54,6 +55,10 @@ class PatientController extends Controller
      */
     public function store(CreatePatientProfileRequest $request)
     {
+        if (! Gate::allows('register', Patient::class)) {
+            return ApiResponseService::error('Doctors cannot add patients. Please search for the patient by mobile number.', [], 403);
+        }
+
         $data = $request->validated();
 
         $patientData = $this->patients->create($data);
@@ -72,7 +77,7 @@ class PatientController extends Controller
             return ApiResponseService::error('Patient not found', 404);
         }
 
-        if (! $this->canAccessPatient($request, $patientData)) {
+        if (! Gate::allows('access', $patientData)) {
             return ApiResponseService::error('You are not allowed to view this patient.', [], 403);
         }
 
@@ -86,7 +91,7 @@ class PatientController extends Controller
     {
         $existingPatient = $this->patients->find($id);
 
-        if ($existingPatient && ! $this->canAccessPatient($request, $existingPatient)) {
+        if ($existingPatient && ! Gate::allows('access', $existingPatient)) {
             return ApiResponseService::error('You are not allowed to update this patient.', [], 403);
         }
 
@@ -111,16 +116,5 @@ class PatientController extends Controller
         $this->patients->delete($id);
 
         return ApiResponseService::success([], 'Patient Profile deleted successfully!');
-    }
-
-    /**
-     * Clinic staff may open any patient record; anyone else only the record linked to their own account.
-     */
-    private function canAccessPatient(Request $request, Patient $patient): bool
-    {
-        $user = $request->user();
-
-        return $user->hasAnyRole(['Admin', 'Doctor', 'Assistant'])
-            || ($patient->user_id !== null && (int) $patient->user_id === (int) $user->id);
     }
 }

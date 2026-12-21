@@ -46,11 +46,12 @@ class HospitalStaffingSeeder extends Seeder
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        foreach (self::HOSPITAL_PERMISSIONS as $permission) {
-            Permission::findOrCreate($permission, 'web');
-        }
+        // Grant the models themselves: looking them up by name would use the
+        // permission cache, which does not yet know about newly created ones.
+        $permissions = collect(self::HOSPITAL_PERMISSIONS)
+            ->map(fn (string $name): Permission => Permission::findOrCreate($name, 'web'));
 
-        Role::findOrCreate('Hospital', 'web')->givePermissionTo(self::HOSPITAL_PERMISSIONS);
+        Role::findOrCreate('Hospital', 'web')->givePermissionTo($permissions);
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
