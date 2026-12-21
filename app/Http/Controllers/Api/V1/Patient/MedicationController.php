@@ -7,6 +7,8 @@ use App\Models\Patient;
 use App\Models\PatientMedication;
 use App\Services\Patients\MedicationLogGenerator;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class MedicationController extends Controller
@@ -32,7 +34,7 @@ class MedicationController extends Controller
                 )
             )
             ->latest()
-            ->paginate(15);
+            ->paginate(min(max($request->integer('per_page', 15), 1), 100));
 
         return response()->json($medications);
     }
@@ -69,7 +71,12 @@ class MedicationController extends Controller
             'refill_threshold' => [
                 'sometimes', 'integer', 'min:0',
             ],
-            'instructions' => ['nullable', 'string'],
+            'instructions'            => ['nullable', 'string'],
+            'schedules'               => ['sometimes', 'array', 'max:12'],
+            'schedules.*.time'        => ['required', 'date_format:H:i', 'distinct'],
+            'schedules.*.dose_amount' => ['required', 'numeric', 'gt:0', 'max:1000'],
+            'days_of_week'            => ['nullable', 'array', 'min:1'],
+            'days_of_week.*'          => ['integer', 'between:0,6'],
         ]);
 
         // Do not trust a client-supplied prescription medicine ID.
@@ -92,9 +99,30 @@ class MedicationController extends Controller
         $data['source'] ??= 'manual';
         $data['status'] = 'active';
 
-        $medication = $this->patient($request)
-            ->medications()
-            ->create($data);
+        $medication = DB::transaction(function () use ($request, $data): PatientMedication {
+            if (isset($data['total_quantity'])) {
+                $data['remaining_quantity'] ??= $data['total_quantity'];
+            }
+
+            $medication = $this->patient($request)
+                ->medications()
+                ->create(Arr::except($data, ['schedules', 'days_of_week']));
+
+            foreach ($data['schedules'] ?? [] as $dose) {
+                $schedule = $medication->schedules()->create([
+                    'scheduled_time' => $dose['time'],
+                    'dose_amount'    => $dose['dose_amount'],
+                    'dose_unit'      => $data['dosage_unit'] ?? 'tablet',
+                    'start_date'     => $data['start_date'],
+                    'end_date'       => $data['end_date'] ?? null,
+                    'days_of_week'   => $data['days_of_week'] ?? null,
+                    'is_active'      => true,
+                ]);
+                app(MedicationLogGenerator::class)->generateUpcoming($schedule);
+            }
+
+            return $medication;
+        });
 
         return response()->json([
             'message' => 'Medication created successfully.',
@@ -170,7 +198,7 @@ class MedicationController extends Controller
         $patient->medicationLogs()->overdue()->update(['status' => 'missed']);
 
         $logs = $patient->medicationLogs()
-            ->with('medication')
+            ->with(['medication', 'schedule'])
             ->whereDate('scheduled_at', $today)
             ->orderBy('scheduled_at')
             ->get();

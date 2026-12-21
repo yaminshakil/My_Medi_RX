@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureActiveSubscription;
 use App\Http\Middleware\EnsureAdminApiRole;
 use App\Http\Middleware\EnsureProfileExists;
+use App\Http\Middleware\EnsureRecordsUnlocked;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\NotifyAdminsOfSuccessfulPost;
@@ -35,6 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->preventRequestForgery(except: [
             'payments/sslcommerz/*',
+            // Lock-screen buttons have no page behind them; the signed link is the proof.
+            'medication-doses/*',
         ]);
 
         $middleware->alias([
@@ -54,6 +57,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleAppearance::class,
             SetLocale::class,
             EnsureAccountIsActive::class,
+            EnsureRecordsUnlocked::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);

@@ -13,6 +13,18 @@ use Symfony\Component\HttpFoundation\Response;
 
 class NotifyAdminsOfSuccessfulPost
 {
+    /** Includes a patient's own health actions: they are private, and several happen every day. */
+    private const SILENT_ROUTES = [
+        'notifications.read',
+        'api.v1.register',
+        'api.v1.device-token.store',
+        'boost.*',
+        'patient.care.*',
+        'patient.security.*',
+        'push-subscriptions.*',
+        'medication-doses.respond',
+    ];
+
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
@@ -52,7 +64,7 @@ class NotifyAdminsOfSuccessfulPost
     {
         return $request->isMethod('post')
             && $response->isSuccessful()
-            && ! $request->routeIs('notifications.read', 'api.v1.register', 'api.v1.device-token.store', 'boost.*')
+            && ! $request->routeIs(...self::SILENT_ROUTES)
             && ! $request->is('_boost', '_boost/*', 'broadcasting/auth');
     }
 
@@ -63,7 +75,7 @@ class NotifyAdminsOfSuccessfulPost
         }
 
         if (
-            $request->routeIs('notifications.read', 'api.v1.register', 'api.v1.device-token.store', 'boost.*')
+            $request->routeIs(...self::SILENT_ROUTES)
             || $request->is('_boost', '_boost/*', 'broadcasting/auth')
         ) {
             return false;

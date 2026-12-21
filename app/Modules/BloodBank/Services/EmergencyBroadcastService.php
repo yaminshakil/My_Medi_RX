@@ -15,6 +15,7 @@ use App\Modules\BloodBank\Notifications\EmergencyBloodRequestNotification;
 use App\Modules\BloodBank\Repositories\Contracts\DonorRepositoryInterface;
 use App\Modules\BloodBank\Repositories\Contracts\EmergencyRequestRepositoryInterface;
 use App\Modules\BloodBank\Support\BloodCompatibility;
+use App\Services\WebPush\WebPushService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -24,6 +25,7 @@ class EmergencyBroadcastService
     public function __construct(
         private readonly EmergencyRequestRepositoryInterface $requests,
         private readonly DonorRepositoryInterface $donors,
+        private readonly WebPushService $push,
     ) {}
 
     public function broadcast(User $user, array $data): EmergencyRequest
@@ -83,7 +85,7 @@ class EmergencyBroadcastService
                         $channels[] = 'mail';
                     }
 
-                    if ($donor->user?->firebaseDeviceTokens->isNotEmpty()) {
+                    if ($donor->user?->firebaseDeviceTokens->isNotEmpty() || $donor->user?->pushSubscriptions->isNotEmpty()) {
                         $channels[] = 'push';
                     }
 
@@ -109,6 +111,10 @@ class EmergencyBroadcastService
             $notification = new EmergencyBloodRequestNotification($request, $donor, (float) $donor->distance_km);
             $donor->notify($notification);
 
+            if ($donor->user) {
+                $this->push->notify($donor->user, $this->pushMessage($request, $hospital, (float) $donor->distance_km, $notification, $donor->user->locale));
+            }
+
             foreach ($donor->user?->firebaseDeviceTokens ?? [] as $deviceToken) {
                 SendFirebasePushNotification::dispatch(
                     $deviceToken->id,
@@ -117,13 +123,26 @@ class EmergencyBroadcastService
                     [
                         'type'       => 'blood_donation_request',
                         'request_id' => (string) $request->id,
-                        'action_url' => $notification->acceptedResponseUrl(),
+                        'action_url' => $notification->responsePageUrl(),
                     ],
                 );
             }
         }
 
         return $request;
+    }
+
+    /** @return array<string, mixed> */
+    private function pushMessage(EmergencyRequest $request, Hospital $hospital, float $distance, EmergencyBloodRequestNotification $notification, ?string $locale): array
+    {
+        $group = $request->blood_group->value;
+
+        return [
+            'title' => __('reminders.blood_title', ['urgency' => $request->urgency->label(), 'group' => $group], $locale),
+            'body'  => __('reminders.blood_message', ['hospital' => $hospital->hospital_name, 'group' => $group, 'km' => number_format($distance, 1)], $locale),
+            'tag'   => "blood-{$request->id}",
+            'url'   => $notification->responsePageUrl(),
+        ];
     }
 
     /** Donor tapped accept / decline in the email. False when the request is closed or the donor was never invited. */

@@ -45,7 +45,7 @@ class DonorRepository implements DonorRepositoryInterface
         $lngDelta = $radiusKm / (111.0 * max(cos(deg2rad($lat)), 0.01));
 
         $query = BloodDonor::query()
-            ->with(['user:id', 'user.firebaseDeviceTokens:id,user_id'])
+            ->with(['user:id,locale', 'user.firebaseDeviceTokens:id,user_id', 'user.pushSubscriptions:id,user_id'])
             ->where('is_verified', true)
             ->where('is_available', true)
             ->whereIn('blood_group', array_map(fn ($g) => $g->value, $groups))
@@ -56,7 +56,9 @@ class DonorRepository implements DonorRepositoryInterface
                 ->whereNull('last_donated_at')
                 ->orWhere('last_donated_at', '<=', now()->subDays(config('blood-bank.donor_min_interval_days'))->toDateString()))
             ->when(! config('blood-bank.emergency.extra_channel'), fn ($q) => $q->where(
-                fn ($contact) => $contact->whereNotNull('email')->orWhereHas('user.firebaseDeviceTokens')
+                fn ($contact) => $contact->whereNotNull('email')
+                    ->orWhereHas('user.firebaseDeviceTokens')
+                    ->orWhereHas('user.pushSubscriptions')
             ));
 
         if (DB::connection()->getDriverName() === 'sqlite') {

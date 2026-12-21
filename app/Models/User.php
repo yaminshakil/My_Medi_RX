@@ -86,6 +86,7 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password'          => 'hashed',
+            'records_lock'      => 'boolean',
         ];
     }
 
@@ -123,6 +124,16 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
     public function firebaseDeviceTokens(): HasMany
     {
         return $this->hasMany(FirebaseDeviceToken::class);
+    }
+
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
+    }
+
+    public function passkeys(): HasMany
+    {
+        return $this->hasMany(Passkey::class);
     }
 
     public function getProfileImageUrlAttribute()

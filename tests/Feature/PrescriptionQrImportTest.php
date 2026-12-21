@@ -13,6 +13,7 @@ use App\Services\Patients\DosagePlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\TestWith;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class PrescriptionQrImportTest extends TestCase
@@ -46,6 +47,16 @@ class PrescriptionQrImportTest extends TestCase
         // This morning's dose has passed, so the first one is tonight.
         $this->assertSame('2026-12-21 20:00:00', $medication->logs()->min('scheduled_at'));
         $this->assertSame(13, $medication->logs()->count());
+    }
+
+    public function test_opening_the_code_with_the_phone_camera_leads_a_patient_to_their_medicines(): void
+    {
+        $token = $this->tokenFor($this->prescriptionFor($this->patient));
+        $this->patient->user->assignRole(Role::findOrCreate('Patient', 'web'));
+
+        $this->actingAs($this->patient->user)
+            ->get("/prescriptions/verify/{$token}")
+            ->assertRedirect(route('patient.care.medicines', ['scan' => $token]));
     }
 
     public function test_scanning_twice_does_not_add_the_medicines_twice(): void

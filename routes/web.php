@@ -114,6 +114,8 @@ Route::get('/language/{locale}', function ($locale) {
     }
 
     session()->put('locale', $locale);
+    // Reminders are written in the language last chosen.
+    request()->user()?->forceFill(['locale' => $locale])->saveQuietly();
 
     app()->setLocale($locale);
 

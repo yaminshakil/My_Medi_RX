@@ -6,8 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Patient;
 use App\Models\PatientMedication;
 use App\Services\Patients\PrescriptionImportService;
+use App\Services\Patients\PrescriptionOcrService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class MedicationScanController extends Controller
 {
@@ -53,27 +56,47 @@ class MedicationScanController extends Controller
         ], $result['added'] > 0 ? 201 : 200);
     }
 
-    public function ocr(Request $request)
+    /**
+     * Only suggests medicines: the patient checks them before anything is saved.
+     */
+    public function ocr(Request $request, PrescriptionOcrService $reader): JsonResponse
     {
         $data = $request->validate([
-            'prescription_image' => [
-                'required',
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'max:10240',
-            ],
+            'prescription_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ]);
 
-        // Integrate an OCR provider here. Do not treat extracted
-        // text as a verified prescription or dosage instruction.
-        //
-        // Example next step:
-        // $result = app(PrescriptionOcrService::class)
-        //     ->extract($data['prescription_image']);
+        if (! $reader->isConfigured()) {
+            return response()->json([
+                'message'        => 'Reading paper prescriptions is not available yet. Add the medicines by hand for now.',
+                'ocr_configured' => false,
+            ], 503);
+        }
+
+        try {
+            $result = $reader->read($data['prescription_image']);
+        } catch (Throwable $exception) {
+            Log::error('Reading a prescription photo failed.', [
+                'exception' => $exception::class,
+                'error'     => $exception->getMessage(),
+            ]);
+
+            return response()->json([
+                'message'        => 'The photo could not be read right now. Try again, or add the medicines by hand.',
+                'ocr_configured' => true,
+            ], 503);
+        }
+
+        if (! $result['readable']) {
+            return response()->json([
+                'message'        => 'No medicine could be read. Take a sharp photo in good light with the whole page in view.',
+                'ocr_configured' => true,
+            ], 422);
+        }
 
         return response()->json([
-            'message'        => 'Image validated. Configure an OCR provider to extract prescription text.',
-            'ocr_configured' => false,
-        ], 501);
+            'message'        => 'Check every medicine against the paper before saving.',
+            'ocr_configured' => true,
+            'data'           => ['medicines' => $result['medicines']],
+        ]);
     }
 }

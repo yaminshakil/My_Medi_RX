@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\MenstrualCycle\MenstrualCycleController;
+use App\Http\Controllers\Api\V1\Patient\ImmunizationController;
 use App\Http\Controllers\Api\V1\Patient\MedicationAdherenceController;
 use App\Http\Controllers\Api\V1\Patient\MedicationController;
 use App\Http\Controllers\Api\V1\Patient\MedicationLogController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\Api\V1\Patient\MedicationRefillController;
 use App\Http\Controllers\Api\V1\Patient\MedicationReportController;
 use App\Http\Controllers\Api\V1\Patient\MedicationScanController;
 use App\Http\Controllers\Api\V1\Patient\MedicationScheduleController;
+use App\Http\Controllers\Api\V1\Patient\PatientBackupController;
 use App\Http\Controllers\Api\V1\Patient\PatientController;
 use App\Http\Controllers\Api\V1\Patient\PatientDashboardController;
 use App\Http\Controllers\Api\V1\Patient\PharmacyDirectoryController;
@@ -104,7 +106,7 @@ Route::prefix('/patient')
         ]);
         Route::post('/medications/scan/ocr', [
             MedicationScanController::class, 'ocr',
-        ]);
+        ])->middleware('throttle:10,1');
 
         // Inventory
         Route::get('/medications/refills', [
@@ -135,10 +137,29 @@ Route::prefix('/patient')
             VaccinationController::class, 'destroy',
         ]);
 
-        Route::apiResource(
-            'vaccination-schedules',
-            VaccinationScheduleController::class
-        );
+        // Everyone may read the timetable; only staff may change it.
+        Route::apiResource('vaccination-schedules', VaccinationScheduleController::class)
+            ->middlewareFor(['store', 'update', 'destroy'], 'admin.api');
+
+        // Vaccination plans for the patient and their children
+        Route::controller(ImmunizationController::class)->prefix('immunizations')->group(function () {
+            Route::get('/', 'index');
+            Route::post('/plan', 'plan');
+            Route::post('/optional', 'planOptional');
+            Route::post('/children', 'storeChild');
+            Route::delete('/children/{child}', 'destroyChild')->whereNumber('child');
+            Route::post('/{record}/complete', 'complete')->whereNumber('record');
+            Route::post('/{record}/reopen', 'reopen')->whereNumber('record');
+            Route::post('/{record}/dismiss', 'dismiss')->whereNumber('record');
+        });
+
+        // Encrypted backups, restored on any device the patient signs in on
+        Route::controller(PatientBackupController::class)->prefix('backups')->group(function () {
+            Route::get('/', 'index');
+            Route::post('/', 'store')->middleware('throttle:10,1');
+            Route::post('/{backup}/restore', 'restore')->whereNumber('backup');
+            Route::delete('/{backup}', 'destroy')->whereNumber('backup');
+        });
 
         // Reports
         Route::get('/medications/reports', [

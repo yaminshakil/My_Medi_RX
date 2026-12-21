@@ -72,9 +72,10 @@ class EmergencyBloodRequestNotification extends Notification implements ShouldQu
         );
     }
 
-    public function acceptedResponseUrl(): string
+    /** A page that shows the request and asks the donor to answer; opening it records nothing. */
+    public function responsePageUrl(): string
     {
-        return $this->link('accepted');
+        return $this->link('ask');
     }
 
     // Signed + expiring link: the donor answers without logging in, and nobody can forge another donor's reply.

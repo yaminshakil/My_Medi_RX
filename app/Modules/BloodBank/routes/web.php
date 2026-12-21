@@ -59,5 +59,5 @@ Route::middleware(['web', 'auth', 'can:manage-blood-bank'])
 // Donor replies from the email link: public, but the URL must carry a valid signature.
 Route::middleware(['web', 'signed'])
     ->get($prefix.'/emergency/{emergencyRequest}/respond/{donor}/{response}', DonorResponseController::class)
-    ->whereIn('response', ['accepted', 'declined'])
+    ->whereIn('response', ['ask', 'accepted', 'declined'])
     ->name('blood-bank.donor-response');

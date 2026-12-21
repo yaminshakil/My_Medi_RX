@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Api\V1\Patient;
 
 use App\Http\Controllers\Controller;
+use App\Models\MedicationLog;
 use App\Models\Patient;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class MedicationReportController extends Controller
 {
@@ -54,16 +57,43 @@ class MedicationReportController extends Controller
         ]);
     }
 
-    public function pdf(Request $request)
+    /**
+     * Prescriptions, medicines, dose history and vaccinations in one report.
+     * As a page to print it also shows Bangla text, which the PDF font cannot.
+     */
+    public function pdf(Request $request): Response|View
     {
         $patient = $this->patient($request);
-        $logs = $this->getLogs($request, $patient);
+        // A history holds what has happened, not the doses still to come.
+        $logs = $this->getLogs($request, $patient)
+            ->reject(fn (MedicationLog $log): bool => $log->status === 'upcoming' && $log->scheduled_at->isFuture());
+        $filters = $request->validate(['format' => ['nullable', 'in:pdf,print']]);
+        $from = $request->date('from');
+        $to = $request->date('to');
+        $printable = ($filters['format'] ?? 'pdf') === 'print';
 
-        $pdf = Pdf::loadView(
-            'reports.medication-history',
-            compact('patient', 'logs')
-        );
+        $data = [
+            'patient'       => $patient,
+            'logs'          => $logs,
+            'from'          => $from,
+            'to'            => $to,
+            'printable'     => $printable,
+            'medicines'     => $patient->medications()->with('schedules')->orderBy('medicine_name')->get(),
+            'prescriptions' => $patient->prescriptions()
+                ->where('status', 'issued')
+                ->with(['doctor', 'medications.medicine'])
+                ->when($from, fn ($query) => $query->whereDate('created_at', '>=', $from))
+                ->when($to, fn ($query) => $query->whereDate('created_at', '<=', $to))
+                ->get(),
+            'vaccinations' => $patient->vaccinationRecords()
+                ->whereNotNull('administered_at')
+                ->with(['vaccine', 'child'])
+                ->orderBy('administered_at')
+                ->get(),
+        ];
 
-        return $pdf->download('medication-history.pdf');
+        return $printable
+            ? view('reports.medication-history', $data)
+            : Pdf::loadView('reports.medication-history', $data)->download('health-report-'.now()->format('Y-m-d').'.pdf');
     }
 }

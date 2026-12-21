@@ -108,6 +108,7 @@ class BloodBankPatientAccessTest extends TestCase
             fn (SendFirebasePushNotification $job): bool => $job->deviceTokenId === $deviceToken->id
                 && $job->data['type'] === 'blood_donation_request'
                 && $job->data['request_id'] === (string) $emergencyRequest->id
+                && str_contains($job->data['action_url'], '/ask?')
                 && str_contains($job->data['action_url'], 'signature='),
         );
 

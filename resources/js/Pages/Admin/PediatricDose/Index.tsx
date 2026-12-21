@@ -1,564 +1,493 @@
-
-import { useCallback, useEffect, useState } from "react";
-import axios from "axios";
 import {
-    Calculator,
-    Baby,
-    Pill,
-    History,
-    Loader2,
-    AlertCircle,
-    CheckCircle2,
-    RefreshCw,
-} from "lucide-react";
-
-import { Head, usePage } from "@inertiajs/react";
-import AppLayout from "@/Layouts/app-layout";
-
+    Empty,
+    Field,
+    Loading,
+    type Message,
+    Notice,
+    PageIntro,
+    Panel,
+    fieldClass,
+} from "@/Components/patient/ui";
 import { Button } from "@/Components/ui/button";
-import { Input } from "@/Components/ui/input";
-import { Label } from "@/Components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/Components/ui/card";
-import { Badge } from "@/Components/ui/badge";
-import { Alert, AlertDescription } from "@/Components/ui/alert";
+import AppLayout from "@/Layouts/app-layout";
+import { useText } from "@/lib/bilingual";
+import { problem } from "@/lib/patient-api";
+import { type AppPageProps } from "@/types";
+import { Head, usePage } from "@inertiajs/react";
+import axios from "axios";
+import { Baby, Calculator } from "lucide-react";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/Components/ui/select";
-import { Separator } from "@/Components/ui/separator";
+    type FormEvent,
+    useCallback,
+    useEffect,
+    useMemo,
+    useState,
+} from "react";
 
-type Medicine = {
-    id: number;
-    name: string;
-    formulations?: string[];
-    indications?: string[];
-};
-
-type DoseForm = {
-    medicineId: string;
+/** One medicine, form and reason with a dose rule approved by a clinician. */
+type Rule = {
+    medicineId: number;
+    medicineName: string | null;
     formulation: string;
     indication: string;
-    childWeightKg: string;
-    childAgeMonths: string;
 };
 
-type ApiResponse<T> = {
-    success: boolean;
-    message: string;
-    data: T;
-    errors?: Record<string, string[]>;
+type Result = {
+    doseMg: number;
+    volumeMl: number;
+    route: string | null;
+    doseIntervalHours: number | null;
+    maxDosesPer24Hours: number | null;
+    sourceReference: string | null;
+    formulation: string;
+    childWeightKg: number;
+    childAgeMonths: number;
 };
 
-const initialForm: DoseForm = {
+type Past = {
+    calculationId: string;
+    medicineName: string | null;
+    formulation: string;
+    childWeightKg: number;
+    childAgeMonths: number;
+    doseMg: number | null;
+    volumeMl: number | null;
+    calculatedAt: string | null;
+};
+
+const EMPTY = {
     medicineId: "",
     formulation: "",
     indication: "",
-    childWeightKg: "",
-    childAgeMonths: "",
+    weight: "",
+    years: "",
+    months: "",
 };
 
-type SharedProps = {
-    auth: {
-        user: any;
-        jwt_token: string;
-        permissions: string[];
-    };
-};
-
+function unique(values: string[]): string[] {
+    return [...new Set(values)];
+}
 
 export default function PediatricDoseIndex() {
-    const { auth } = usePage<SharedProps>().props;
-    const [medicines, setMedicines] = useState<Medicine[]>([]);
-    const [recent, setRecent] = useState<any[]>([]);
-    const [form, setForm] = useState<DoseForm>(initialForm);
+    const text = useText();
+    const { t, number, date } = text;
+    const { auth } = usePage<AppPageProps & { auth: { jwt_token: string } }>()
+        .props;
+    const [rules, setRules] = useState<Rule[] | null>(null);
+    const [recent, setRecent] = useState<Past[]>([]);
+    const [form, setForm] = useState(EMPTY);
+    const [result, setResult] = useState<Result | null>(null);
+    const [message, setMessage] = useState<Message>(null);
+    const [busy, setBusy] = useState(false);
 
-    const [result, setResult] = useState<any>(null);
-    const [loading, setLoading] = useState(false);
-    const [initialLoading, setInitialLoading] = useState(true);
-    const [errors, setErrors] = useState<Record<string, string[]>>({});
-    const [message, setMessage] = useState("");
-
-    const selectedMedicine = medicines.find(
-        (medicine) => String(medicine.medicineId) === form.medicineId
+    const api = useMemo(
+        () =>
+            axios.create({
+                baseURL: "/api/v1/pediatric-dose",
+                headers: {
+                    Authorization: `Bearer ${auth.jwt_token}`,
+                    Accept: "application/json",
+                },
+            }),
+        [auth.jwt_token],
     );
 
-    const api = axios.create({
-    baseURL: "/api/v1",
-    headers: {
-        Authorization: `Bearer ${auth.jwt_token}`,
-        Accept: "application/json",
-        "Content-Type": "application/json",
-    },
-});
+    const loadRecent = useCallback(async () => {
+        const response = await api.get<{ data: Past[] }>("/recent", {
+            params: { limit: 10 },
+        });
+        setRecent(response.data.data);
+    }, [api]);
 
-    const loadData = useCallback(async () => {
-        setInitialLoading(true);
-
-        try {
-            const medicineResponse = await api.get("/pediatric-dose/medicines");
-            setMedicines(medicineResponse.data.data ?? []);
-            const recentResponse = await api.get("/pediatric-dose/recent", {
-                params: { limit: 10 },
-            });
-            setRecent(recentResponse.data.data ?? []);
-        } catch (error) {
-            console.error("Unable to load pediatric dose data", error);
-            setMessage("Unable to load medicines or recent calculations.");
-        } finally {
-            setInitialLoading(false);
-        }
-    }, []);
-    console.log(selectedMedicine, "selected formulation");
     useEffect(() => {
-        loadData();
-    }, [loadData]);
+        api.get<{ data: Rule[] }>("/medicines")
+            .then((response) => setRules(response.data.data))
+            .catch(() => {
+                setRules([]);
+                setMessage({
+                    kind: "bad",
+                    text: t(
+                        "The medicines could not be loaded. Refresh the page.",
+                        "ওষুধের তালিকা লোড করা যায়নি। পাতাটি আবার খুলুন।",
+                    ),
+                });
+            });
+        loadRecent().catch(() => undefined);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [api, loadRecent]);
 
-    const updateField = (field: keyof DoseForm, value: string) => {
-        setForm((previous) => ({
-            ...previous,
-            [field]: value,
-        }));
+    const medicines = [
+        ...new Map(
+            (rules ?? []).map((rule) => [rule.medicineId, rule.medicineName]),
+        ),
+    ];
+    const ofMedicine = (rules ?? []).filter(
+        (rule) => String(rule.medicineId) === form.medicineId,
+    );
+    const formulations = unique(ofMedicine.map((rule) => rule.formulation));
+    const indications = unique(
+        ofMedicine
+            .filter((rule) => rule.formulation === form.formulation)
+            .map((rule) => rule.indication),
+    );
 
-        setErrors((previous) => ({
-            ...previous,
-            [field]: [],
-        }));
-
-        setMessage("");
+    // A changed answer must never stay next to an old result.
+    const change = (values: Partial<typeof EMPTY>) => {
+        setForm((current) => ({ ...current, ...values }));
+        setResult(null);
+        setMessage(null);
     };
 
-    const calculateDose = async (event: React.FormEvent) => {
-        event.preventDefault();
+    const chooseFormulation = (medicineId: string, formulation: string) => {
+        const reasons = unique(
+            (rules ?? [])
+                .filter(
+                    (rule) =>
+                        String(rule.medicineId) === medicineId &&
+                        rule.formulation === formulation,
+                )
+                .map((rule) => rule.indication),
+        );
 
-        setLoading(true);
+        change({
+            medicineId,
+            formulation,
+            indication: reasons.length === 1 ? reasons[0] : "",
+        });
+    };
+
+    const chooseMedicine = (medicineId: string) => {
+        const forms = unique(
+            (rules ?? [])
+                .filter((rule) => String(rule.medicineId) === medicineId)
+                .map((rule) => rule.formulation),
+        );
+
+        chooseFormulation(medicineId, forms.length === 1 ? forms[0] : "");
+    };
+
+    const calculate = async (event: FormEvent) => {
+        event.preventDefault();
+        setBusy(true);
         setResult(null);
-        setErrors({});
-        setMessage("");
+        setMessage(null);
 
         try {
-            const response = await api.post("/pediatric-dose/calculate", {
+            const response = await api.post<{ data: Result }>("/calculate", {
                 medicineId: Number(form.medicineId),
                 formulation: form.formulation,
                 indication: form.indication,
-                childWeightKg: Number(form.childWeightKg),
-                childAgeMonths: Number(form.childAgeMonths),
+                childWeightKg: Number(form.weight),
+                childAgeMonths:
+                    Number(form.years || 0) * 12 + Number(form.months || 0),
             });
-
-            if (response.data.success) {
-                setResult(response.data.data);
-                setMessage(response.data.message);
-
-                const historyResponse = await api.get("/pediatric-dose/recent", {
-                params: { limit: 10 },
+            setResult(response.data.data);
+            loadRecent().catch(() => undefined);
+        } catch (error) {
+            setMessage({
+                kind: "bad",
+                text: problem(
+                    error,
+                    text,
+                    t(
+                        "No safe dose could be worked out for this age and weight. Ask a doctor.",
+                        "এই বয়স ও ওজনের জন্য নিরাপদ ডোজ বের করা যায়নি। ডাক্তারকে জিজ্ঞেস করুন।",
+                    ),
+                ),
             });
-
-                setRecent(historyResponse.data.data ?? []);
-            }
-        } catch (error: any) {
-            if (error.response?.status === 422) {
-                setErrors(error.response.data.errors ?? {});
-                setMessage(error.response.data.message);
-            } else {
-                setMessage(
-                    error.response?.data?.message ??
-                    "Something went wrong. Please try again."
-                );
-            }
         } finally {
-            setLoading(false);
+            setBusy(false);
         }
     };
 
-    const resetForm = () => {
-        setForm(initialForm);
-        setResult(null);
-        setErrors({});
-        setMessage("");
-    };
+    const age = (months: number) =>
+        [
+            months >= 12 &&
+                `${number(Math.floor(months / 12))} ${t("y", "বছর")}`,
+            (months % 12 > 0 || months === 0) &&
+                `${number(months % 12)} ${t("mo", "মাস")}`,
+        ]
+            .filter(Boolean)
+            .join(" ");
+    const title = t("Child dose calculator", "শিশুর ডোজ ক্যালকুলেটর");
 
-    const renderError = (field: keyof DoseForm) => {
-        const error = errors[field];
-
-        if (!error?.length) return null;
-
-        return (
-            <p className="text-sm text-destructive mt-1">
-                {error[0]}
-            </p>
-        );
-    };
-    console.log(recent, "selected medicine");
     return (
-        <AppLayout>
-            <Head title="Pediatric Dose Calculator" />
+        <AppLayout breadcrumbs={[{ title, href: "/admin/pediatric-dose" }]}>
+            <Head title={title} />
+            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+                <PageIntro icon={Baby} title={title}>
+                    {t(
+                        "Works out a dose from the child’s exact age and weight, using only rules approved by a clinician.",
+                        "শিশুর সঠিক বয়স ও ওজন থেকে ডোজ বের করে। শুধু চিকিৎসকের অনুমোদিত নিয়ম ব্যবহার হয়।",
+                    )}
+                </PageIntro>
 
-            <div className="space-y-6 p-4 md:p-6">
-
-                {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
-                            Pediatric Dose Calculator
-                        </h1>
-                        <p className="text-muted-foreground text-sm mt-1">
-                            Calculate pediatric medicine doses using approved rules.
-                        </p>
-                    </div>
-
-                    <Badge variant="outline" className="w-fit gap-2 py-1.5">
-                        <CheckCircle2 className="h-4 w-4 text-green-600" />
-                        Approved Dose Rules
-                    </Badge>
-                </div>
-
-                {message && !result && (
-                    <Alert variant="destructive">
-                        <AlertCircle className="h-4 w-4" />
-                        <AlertDescription>{message}</AlertDescription>
-                    </Alert>
-                )}
-
-                <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-
-                    {/* Calculator */}
-                    <Card className="xl:col-span-2">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <Calculator className="h-5 w-5" />
-                                Calculate Medicine Dose
-                            </CardTitle>
-                        </CardHeader>
-
-                        <CardContent>
-                            <form
-                                onSubmit={calculateDose}
-                                className="space-y-6"
-                            >
-                                {/* Medicine */}
-                                <div className="space-y-4">
-                                    <div className="flex items-center gap-2 font-semibold">
-                                        <Pill className="h-5 w-5 text-primary" />
-                                        Medicine Information
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <Label>Medicine *</Label>
-
-                                        <Select
-                                            value={form.medicineId}
-                                            onValueChange={(value) => {
-                                                setForm((previous) => ({
-                                                    ...previous,
-                                                    medicineId: value,
-                                                    formulation: "",
-                                                    indication: "",
-                                                }));
-                                                setResult(null);
-                                            }}
-                                            disabled={initialLoading}
+                <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(18rem,1fr)]">
+                    <Panel>
+                        {rules === null ? (
+                            <Loading />
+                        ) : medicines.length === 0 ? (
+                            <Empty>
+                                {t(
+                                    "No approved dose rules yet. A doctor or admin has to add and approve them first.",
+                                    "এখনো কোনো অনুমোদিত ডোজের নিয়ম নেই। আগে ডাক্তার বা অ্যাডমিনকে তা যোগ ও অনুমোদন করতে হবে।",
+                                )}
+                            </Empty>
+                        ) : (
+                            <form onSubmit={calculate} className="grid gap-4">
+                                <Field label={t("Medicine", "ওষুধ")}>
+                                    <select
+                                        className={fieldClass}
+                                        value={form.medicineId}
+                                        onChange={(event) =>
+                                            chooseMedicine(event.target.value)
+                                        }
+                                        required
+                                    >
+                                        <option value="">
+                                            {t("Choose", "বেছে নিন")}
+                                        </option>
+                                        {medicines.map(([id, name]) => (
+                                            <option key={id} value={id}>
+                                                {name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </Field>
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <Field label={t("Form", "ধরন")}>
+                                        <select
+                                            className={fieldClass}
+                                            value={form.formulation}
+                                            onChange={(event) =>
+                                                chooseFormulation(
+                                                    form.medicineId,
+                                                    event.target.value,
+                                                )
+                                            }
+                                            disabled={!form.medicineId}
+                                            required
                                         >
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Select medicine" />
-                                            </SelectTrigger>
-
-                                            <SelectContent>
-                                                {medicines.map((medicine) => (
-                                                    <SelectItem
-                                                        key={medicine.medicineId}
-                                                        value={String(medicine.medicineId)}
-                                                    >
-                                                        {medicine.medicineName}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-
-                                        {renderError("medicineId")}
-                                    </div>
-
-
-<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-    <div className="space-y-2">
-        <Label htmlFor="formulation">Formulation *</Label>
-
-        <Input
-            id="formulation"
-            type="text"
-            placeholder="e.g. Syrup 15 mg/5 mL"
-            value={form?.formulation}
-            onChange={(e) =>
-                updateField("formulation", e.target.value)
-            }
-            maxLength={150}
-        />
-
-        {renderError("formulation")}
-    </div>
-
-    <div className="space-y-2">
-        <Label htmlFor="indication">Indication *</Label>
-
-        <Input
-            id="indication"
-            type="text"
-            placeholder="e.g. Cough, Fever"
-            value={form?.indication}
-            onChange={(e) =>
-                updateField("indication", e.target.value)
-            }
-            maxLength={150}
-        />
-
-        {renderError("indication")}
-    </div>
-</div>
-
-                                </div>
-
-                                <Separator />
-
-                                {/* Child information */}
-                                <div className="space-y-4">
-                                    <div className="flex items-center gap-2 font-semibold">
-                                        <Baby className="h-5 w-5 text-primary" />
-                                        Child Information
-                                    </div>
-
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-                                        <div className="space-y-2">
-                                            <Label>Child Weight (kg) *</Label>
-
-                                            <Input
-                                                type="number"
-                                                step="0.01"
-                                                min="0.01"
-                                                max="300"
-                                                placeholder="e.g. 12.5"
-                                                value={form.childWeightKg}
-                                                onChange={(e) =>
-                                                    updateField(
-                                                        "childWeightKg",
-                                                        e.target.value
-                                                    )
-                                                }
-                                            />
-
-                                            {renderError("childWeightKg")}
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <Label>Child Age (months) *</Label>
-
-                                            <Input
-                                                type="number"
-                                                min="0"
-                                                max="2400"
-                                                step="1"
-                                                placeholder="e.g. 24"
-                                                value={form.childAgeMonths}
-                                                onChange={(e) =>
-                                                    updateField(
-                                                        "childAgeMonths",
-                                                        e.target.value
-                                                    )
-                                                }
-                                            />
-
-                                            {renderError("childAgeMonths")}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <Separator />
-
-                                <div className="flex flex-col sm:flex-row gap-3">
-                                    <Button
-                                        type="submit"
-                                        className="flex-1"
-                                        disabled={loading || initialLoading}
-                                    >
-                                        {loading ? (
-                                            <>
-                                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                                Calculating...
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Calculator className="mr-2 h-4 w-4" />
-                                                Calculate Pediatric Dose
-                                            </>
+                                            <option value="">
+                                                {t("Choose", "বেছে নিন")}
+                                            </option>
+                                            {formulations.map((value) => (
+                                                <option key={value}>
+                                                    {value}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </Field>
+                                    <Field
+                                        label={t(
+                                            "Given for",
+                                            "কেন দেওয়া হচ্ছে",
                                         )}
-                                    </Button>
-
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        onClick={resetForm}
                                     >
-                                        <RefreshCw className="mr-2 h-4 w-4" />
-                                        Reset
-                                    </Button>
+                                        <select
+                                            className={fieldClass}
+                                            value={form.indication}
+                                            onChange={(event) =>
+                                                change({
+                                                    indication:
+                                                        event.target.value,
+                                                })
+                                            }
+                                            disabled={!form.formulation}
+                                            required
+                                        >
+                                            <option value="">
+                                                {t("Choose", "বেছে নিন")}
+                                            </option>
+                                            {indications.map((value) => (
+                                                <option key={value}>
+                                                    {value}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </Field>
                                 </div>
+                                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                                    <Field label={t("Age: years", "বয়স: বছর")}>
+                                        <input
+                                            type="number"
+                                            inputMode="numeric"
+                                            className={fieldClass}
+                                            min="0"
+                                            max="18"
+                                            value={form.years}
+                                            onChange={(event) =>
+                                                change({
+                                                    years: event.target.value,
+                                                })
+                                            }
+                                            required={!form.months}
+                                        />
+                                    </Field>
+                                    <Field label={t("and months", "ও মাস")}>
+                                        <input
+                                            type="number"
+                                            inputMode="numeric"
+                                            className={fieldClass}
+                                            min="0"
+                                            max="11"
+                                            value={form.months}
+                                            onChange={(event) =>
+                                                change({
+                                                    months: event.target.value,
+                                                })
+                                            }
+                                            required={!form.years}
+                                        />
+                                    </Field>
+                                    <Field
+                                        label={t("Weight (kg)", "ওজন (কেজি)")}
+                                        className="col-span-2 sm:col-span-1"
+                                    >
+                                        <input
+                                            type="number"
+                                            inputMode="decimal"
+                                            className={fieldClass}
+                                            min="0.5"
+                                            max="150"
+                                            step="0.01"
+                                            value={form.weight}
+                                            onChange={(event) =>
+                                                change({
+                                                    weight: event.target.value,
+                                                })
+                                            }
+                                            required
+                                        />
+                                    </Field>
+                                </div>
+                                <Notice message={message} />
+                                <Button
+                                    type="submit"
+                                    disabled={busy}
+                                    className="w-fit"
+                                >
+                                    <Calculator
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    {busy
+                                        ? t("Working it out…", "হিসাব হচ্ছে…")
+                                        : t(
+                                              "Work out the dose",
+                                              "ডোজ বের করুন",
+                                          )}
+                                </Button>
                             </form>
-                        </CardContent>
-                    </Card>
+                        )}
+                    </Panel>
 
-                    {/* Result */}
-                    <Card className="h-fit">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <CheckCircle2 className="h-5 w-5" />
-                                Calculation Result
-                            </CardTitle>
-                        </CardHeader>
-
-                        <CardContent>
-                            {result ? (
-                                <div className="space-y-4">
-                                    <Alert>
-                                        <CheckCircle2 className="h-4 w-4" />
-                                        <AlertDescription>
-                                            {message || "Calculation completed."}
-                                        </AlertDescription>
-                                    </Alert>
-
-                                    <div className="rounded-lg bg-muted p-4 space-y-3">
-                                        {Object.entries(result).map(
-                                            ([key, value]) => (
-                                                <div
-                                                    key={key}
-                                                    className="flex flex-col gap-1 border-b last:border-0 pb-2 last:pb-0"
-                                                >
-                                                    <span className="text-xs text-muted-foreground">
-                                                        {key
-                                                            .replace(/([A-Z])/g, " $1")
-                                                            .replace(/_/g, " ")
-                                                            .replace(/^./, (s) => s.toUpperCase())}
-                                                    </span>
-
-                                                    <span className="font-semibold text-sm break-words">
-                                                        {value === null ||
-                                                        value === undefined
-                                                            ? "N/A"
-                                                            : typeof value === "object"
-                                                            ? JSON.stringify(value)
-                                                            : String(value)}
-                                                    </span>
-                                                </div>
-                                            )
-                                        )}
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="flex flex-col items-center justify-center text-center py-12">
-                                    <Calculator className="h-12 w-12 text-muted-foreground/40 mb-4" />
-
-                                    <h3 className="font-semibold">
-                                        No Calculation Yet
-                                    </h3>
-
-                                    <p className="text-sm text-muted-foreground mt-2">
-                                        Enter medicine and child information
-                                        to calculate the dose.
-                                    </p>
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                </div>
-
-                {/* Recent calculations */}
-                <Card>
-                    <CardHeader>
-                        <div className="flex items-center justify-between">
-                            <CardTitle className="flex items-center gap-2">
-                                <History className="h-5 w-5" />
-                                Recent Calculations
-                            </CardTitle>
-
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={loadData}
-                                disabled={initialLoading}
-                            >
-                                <RefreshCw className="h-4 w-4 mr-2" />
-                                Refresh
-                            </Button>
-                        </div>
-                    </CardHeader>
-
-                    <CardContent>
-                        {initialLoading ? (
-                            <div className="flex justify-center py-8">
-                                <Loader2 className="h-6 w-6 animate-spin" />
-                            </div>
-                        ) : recent.length ? (
-                            <div className="space-y-3">
-                                {recent.map((item, index) => (
-                                    <div
-                                        key={item.id ?? index}
-                                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border p-4"
-                                    >
-                                        <div className="space-y-1">
-                                            <p className="font-medium">
-                                                {item.medicine?.name ??
-                                                    item.medicine_name ??
-                                                    item.medicineName ??
-                                                    "Medicine"}
-                                            </p>
-
-                                            <p className="text-sm text-muted-foreground">
-                                                Weight: {item.child_weight_kg ??
-                                                    item.childWeightKg ?? "-"} kg
-                                                {" · "}
-                                                Age: {item.child_age_months ??
-                                                    item.childAgeMonths ?? "-"} months
-                                            </p>
-
-                                             <p className="text-sm text-muted-foreground">
-                                                Dose Mg: {item.dose_mg ??
-                                                    item.doseMg ?? "-"} mg
-                                                {" · "}
-                                                Volume: {item.volume_ml ??
-                                                    item.volumeMl ?? "-"} ml
-                                            </p>
-
-                                            <p className="text-xs text-muted-foreground">
-                                                {item.created_at ??
-                                                    item.createdAt ?? ""}
-                                            </p>
-                                        </div>
-
-                                        <Badge variant="secondary">
-                                            {item.formulation ?? "Calculation"}
-                                        </Badge>
-                                    </div>
-                                ))}
+                    <Panel title={t("Dose", "ডোজ")} className="h-fit">
+                        {result ? (
+                            <div role="status">
+                                <p className="text-3xl font-semibold text-foreground">
+                                    {number(result.volumeMl)} {t("ml", "মিলি")}
+                                </p>
+                                <p className="mt-1 text-muted-foreground">
+                                    = {number(result.doseMg)}{" "}
+                                    {t("mg each time", "মিগ্রা প্রতিবার")}
+                                </p>
+                                <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                                    {(
+                                        [
+                                            [
+                                                t("Form", "ধরন"),
+                                                result.formulation,
+                                            ],
+                                            [t("How", "কীভাবে"), result.route],
+                                            [
+                                                t("Every", "কত পর পর"),
+                                                result.doseIntervalHours &&
+                                                    `${number(result.doseIntervalHours)} ${t("hours", "ঘণ্টা")}`,
+                                            ],
+                                            [
+                                                t(
+                                                    "At most in 24 hours",
+                                                    "২৪ ঘণ্টায় সর্বোচ্চ",
+                                                ),
+                                                result.maxDosesPer24Hours &&
+                                                    `${number(result.maxDosesPer24Hours)} ${t("times", "বার")}`,
+                                            ],
+                                            [
+                                                t("Child", "শিশু"),
+                                                `${age(result.childAgeMonths)}, ${number(result.childWeightKg)} ${t("kg", "কেজি")}`,
+                                            ],
+                                            [
+                                                t("Source", "উৎস"),
+                                                result.sourceReference,
+                                            ],
+                                        ] as const
+                                    )
+                                        .filter(([, value]) => value)
+                                        .map(([name, value]) => (
+                                            <div
+                                                key={name}
+                                                className="contents"
+                                            >
+                                                <dt className="text-muted-foreground">
+                                                    {name}
+                                                </dt>
+                                                <dd className="text-foreground">
+                                                    {value}
+                                                </dd>
+                                            </div>
+                                        ))}
+                                </dl>
                             </div>
                         ) : (
-                            <p className="text-center text-sm text-muted-foreground py-8">
-                                No recent calculations found.
-                            </p>
+                            <Empty>
+                                {t(
+                                    "The dose appears here.",
+                                    "ডোজ এখানে দেখা যাবে।",
+                                )}
+                            </Empty>
                         )}
-                    </CardContent>
-                </Card>
+                        <p className="mt-4 text-xs text-muted-foreground">
+                            {t(
+                                "Check the strength on the bottle and ask a doctor or pharmacist before giving it. This does not replace medical advice.",
+                                "খাওয়ানোর আগে বোতলের শক্তি মিলিয়ে নিন এবং ডাক্তার বা ফার্মাসিস্টকে জিজ্ঞেস করুন। এটি চিকিৎসকের পরামর্শের বিকল্প নয়।",
+                            )}
+                        </p>
+                    </Panel>
+                </div>
 
-                {/* Medical disclaimer */}
-                <Alert>
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertDescription>
-                        Pediatric dose calculations are based on approved
-                        rules. Always verify the medicine, concentration,
-                        maximum daily dose, contraindications, and clinical
-                        suitability before prescribing or administering.
-                        This calculator does not replace clinical judgment.
-                    </AlertDescription>
-                </Alert>
+                {recent.length > 0 && (
+                    <Panel title={t("Earlier calculations", "আগের হিসাব")}>
+                        <ul className="grid gap-3">
+                            {recent.map((item) => (
+                                <li
+                                    key={item.calculationId}
+                                    className="flex flex-wrap justify-between gap-2 rounded-lg border border-sidebar-border/70 p-3 text-sm"
+                                >
+                                    <span>
+                                        <span className="font-medium text-foreground">
+                                            {item.medicineName} ·{" "}
+                                            {item.formulation}
+                                        </span>
+                                        <span className="block text-muted-foreground">
+                                            {age(item.childAgeMonths)},{" "}
+                                            {number(item.childWeightKg)}{" "}
+                                            {t("kg", "কেজি")}
+                                            {item.calculatedAt &&
+                                                ` · ${date(item.calculatedAt)}`}
+                                        </span>
+                                    </span>
+                                    <span className="font-medium text-foreground">
+                                        {item.volumeMl !== null &&
+                                            `${number(item.volumeMl)} ${t("ml", "মিলি")}`}
+                                        {item.doseMg !== null &&
+                                            ` (${number(item.doseMg)} ${t("mg", "মিগ্রা")})`}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </Panel>
+                )}
             </div>
         </AppLayout>
     );

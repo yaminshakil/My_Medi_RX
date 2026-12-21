@@ -5,14 +5,15 @@ namespace App\Http\Controllers\Api\V1\Patient;
 use App\Http\Controllers\Controller;
 use App\Models\MedicationLog;
 use App\Models\Patient;
-use App\Models\PatientMedication;
+use App\Services\Patients\MedicationDoseService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class MedicationLogController extends Controller
 {
+    public function __construct(private readonly MedicationDoseService $doses) {}
+
     private function patient(Request $request): Patient
     {
         return Patient::where('user_id', $request->user()->id)
@@ -71,62 +72,14 @@ class MedicationLogController extends Controller
         return response()->json($logs);
     }
 
-    public function taken(Request $request, MedicationLog $log)
+    public function taken(Request $request, MedicationLog $log): JsonResponse
     {
-        $this->ownedLog($request, $log);
+        $recorded = $this->doses->take($this->ownedLog($request, $log));
 
-        return DB::transaction(function () use ($log): JsonResponse {
-            // Locked so that two taps cannot deduct the stock twice.
-            $log = MedicationLog::query()->whereKey($log->id)->lockForUpdate()->firstOrFail();
-
-            if ($log->status === 'taken') {
-                return response()->json([
-                    'message' => 'Dose already recorded as taken.',
-                    'data'    => $log,
-                ]);
-            }
-
-            abort_unless(
-                in_array($log->status, ['upcoming', 'snoozed'], true),
-                422,
-                'This dose can no longer be marked as taken.'
-            );
-
-            $log->update([
-                'status'        => 'taken',
-                'taken_at'      => now(),
-                'snoozed_until' => null,
-            ]);
-
-            $this->deductFromStock($log);
-
-            return response()->json([
-                'message' => 'Dose marked as taken.',
-                'data'    => $log->fresh(),
-            ]);
-        });
-    }
-
-    /**
-     * Stock is counted in whole units, so two half tablets use up one.
-     */
-    private function deductFromStock(MedicationLog $log): void
-    {
-        $medication = PatientMedication::query()->whereKey($log->patient_medication_id)->lockForUpdate()->first();
-
-        if ($medication?->remaining_quantity === null) {
-            return;
-        }
-
-        $takenAfter = (float) MedicationLog::query()
-            ->join('medication_schedules', 'medication_schedules.id', '=', 'medication_logs.medication_schedule_id')
-            ->where('medication_logs.patient_medication_id', $medication->id)
-            ->where('medication_logs.status', 'taken')
-            ->sum('medication_schedules.dose_amount');
-        $takenBefore = $takenAfter - (float) ($log->schedule?->dose_amount ?? 0);
-        $used = (int) (floor(round($takenAfter, 3)) - floor(round($takenBefore, 3)));
-
-        $medication->update(['remaining_quantity' => max(0, $medication->remaining_quantity - $used)]);
+        return response()->json([
+            'message' => $recorded ? 'Dose marked as taken.' : 'Dose already recorded as taken.',
+            'data'    => $log->fresh(),
+        ]);
     }
 
     public function skip(Request $request, MedicationLog $log)
@@ -171,13 +124,7 @@ class MedicationLogController extends Controller
             'minutes' => ['required', 'integer', 'between:5,120'],
         ]);
 
-        $until = now()->addMinutes($data['minutes']);
-
-        $log->update([
-            'status'        => 'snoozed',
-            'snoozed_until' => $until,
-            'reminded_at'   => null,
-        ]);
+        $this->doses->snooze($log, (int) $data['minutes']);
 
         return response()->json([
             'message' => 'Dose reminder snoozed.',

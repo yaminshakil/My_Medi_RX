@@ -8,6 +8,7 @@ use App\Services\AiAssistant\AiAssistantService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
@@ -63,6 +64,27 @@ class AiAssistantController extends Controller
                 'message'    => 'Unable to process the request.',
             ], 500);
         }
+    }
+
+    public function sessions(Request $request): JsonResponse
+    {
+        return response()->json([
+            'success'    => true,
+            'statusCode' => 200,
+            'message'    => 'Chats fetched',
+            'data'       => $this->aiAssistantService->sessions($request->user()),
+        ]);
+    }
+
+    public function destroy(Request $request, string $sessionId): JsonResponse
+    {
+        $this->aiAssistantService->forget($request->user(), $sessionId);
+
+        return response()->json([
+            'success'    => true,
+            'statusCode' => 200,
+            'message'    => 'Chat deleted',
+        ]);
     }
 
     public function history(

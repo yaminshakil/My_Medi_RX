@@ -34,8 +34,8 @@ class MedicationDayDetailsService
             );
 
             return [
-                'name'   => $medicine?->brand_name ?? 'Unknown medication',
-                'dosage' => $prescriptionMedicine?->strength ?? '',
+                'name'   => $log->patientMedication?->medicine_name ?? $medicine?->brand_name ?? 'Unknown medication',
+                'dosage' => $log->patientMedication?->strength ?? $prescriptionMedicine?->strength ?? '',
                 'time'   => Carbon::parse($log->scheduled_at)
                     ->format('h:i A'),
                 'isTaken' => strtolower($log->status) === 'taken',

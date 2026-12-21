@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
@@ -14,6 +15,7 @@ class VaccinationRecord extends Model
         'patient_id',
         'vaccine_id',
         'vaccination_schedule_id',
+        'patient_child_id',
         'dose_number',
         'scheduled_date',
         'administered_at',
@@ -43,6 +45,11 @@ class VaccinationRecord extends Model
     public function patient()
     {
         return $this->belongsTo(Patient::class);
+    }
+
+    public function child(): BelongsTo
+    {
+        return $this->belongsTo(PatientChild::class, 'patient_child_id');
     }
 
     public function vaccine()

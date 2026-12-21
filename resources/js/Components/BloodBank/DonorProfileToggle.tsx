@@ -1,3 +1,4 @@
+import { useText } from "@/lib/bilingual";
 import { router, useForm } from "@inertiajs/react";
 import { type FormEvent, useEffect, useState } from "react";
 
@@ -39,6 +40,7 @@ type Props = {
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
 export default function DonorProfileToggle({ patient, donor }: Props) {
+    const { t } = useText();
     const [showRegistration, setShowRegistration] = useState(false);
     const [locationError, setLocationError] = useState<string | null>(null);
     const [isAvailable, setIsAvailable] = useState(
@@ -74,7 +76,10 @@ export default function DonorProfileToggle({ patient, donor }: Props) {
     const useCurrentLocation = () => {
         if (!navigator.geolocation) {
             setLocationError(
-                "Location access is not available in this browser.",
+                t(
+                    "Location access is not available in this browser.",
+                    "এই ব্রাউজারে অবস্থান জানা যায় না।",
+                ),
             );
             return;
         }
@@ -87,7 +92,10 @@ export default function DonorProfileToggle({ patient, donor }: Props) {
             },
             () =>
                 setLocationError(
-                    "Could not read your location. Allow location access or try again.",
+                    t(
+                        "Could not read your location. Allow location access or try again.",
+                        "আপনার অবস্থান জানা যায়নি। অনুমতি দিয়ে আবার চেষ্টা করুন।",
+                    ),
                 ),
         );
     };
@@ -113,11 +121,13 @@ export default function DonorProfileToggle({ patient, donor }: Props) {
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <h2 className="text-xl font-semibold text-foreground">
-                        Blood donor profile
+                        {t("Blood donor profile", "রক্তদাতা প্রোফাইল")}
                     </h2>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Opt in to compatible emergency requests using this
-                        patient account.
+                        {t(
+                            "Opt in to compatible emergency requests using this patient account.",
+                            "এই অ্যাকাউন্ট দিয়েই মিল থাকা জরুরি অনুরোধ পেতে রাজি হন।",
+                        )}
                     </p>
                 </div>
                 {donor && (
@@ -129,14 +139,16 @@ export default function DonorProfileToggle({ patient, donor }: Props) {
                         }`}
                     >
                         {donor.is_verified
-                            ? "Verified donor"
-                            : "Pending verification"}
+                            ? t("Verified donor", "যাচাই করা রক্তদাতা")
+                            : t("Pending verification", "যাচাইয়ের অপেক্ষায়")}
                     </span>
                 )}
             </div>
             <p className="mt-2 text-sm text-muted-foreground">
-                Blood bank staff verify donor details before emergency alerts
-                are sent.
+                {t(
+                    "Blood bank staff verify donor details before emergency alerts are sent.",
+                    "জরুরি বার্তা পাঠানোর আগে ব্লাড ব্যাংকের কর্মীরা তথ্য যাচাই করেন।",
+                )}
             </p>
 
             <label className="mt-4 flex items-center gap-3 text-sm font-medium text-foreground">
@@ -151,14 +163,23 @@ export default function DonorProfileToggle({ patient, donor }: Props) {
 
                         setShowRegistration(event.target.checked);
                     }}
-                    aria-label="Blood donor availability"
+                    aria-label={t(
+                        "Blood donor availability",
+                        "রক্ত দিতে প্রস্তুত",
+                    )}
                     className="size-4 accent-rose-700"
                 />
                 {donor
                     ? donor.is_available
-                        ? "Available for blood donor alerts"
-                        : "Blood donor alerts paused"
-                    : "Turn on Blood Donor"}
+                        ? t(
+                              "Available for blood donor alerts",
+                              "রক্তের অনুরোধ পেতে প্রস্তুত",
+                          )
+                        : t(
+                              "Blood donor alerts paused",
+                              "রক্তের অনুরোধ বন্ধ আছে",
+                          )
+                    : t("Turn on Blood Donor", "রক্তদাতা হিসেবে চালু করুন")}
             </label>
 
             {(donor || showRegistration) && (
@@ -167,7 +188,7 @@ export default function DonorProfileToggle({ patient, donor }: Props) {
                     className="mt-5 grid gap-4 sm:grid-cols-2"
                 >
                     <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                        Name
+                        {t("Name", "নাম")}
                         <input
                             value={form.data.name}
                             onChange={(event) =>
@@ -184,7 +205,7 @@ export default function DonorProfileToggle({ patient, donor }: Props) {
                         )}
                     </label>
                     <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                        Phone
+                        {t("Phone", "ফোন")}
                         <input
                             type="tel"
                             value={form.data.phone}
@@ -202,7 +223,7 @@ export default function DonorProfileToggle({ patient, donor }: Props) {
                         )}
                     </label>
                     <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                        Blood group
+                        {t("Blood group", "রক্তের গ্রুপ")}
                         <select
                             value={form.data.blood_group}
                             onChange={(event) =>
@@ -211,7 +232,12 @@ export default function DonorProfileToggle({ patient, donor }: Props) {
                             required
                             className="rounded-md border border-input bg-background px-3 py-2"
                         >
-                            <option value="">Select blood group</option>
+                            <option value="">
+                                {t(
+                                    "Select blood group",
+                                    "রক্তের গ্রুপ বেছে নিন",
+                                )}
+                            </option>
                             {bloodGroups.map((bloodGroup) => (
                                 <option key={bloodGroup} value={bloodGroup}>
                                     {bloodGroup}
@@ -225,7 +251,7 @@ export default function DonorProfileToggle({ patient, donor }: Props) {
                         )}
                     </label>
                     <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                        Last donation date
+                        {t("Last donation date", "শেষ রক্তদানের তারিখ")}
                         <input
                             type="date"
                             value={form.data.last_donated_at}
@@ -245,7 +271,7 @@ export default function DonorProfileToggle({ patient, donor }: Props) {
                         )}
                     </label>
                     <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                        City
+                        {t("City", "শহর")}
                         <input
                             value={form.data.city}
                             onChange={(event) =>
@@ -263,7 +289,10 @@ export default function DonorProfileToggle({ patient, donor }: Props) {
 
                     <div className="grid gap-2 sm:col-span-2">
                         <p className="text-sm font-medium text-foreground">
-                            Location for nearby matching
+                            {t(
+                                "Location for nearby matching",
+                                "কাছের অনুরোধ মেলাতে আপনার অবস্থান",
+                            )}
                         </p>
                         <div className="flex flex-wrap items-center gap-3">
                             <button
@@ -271,17 +300,23 @@ export default function DonorProfileToggle({ patient, donor }: Props) {
                                 onClick={useCurrentLocation}
                                 className="rounded-md border border-input px-3 py-2 text-sm font-medium text-foreground hover:bg-muted"
                             >
-                                Use current location
+                                {t(
+                                    "Use current location",
+                                    "বর্তমান অবস্থান দিন",
+                                )}
                             </button>
                             {form.data.latitude && form.data.longitude && (
                                 <span className="text-xs text-muted-foreground">
-                                    Location saved for donor matching.
+                                    {t(
+                                        "Location saved for donor matching.",
+                                        "অবস্থান দেওয়া হয়েছে।",
+                                    )}
                                 </span>
                             )}
                         </div>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                                Latitude
+                                {t("Latitude", "অক্ষাংশ")}
                                 <input
                                     type="number"
                                     min="-90"
@@ -299,7 +334,7 @@ export default function DonorProfileToggle({ patient, donor }: Props) {
                                 />
                             </label>
                             <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                                Longitude
+                                {t("Longitude", "দ্রাঘিমাংশ")}
                                 <input
                                     type="number"
                                     min="-180"
@@ -327,8 +362,10 @@ export default function DonorProfileToggle({ patient, donor }: Props) {
                         )}
                         {(form.errors.latitude || form.errors.longitude) && (
                             <p className="text-xs text-destructive">
-                                Use current location or enter valid coordinates
-                                for nearby donor matching.
+                                {t(
+                                    "Use current location or enter valid coordinates for nearby donor matching.",
+                                    "বর্তমান অবস্থান দিন, অথবা সঠিক স্থানাঙ্ক লিখুন।",
+                                )}
                             </p>
                         )}
                     </div>
@@ -347,8 +384,10 @@ export default function DonorProfileToggle({ patient, donor }: Props) {
                                 required
                                 className="mt-1"
                             />
-                            I agree to share my location and be contacted about
-                            compatible emergency blood requests.
+                            {t(
+                                "I agree to share my location and be contacted about compatible emergency blood requests.",
+                                "আমার অবস্থান জানাতে এবং মিল থাকা জরুরি রক্তের অনুরোধে যোগাযোগে আমি রাজি।",
+                            )}
                             {form.errors.consent && (
                                 <span className="text-xs text-destructive">
                                     {form.errors.consent}
@@ -363,10 +402,16 @@ export default function DonorProfileToggle({ patient, donor }: Props) {
                         className="w-fit rounded-md bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
                     >
                         {form.processing
-                            ? "Saving..."
+                            ? t("Saving...", "সেভ হচ্ছে…")
                             : donor
-                              ? "Save donor details"
-                              : "Join donor network"}
+                              ? t(
+                                    "Save donor details",
+                                    "রক্তদাতার তথ্য সেভ করুন",
+                                )
+                              : t(
+                                    "Join donor network",
+                                    "রক্তদাতা হিসেবে যোগ দিন",
+                                )}
                     </button>
                 </form>
             )}

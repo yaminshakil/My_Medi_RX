@@ -50,10 +50,10 @@ class RoleNavigationMenuTest extends TestCase
     {
         return [
             'doctor'   => ['Doctor', ['/admin/dashboard', '/admin/appointments', '/admin/prescriptions', '/admin/patients', '/admin/chambers', '/admin/medical-specialties', '/admin/doctor/profile']],
-            'patient'  => ['Patient', ['/admin/dashboard', '/admin/appointments', '/admin/prescriptions', '/vaccination-schedules', '/patient/blood-bank', '/admin/pateint/profile']],
+            'patient'  => ['Patient', ['/admin/dashboard', '/admin/appointments', '/admin/prescriptions', '/patient/medicines', '/patient/vaccinations', '/patient/blood-bank', '/patient/assistant', '/admin/pediatric-dose', '/patient/nearby', '/patient/records', '/patient/security', '/admin/pateint/profile']],
             'pharmacy' => ['Pharmacy', ['/admin/dashboard', '/admin/inventory']],
             'hospital' => ['Hospital', ['/admin/dashboard']],
-            'admin'    => ['Admin', ['/admin/dashboard', '/admin/doctors', '/admin/medical-specialties', '/admin/patients']],
+            'admin'    => ['Admin', ['/admin/dashboard', '/admin/doctors', '/admin/medical-specialties', '/admin/patients', '/vaccination-schedules']],
         ];
     }
 

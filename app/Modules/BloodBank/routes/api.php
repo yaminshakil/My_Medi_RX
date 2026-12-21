@@ -7,6 +7,7 @@ use App\Modules\BloodBank\Http\Controllers\Api\DonorApiController;
 use App\Modules\BloodBank\Http\Controllers\Api\EmergencyRequestApiController;
 use App\Modules\BloodBank\Http\Controllers\Api\LookupApiController;
 use App\Modules\BloodBank\Http\Controllers\Api\StorageUnitApiController;
+use App\Modules\BloodBank\Http\Controllers\PatientBloodBankController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('can:manage-blood-bank')
@@ -39,4 +40,16 @@ Route::middleware('can:manage-blood-bank')
         Route::get('donors', [DonorApiController::class, 'index'])->name('donors.index');
         Route::post('donors', [DonorApiController::class, 'store'])->name('donors.store');
         Route::patch('donors/{donor}/verify', [DonorApiController::class, 'verify'])->name('donors.verify');
+    });
+
+// The patient's own blood bank page, for the phone app.
+Route::prefix('patient/blood-bank')
+    ->name('patient-blood-bank.')
+    ->group(function (): void {
+        Route::get('/', [PatientBloodBankController::class, 'index'])->name('index');
+        Route::post('emergency', [PatientBloodBankController::class, 'store'])->middleware('throttle:5,1')->name('emergency.store');
+        Route::patch('emergency/{emergencyRequest}/cancel', [PatientBloodBankController::class, 'cancel'])->name('emergency.cancel');
+        Route::post('donor-profile', [PatientBloodBankController::class, 'registerDonor'])->name('donor-profile.store');
+        Route::patch('donor-profile', [PatientBloodBankController::class, 'updateDonorProfile'])->name('donor-profile.update');
+        Route::patch('donor-profile/availability', [PatientBloodBankController::class, 'updateDonorAvailability'])->name('donor-profile.availability');
     });

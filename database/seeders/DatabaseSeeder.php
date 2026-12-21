@@ -29,6 +29,7 @@ class DatabaseSeeder extends Seeder
             MedicalSpecialtiesSeeder::class,
             HospitalTypeSeeder::class,
             StaticTranslationsSeeder::class,
+            NationalVaccinationScheduleSeeder::class,
             SuperAdminSeeder::class,
         ]);
     }

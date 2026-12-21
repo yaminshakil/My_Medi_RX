@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Medical;
 
+use App\Models\Pharmacy;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
@@ -10,6 +11,10 @@ class MedicalFacilityResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        if ($this->resource instanceof Pharmacy) {
+            return $this->pharmacy();
+        }
+
         $hospitalType = $this->hospitalType;
 
         $rawType = $hospitalType?->getAttribute('name')
@@ -57,12 +62,39 @@ class MedicalFacilityResource extends JsonResource
             'distance'     => number_format($distance, 1).' km away',
             'distanceKm'   => round($distance, 2),
             'status'       => $displayStatus,
-            'phone'        => $this->phone_number,
+            'phone'        => $this->phone_number ?: $this->mobile_number,
+            'emergency'    => $this->emergency_contact,
+            'address'      => $this->address,
             'latitude'     => (float) $this->latitude,
             'longitude'    => (float) $this->longitude,
             'icon'         => $iconMap[$type] ?? 'map-pin',
             'colorHex'     => $colorMap[$type] ?? '#607D8B',
             'hasEmergency' => filled($this->emergency_contact),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function pharmacy(): array
+    {
+        $address = $this->address;
+
+        return [
+            'id'           => 'pha-'.$this->id,
+            'name'         => $this->name,
+            'type'         => 'pharmacy',
+            'distance'     => number_format((float) $this->distance_km, 1).' km away',
+            'distanceKm'   => round((float) $this->distance_km, 2),
+            'status'       => 'Hours not available',
+            'phone'        => $this->phone,
+            'emergency'    => null,
+            'address'      => implode(', ', array_filter([$address->address_line_1, $address->upazila, $address->district])),
+            'latitude'     => (float) $address->latitude,
+            'longitude'    => (float) $address->longitude,
+            'icon'         => 'pill',
+            'colorHex'     => '#9C27B0',
+            'hasEmergency' => false,
         ];
     }
 }

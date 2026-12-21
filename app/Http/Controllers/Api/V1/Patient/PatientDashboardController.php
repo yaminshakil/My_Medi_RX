@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Patient;
 
 use App\Http\Controllers\Controller;
-use App\Models\PatientMedication;
+use App\Models\MedicationLog;
 use App\Services\Patients\MedicationDayDetailsService;
 use App\Services\Patients\MedicationHeatmapService;
 use Illuminate\Http\JsonResponse;
@@ -25,13 +25,6 @@ class PatientDashboardController extends Controller
 
         // Use the existing User -> Patient relationship.
         $patient = $user->patient;
-        $taken = 2;
-
-        $prescriptions = $patient?->prescriptions()->with('medications.medicine')->get();
-
-        $medications = $prescriptions?->flatMap(
-            fn ($prescription) => $prescription->medications
-        );
 
         if (! $patient) {
             return response()->json([
@@ -62,37 +55,24 @@ class PatientDashboardController extends Controller
             ->whereDate('appointment_date', '>=', $now->toDateString())
             ->where('status', '!=', 'completed')
             ->count();
-        /*
-         * Medication summary.
-         *
-         * Each PrescriptionMedicine record is counted once.
-         * Actual taken doses require a medication intake log.
-         */
-        $total = $medications->count();
+        $patient->medicationLogs()->overdue()->update(['status' => 'missed']);
 
-        $patientMedications = PatientMedication::where('patient_id', $patient->id)
-            ->where('status', 'active')
-            ->whereDate('start_date', '<=', $now->toDateString())
-            ->where(function ($query) use ($now) {
-                $query->whereNull('end_date')
-                    ->orWhereDate('end_date', '>=', $now->toDateString());
-            })
-            ->with('logs')
+        $today = $patient->medicationLogs()
+            ->with('medication')
+            ->whereDate('scheduled_at', $now->toDateString())
+            ->orderBy('scheduled_at')
             ->get();
 
-        $total = $patientMedications->count();
+        $finished = $patient->medicationLogs()
+            ->whereBetween('scheduled_at', [$now->copy()->subDays(29)->startOfDay(), $now->copy()->endOfDay()])
+            ->dueOrTaken()
+            ->whereIn('status', ['taken', 'missed'])
+            ->toBase()
+            ->pluck('status');
 
-        $taken = $patientMedications->filter(
-            fn ($medication) => $medication->logs->contains(
-                fn ($log) => $log->created_at?->isSameDay($now)
-            )
-        )->count();
-
-        $pending = max(0, $total - $taken);
-
-        $adherenceRate = $total > 0
-            ? round(($taken / $total) * 100, 1)
-            : 0.0;
+        $adherenceRate = $finished->isEmpty()
+            ? 0.0
+            : round($finished->filter(fn (string $status): bool => $status === 'taken')->count() / $finished->count() * 100, 1);
 
         return response()->json([
             'success'    => true,
@@ -109,37 +89,34 @@ class PatientDashboardController extends Controller
                         .($user->name ?? $patient->name),
                 ],
 
-                // Dose-level adherence tracking is not present
-                // in the models provided so far.
+                // Share of finished doses taken in the last 30 days.
                 'adherenceRate' => $adherenceRate,
 
                 'todayMedsSummary' => [
-                    'total'   => $total,
-                    'taken'   => $taken,
-                    'pending' => $pending,
+                    'total'   => $today->count(),
+                    'taken'   => $today->where('status', 'taken')->count(),
+                    'pending' => $today->whereIn('status', ['upcoming', 'snoozed'])->count(),
                 ],
 
-                // Populate after confirming medication schedule
-                // and PrescriptionMedicine fields.
-                'todayMedications' => $medications->map(function ($item) {
-                    return [
-                        'id'     => (string) $item->id,
-                        'name'   => $item->medicine?->brand_name ?? 'Medication',
-                        'dosage' => trim(
-                            ($item->dosage ?? '').' '.($item->strength ?? '')
-                        ),
-                        'time'         => $item->meal_time,
-                        'isTaken'      => null,
-                        'instructions' => $item->advice,
-                    ];
-                })->values(),
+                // The id is the one the taken, skip and snooze actions expect.
+                'todayMedications' => $today->map(fn (MedicationLog $dose): array => [
+                    'id'           => (string) $dose->id,
+                    'name'         => $dose->medication?->medicine_name,
+                    'dosage'       => trim(($dose->medication?->dosage ?? '').' '.($dose->medication?->strength ?? '')),
+                    'time'         => $dose->scheduled_at->format('h:i A'),
+                    'status'       => $dose->status,
+                    'isTaken'      => $dose->status === 'taken',
+                    'instructions' => $dose->medication?->instructions,
+                ])->values(),
 
                 'quickStats' => [
                     'activePrescriptions'  => $activePrescriptions,
                     'upcomingAppointments' => $upcomingAppointments,
 
-                    // Connect your vaccination module here.
-                    'pendingVaccinations' => 0,
+                    'pendingVaccinations' => $patient->vaccinationRecords()
+                        ->where('status', 'scheduled')
+                        ->whereNull('administered_at')
+                        ->count(),
                 ],
             ],
         ]);

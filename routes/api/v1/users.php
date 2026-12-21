@@ -9,7 +9,17 @@ Route::middleware('auth:api')
         Route::post('/chat', [
             AiAssistantController::class,
             'chat',
+        ])->middleware('throttle:15,1');
+
+        Route::get('/sessions', [
+            AiAssistantController::class,
+            'sessions',
         ]);
+
+        Route::delete('/history/{sessionId}', [
+            AiAssistantController::class,
+            'destroy',
+        ])->whereUuid('sessionId');
 
         Route::get('/history/{sessionId}', [
             AiAssistantController::class,

@@ -21,7 +21,8 @@ class MedicationAdherenceController extends Controller
 
         return $this->patient($request)
             ->medicationLogs()
-            ->whereBetween('scheduled_at', [$from, now()])
+            ->whereBetween('scheduled_at', [$from, today()->endOfDay()])
+            ->dueOrTaken()
             ->whereIn('status', ['taken', 'missed', 'skipped'])
             ->get();
     }
@@ -97,43 +98,31 @@ class MedicationAdherenceController extends Controller
         return response()->json(['data' => $days]);
     }
 
+    /**
+     * Days in a row without a missed dose. Days with nothing due, or with
+     * doses still open, neither add to the streak nor break it.
+     */
     public function streaks(Request $request)
     {
-        $logs = $this->patient($request)->medicationLogs()
-            ->whereDate('scheduled_at', '<=', now()->toDateString())
-            ->orderByDesc('scheduled_at')
-            ->get()
-            ->groupBy(fn ($log) => $log->scheduled_at->toDateString());
+        $days = $this->patient($request)->medicationLogs()
+            ->dueOrTaken()
+            ->whereIn('status', ['taken', 'missed'])
+            ->selectRaw("DATE(scheduled_at) as day, SUM(CASE WHEN status = 'missed' THEN 1 ELSE 0 END) as missed")
+            ->groupByRaw('DATE(scheduled_at)')
+            ->orderBy('day')
+            ->toBase()
+            ->pluck('missed', 'day');
 
-        $streak = 0;
-        $date = now()->startOfDay();
+        $longest = $current = 0;
 
-        // Only days with at least one eligible dose count.
-        while (true) {
-            $items = $logs->get($date->toDateString());
-
-            if (! $items) {
-                if ($date->isToday()) {
-                    $date->subDay();
-
-                    continue;
-                }
-                break;
-            }
-
-            $eligible = $items->whereIn('status', ['taken', 'missed']);
-
-            if ($eligible->isEmpty() ||
-                $eligible->contains('status', 'missed')) {
-                break;
-            }
-
-            $streak++;
-            $date->subDay();
+        foreach ($days as $missed) {
+            $current = (int) $missed > 0 ? 0 : $current + 1;
+            $longest = max($longest, $current);
         }
 
         return response()->json([
-            'current_streak_days' => $streak,
+            'current_streak_days' => $current,
+            'longest_streak_days' => $longest,
         ]);
     }
 }

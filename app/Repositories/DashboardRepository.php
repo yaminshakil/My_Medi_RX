@@ -313,8 +313,9 @@ class DashboardRepository implements DashboardRepositoryInterface
             ? $patient->medicationLogs()
                 ->whereBetween('scheduled_at', [
                     $now->copy()->subDays(29)->startOfDay(),
-                    $now,
+                    $now->copy()->endOfDay(),
                 ])
+                ->where(fn ($dose) => $dose->where('scheduled_at', '<=', $now)->orWhere('status', 'taken'))
                 ->whereIn('status', ['taken', 'missed', 'skipped'])
                 ->select('status')
                 ->selectRaw('COUNT(*) as total')

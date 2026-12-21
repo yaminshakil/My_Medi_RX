@@ -24,7 +24,7 @@ class MedicationHeatmapService
                 $startDate,
                 $endDate->copy()->endOfDay(),
             ])
-            ->where('scheduled_at', '<=', now())
+            ->dueOrTaken()
             ->get([
                 'scheduled_at',
                 'scheduled_date',

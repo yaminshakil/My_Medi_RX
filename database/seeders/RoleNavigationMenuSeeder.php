@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
  * Gives doctors, patients, pharmacies and hospitals side menu links to the
  * pages they use, and removes the ones that are not for them: the doctor list
  * from doctors, and the patient list (which they cannot open) from patients.
- * Admin links stay as they are. Safe to run more than once.
+ * Admins only gain the vaccination timetable. Safe to run more than once.
  */
 class RoleNavigationMenuSeeder extends Seeder
 {
@@ -27,8 +27,15 @@ class RoleNavigationMenuSeeder extends Seeder
         '/admin/chambers'            => ['name' => 'Chambers', 'bn' => 'চেম্বার', 'icon' => 'Building2', 'order' => 8, 'roles' => ['Doctor']],
         '/admin/medical-specialties' => ['name' => 'Medical Specialties', 'bn' => 'চিকিৎসা বিশেষত্ব', 'icon' => 'Stethoscope', 'order' => 9, 'roles' => ['Doctor']],
         '/admin/doctor/profile'      => ['name' => 'My Profile', 'bn' => 'আমার প্রোফাইল', 'icon' => 'UserRound', 'order' => 10, 'roles' => ['Doctor']],
-        '/vaccination-schedules'     => ['name' => 'Vaccinations', 'bn' => 'টিকা', 'icon' => 'Syringe', 'order' => 3, 'roles' => ['Patient']],
+        '/patient/medicines'         => ['name' => 'My Medicines', 'bn' => 'আমার ওষুধ', 'icon' => 'Pill', 'order' => 1, 'roles' => ['Patient']],
+        '/patient/vaccinations'      => ['name' => 'Vaccinations', 'bn' => 'টিকা', 'icon' => 'Syringe', 'order' => 3, 'roles' => ['Patient']],
         '/patient/blood-bank'        => ['name' => 'Blood Bank', 'bn' => 'ব্লাড ব্যাংক', 'icon' => 'Droplet', 'order' => 4, 'roles' => ['Patient']],
+        '/patient/assistant'         => ['name' => 'Health Assistant', 'bn' => 'স্বাস্থ্য সহকারী', 'icon' => 'Bot', 'order' => 5, 'roles' => ['Patient']],
+        '/admin/pediatric-dose'      => ['name' => 'Child Dose Calculator', 'bn' => 'শিশুর ডোজ ক্যালকুলেটর', 'icon' => 'Baby', 'order' => 6, 'roles' => ['Patient']],
+        '/patient/nearby'            => ['name' => 'Nearby Care', 'bn' => 'কাছের হাসপাতাল ও ফার্মেসি', 'icon' => 'MapPin', 'order' => 7, 'roles' => ['Patient']],
+        '/patient/records'           => ['name' => 'Reports & Backup', 'bn' => 'রিপোর্ট ও ব্যাকআপ', 'icon' => 'FileText', 'order' => 8, 'roles' => ['Patient']],
+        '/patient/security'          => ['name' => 'Privacy Lock', 'bn' => 'গোপনীয়তা লক', 'icon' => 'Fingerprint', 'order' => 9, 'roles' => ['Patient']],
+        '/vaccination-schedules'     => ['name' => 'Vaccination Timetable', 'bn' => 'টিকার সময়সূচি', 'icon' => 'Syringe', 'order' => 9, 'roles' => ['Admin']],
         '/admin/pateint/profile'     => ['name' => 'My Profile', 'bn' => 'আমার প্রোফাইল', 'icon' => 'UserRound', 'order' => 10, 'roles' => ['Patient']],
         '/admin/inventory'           => ['name' => 'Inventory & Stock', 'bn' => 'ইনভেন্টরি ও স্টক', 'icon' => 'Boxes', 'order' => 9, 'roles' => ['Pharmacy']],
     ];
@@ -48,6 +55,18 @@ class RoleNavigationMenuSeeder extends Seeder
 
             foreach ($links->concat($groups)->concat($siblings)->unique('id') as $menu) {
                 $menu->roles()->detach($roles[$role]);
+            }
+        }
+
+        // Patients now have their own vaccination page; the timetable is for staff.
+        if ($roles->has('Patient')) {
+            foreach (Menu::query()->where('slug', '/vaccination-schedules')->get() as $menu) {
+                $menu->roles()->detach($roles['Patient']);
+
+                if ($menu->name === 'Vaccinations') {
+                    $menu->update(['name' => 'Vaccination Timetable']);
+                    $menu->setTranslation('name', 'bn', 'টিকার সময়সূচি');
+                }
             }
         }
 

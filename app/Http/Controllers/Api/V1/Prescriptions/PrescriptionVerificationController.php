@@ -23,6 +23,11 @@ class PrescriptionVerificationController extends Controller
             abort(404, 'Invalid, expired or revoked prescription QR code.');
         }
 
+        // Patients who scan the code with their phone's camera can add the medicines at once.
+        if (request()->user()?->hasRole('Patient')) {
+            return redirect()->route('patient.care.medicines', ['scan' => $token]);
+        }
+
         return redirect()->route('prescriptions.qr.pdf', [
             'token' => $token,
         ]);

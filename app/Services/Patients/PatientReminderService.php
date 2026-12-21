@@ -9,7 +9,10 @@ use App\Models\PatientMedication;
 use App\Models\User;
 use App\Models\VaccinationRecord;
 use App\Notifications\PatientReminderNotification;
+use App\Services\WebPush\WebPushService;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\URL;
 
 class PatientReminderService
 {
@@ -19,6 +22,8 @@ class PatientReminderService
     private const DAYS_BETWEEN_REFILL_REMINDERS = 3;
 
     private const VACCINE_REMINDER_DAYS_BEFORE = [7, 1, 0];
+
+    public function __construct(private readonly WebPushService $push) {}
 
     public function sendDueDoses(): int
     {
@@ -40,9 +45,14 @@ class PatientReminderService
                         ->whereNull('reminded_at')
                         ->update(['reminded_at' => now()]);
 
-                    if ($claimed && $this->send($log->patient, 'medication_reminder', 'Time for your medicine', $this->doseMessage($log), [
-                        'medication_log_id' => (string) $log->id,
-                    ])) {
+                    if ($claimed && $this->send(
+                        $log->patient,
+                        'medication_reminder',
+                        'dose_title',
+                        fn (string $locale): string => $this->doseMessage($log, $locale),
+                        ['medication_log_id' => (string) $log->id],
+                        dose: $log,
+                    )) {
                         $sent++;
                     }
                 }
@@ -65,13 +75,15 @@ class PatientReminderService
             ->with('patient.user')
             ->chunkById(200, function ($medications) use (&$sent): void {
                 foreach ($medications as $medication) {
-                    $message = $medication->remaining_quantity > 0
-                        ? "You have {$medication->remaining_quantity} left of {$medication->medicine_name}. Please refill it soon."
-                        : "You have run out of {$medication->medicine_name}. Please refill it.";
+                    $message = fn (string $locale): string => __(
+                        $medication->remaining_quantity > 0 ? 'reminders.refill_message' : 'reminders.refill_empty',
+                        ['count' => $medication->remaining_quantity, 'medicine' => $medication->medicine_name],
+                        $locale,
+                    );
 
                     $medication->update(['refill_reminded_at' => now()]);
 
-                    if ($this->send($medication->patient, 'refill_reminder', 'Medicine running low', $message, [
+                    if ($this->send($medication->patient, 'refill_reminder', 'refill_title', $message, [
                         'patient_medication_id' => (string) $medication->id,
                     ], email: true)) {
                         $sent++;
@@ -94,18 +106,27 @@ class PatientReminderService
                 ->where(fn (Builder $query) => $query
                     ->whereNull('reminded_at')
                     ->orWhereDate('reminded_at', '<', today()))
-                ->with(['patient.user', 'vaccine'])
+                ->with(['patient.user', 'vaccine', 'child'])
                 ->chunkById(200, function ($records) use (&$sent, $daysBefore): void {
                     foreach ($records as $record) {
-                        $when = match ($daysBefore) {
-                            0       => 'today',
-                            1       => 'tomorrow',
-                            default => 'on '.$record->scheduled_date->format('j F Y'),
-                        };
+                        $message = fn (string $locale): string => __(
+                            $record->child ? 'reminders.vaccine_for_child' : 'reminders.vaccine_message',
+                            [
+                                'vaccine' => $record->vaccine?->name,
+                                'dose'    => $record->dose_number,
+                                'name'    => $record->child?->name,
+                                'when'    => match ($daysBefore) {
+                                    0       => __('reminders.today', [], $locale),
+                                    1       => __('reminders.tomorrow', [], $locale),
+                                    default => __('reminders.on_date', ['date' => $record->scheduled_date->locale($locale)->translatedFormat('j F Y')], $locale),
+                                },
+                            ],
+                            $locale,
+                        );
 
                         $record->forceFill(['reminded_at' => now()])->save();
 
-                        if ($this->send($record->patient, 'vaccination_reminder', 'Vaccination due', "{$record->vaccine?->name} vaccine, dose {$record->dose_number}, is due {$when}.", [
+                        if ($this->send($record->patient, 'vaccination_reminder', 'vaccine_title', $message, [
                             'vaccination_record_id' => (string) $record->id,
                         ], email: true)) {
                             $sent++;
@@ -117,18 +138,19 @@ class PatientReminderService
         return $sent;
     }
 
-    private function doseMessage(MedicationLog $log): string
+    private function doseMessage(MedicationLog $log, string $locale): string
     {
         $medicine = trim("{$log->medication->medicine_name} {$log->medication->strength}");
         $dose = $log->schedule ? ' ('.(float) $log->schedule->dose_amount.' '.$log->schedule->dose_unit.')' : '';
 
-        return "Take {$medicine}{$dose}.";
+        return __('reminders.dose_message', ['medicine' => $medicine.$dose], $locale);
     }
 
     /**
+     * @param  Closure(string): string  $message  Writes the message in the patient's language
      * @param  array<string, string>  $data
      */
-    private function send(?Patient $patient, string $type, string $title, string $message, array $data, bool $email = false): bool
+    private function send(?Patient $patient, string $type, string $title, Closure $message, array $data, bool $email = false, ?MedicationLog $dose = null): bool
     {
         $user = $patient?->user;
 
@@ -136,12 +158,43 @@ class PatientReminderService
             return false;
         }
 
+        $locale = $user->locale ?? config('app.locale');
+        $title = __("reminders.{$title}", [], $locale);
+        $message = $message($locale);
+
         $user->notify(new PatientReminderNotification($type, $title, $message, $data, $email));
 
         foreach ($user->firebaseDeviceTokens()->pluck('id') as $deviceTokenId) {
             SendFirebasePushNotification::dispatch((int) $deviceTokenId, $title, $message, ['type' => $type, ...$data]);
         }
 
+        $this->push->notify($user, [
+            'title'   => $title,
+            'body'    => $message,
+            'tag'     => $type.'-'.implode('-', $data),
+            'url'     => route($type === 'vaccination_reminder' ? 'patient.care.vaccinations' : 'patient.care.medicines', absolute: false),
+            'actions' => $dose ? $this->doseActions($dose, $locale) : [],
+        ]);
+
         return true;
+    }
+
+    /**
+     * Buttons for the lock screen. The links stop working once the dose counts as missed.
+     *
+     * @return list<array{action: string, title: string, url: string}>
+     */
+    private function doseActions(MedicationLog $dose, string $locale): array
+    {
+        return array_map(fn (string $action): array => [
+            'action' => $action,
+            'title'  => __("reminders.{$action}", [], $locale),
+            'url'    => URL::temporarySignedRoute(
+                'medication-doses.respond',
+                now()->addMinutes(MedicationLog::MINUTES_UNTIL_MISSED),
+                ['log' => $dose->id, 'action' => $action],
+                absolute: false,
+            ),
+        ], ['taken', 'snooze']);
     }
 }

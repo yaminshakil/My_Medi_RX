@@ -9,6 +9,7 @@ class VaccinationSchedule extends Model
     protected $fillable = [
         'vaccine_id',
         'schedule_name',
+        'audience',
         'dose_number',
         'recommended_age_days',
         'interval_days',

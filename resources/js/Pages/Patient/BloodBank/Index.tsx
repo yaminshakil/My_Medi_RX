@@ -1,4 +1,5 @@
 import AppLayout from "@/Layouts/app-layout";
+import { useText } from "@/lib/bilingual";
 import { type BreadcrumbItem } from "@/types";
 import { router, useForm, usePoll } from "@inertiajs/react";
 import { Head } from "@inertiajs/react";
@@ -104,9 +105,20 @@ type DonorForm = {
     consent: boolean;
 };
 
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: "Blood bank", href: "/patient/blood-bank" },
-];
+/** Bangla for the fixed choices the server names in English. */
+const BANGLA_LABELS: Record<string, string> = {
+    "Whole blood": "পুরো রক্ত",
+    "Packed red cells": "লোহিত কণিকা",
+    Platelets: "প্লাটিলেট",
+    Plasma: "প্লাজমা",
+    Critical: "খুব জরুরি",
+    Urgent: "জরুরি",
+    Standard: "সাধারণ",
+    open: "চলছে",
+    fulfilled: "রক্ত পাওয়া গেছে",
+    cancelled: "বাতিল",
+    expired: "সময় শেষ",
+};
 
 export default function Index({
     banks,
@@ -116,6 +128,11 @@ export default function Index({
     defaults,
     flash,
 }: PageProps) {
+    const { t, number } = useText();
+    const breadcrumbs: BreadcrumbItem[] = [
+        { title: t("Blood bank", "ব্লাড ব্যাংক"), href: "/patient/blood-bank" },
+    ];
+
     usePoll(30_000, { only: ["banks", "requests"] });
 
     const [selectedBankId, setSelectedBankId] = useState<number | null>(
@@ -162,7 +179,12 @@ export default function Index({
 
     const useCurrentLocation = () => {
         if (!navigator.geolocation) {
-            setLocationError("Location access is not available in this browser.");
+            setLocationError(
+                t(
+                    "Location access is not available in this browser.",
+                    "এই ব্রাউজারে অবস্থান জানা যায় না।",
+                ),
+            );
             return;
         }
 
@@ -174,7 +196,10 @@ export default function Index({
             },
             () =>
                 setLocationError(
-                    "Could not read your location. Enter your coordinates manually.",
+                    t(
+                        "Could not read your location. Enter your coordinates manually.",
+                        "আপনার অবস্থান জানা যায়নি। নিজে লিখে দিন।",
+                    ),
                 ),
         );
     };
@@ -198,18 +223,31 @@ export default function Index({
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Blood bank & donor network" />
+            <Head
+                title={t(
+                    "Blood bank & donor network",
+                    "ব্লাড ব্যাংক ও রক্তদাতা",
+                )}
+            />
             <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
                 <section className="rounded-xl bg-rose-700 p-6 text-white md:p-8">
                     <p className="text-sm font-medium text-rose-100">
-                        Blood bank & donor network
+                        {t(
+                            "Blood bank & donor network",
+                            "ব্লাড ব্যাংক ও রক্তদাতা",
+                        )}
                     </p>
                     <h1 className="mt-2 text-2xl font-semibold md:text-3xl">
-                        Find nearby blood. Request help fast.
+                        {t(
+                            "Find nearby blood. Request help fast.",
+                            "কাছের রক্ত খুঁজুন। দ্রুত সাহায্য চান।",
+                        )}
                     </h1>
                     <p className="mt-2 max-w-2xl text-sm text-rose-100">
-                        Check live availability at registered blood banks or
-                        send an emergency alert to compatible donors nearby.
+                        {t(
+                            "Check live availability at registered blood banks or send an emergency alert to compatible donors nearby.",
+                            "নিবন্ধিত ব্লাড ব্যাংকে এখন কী রক্ত আছে দেখুন, অথবা কাছের মিল থাকা রক্তদাতাদের জরুরি বার্তা পাঠান।",
+                        )}
                     </p>
                 </section>
 
@@ -235,11 +273,16 @@ export default function Index({
                         <div className="flex items-center justify-between gap-3">
                             <div>
                                 <h2 className="text-xl font-semibold text-foreground">
-                                    Blood bank directory
+                                    {t(
+                                        "Blood bank directory",
+                                        "ব্লাড ব্যাংকের তালিকা",
+                                    )}
                                 </h2>
                                 <p className="mt-1 text-sm text-muted-foreground">
-                                    Availability refreshes automatically every
-                                    30 seconds.
+                                    {t(
+                                        "Availability refreshes automatically every 30 seconds.",
+                                        "প্রতি ৩০ সেকেন্ডে নিজে থেকে হালনাগাদ হয়।",
+                                    )}
                                 </p>
                             </div>
                             <Activity
@@ -255,12 +298,16 @@ export default function Index({
                                     aria-hidden="true"
                                 />
                                 <p className="mt-3 font-medium text-foreground">
-                                    No blood banks are listed yet.
+                                    {t(
+                                        "No blood banks are listed yet.",
+                                        "এখনো কোনো ব্লাড ব্যাংক নেই।",
+                                    )}
                                 </p>
                                 <p className="mt-1 text-sm text-muted-foreground">
-                                    Hospital staff need to assign a storage unit
-                                    to an approved hospital before it appears
-                                    here.
+                                    {t(
+                                        "Hospital staff need to assign a storage unit to an approved hospital before it appears here.",
+                                        "হাসপাতাল অনুমোদিত হয়ে রক্ত সংরক্ষণ যোগ করলে এখানে দেখা যাবে।",
+                                    )}
                                 </p>
                             </div>
                         ) : (
@@ -296,20 +343,23 @@ export default function Index({
                                                             aria-hidden="true"
                                                         />
                                                         {bank.address ??
-                                                            "Address unavailable"}
+                                                            t(
+                                                                "Address unavailable",
+                                                                "ঠিকানা নেই",
+                                                            )}
                                                     </span>
                                                 </button>
                                                 {bank.phone && (
                                                     <a
                                                         href={`tel:${bank.phone}`}
-                                                        aria-label={`Call ${bank.name}`}
+                                                        aria-label={`${t("Call", "কল")} ${bank.name}`}
                                                         className="inline-flex shrink-0 items-center gap-1 rounded-md bg-emerald-50 px-2.5 py-1.5 text-sm font-medium text-emerald-800 hover:bg-emerald-100"
                                                     >
                                                         <Phone
                                                             className="size-4"
                                                             aria-hidden="true"
                                                         />
-                                                        Call
+                                                        {t("Call", "কল")}
                                                     </a>
                                                 )}
                                             </span>
@@ -318,7 +368,10 @@ export default function Index({
                                                 onClick={() => selectBank(bank)}
                                                 className="mt-3 text-xs text-muted-foreground hover:text-rose-700"
                                             >
-                                                View live stock and map
+                                                {t(
+                                                    "View live stock and map",
+                                                    "এখনকার মজুদ ও মানচিত্র দেখুন",
+                                                )}
                                             </button>
                                         </article>
                                     ))}
@@ -337,9 +390,10 @@ export default function Index({
                                                 />
                                             ) : (
                                                 <div className="flex h-72 items-center justify-center p-6 text-center text-sm text-muted-foreground">
-                                                    Map location is not
-                                                    available for this hospital
-                                                    yet.
+                                                    {t(
+                                                        "Map location is not available for this hospital yet.",
+                                                        "এই হাসপাতালের অবস্থান এখনো দেওয়া নেই।",
+                                                    )}
                                                 </div>
                                             )}
                                             <div className="flex items-center justify-between gap-3 border-t border-sidebar-border/70 p-3">
@@ -356,7 +410,10 @@ export default function Index({
                                                             rel="noopener noreferrer"
                                                             className="text-sm font-medium text-rose-700 hover:underline"
                                                         >
-                                                            Directions
+                                                            {t(
+                                                                "Directions",
+                                                                "পথ দেখুন",
+                                                            )}
                                                         </a>
                                                     )}
                                             </div>
@@ -364,18 +421,26 @@ export default function Index({
 
                                         <div className="rounded-xl border border-sidebar-border/70 bg-card p-4">
                                             <h3 className="font-semibold text-foreground">
-                                                Live blood availability
+                                                {t(
+                                                    "Live blood availability",
+                                                    "এখন যে রক্ত আছে",
+                                                )}
                                             </h3>
                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                Available, unexpired units by
-                                                blood group and component.
+                                                {t(
+                                                    "Available, unexpired units by blood group and component.",
+                                                    "রক্তের গ্রুপ ও উপাদান অনুযায়ী ব্যবহারযোগ্য ব্যাগ।",
+                                                )}
                                             </p>
                                             <div className="mt-3 max-h-64 overflow-auto">
                                                 <table className="w-full text-left text-xs">
                                                     <thead className="sticky top-0 bg-muted text-muted-foreground">
                                                         <tr>
                                                             <th className="p-2">
-                                                                Group
+                                                                {t(
+                                                                    "Group",
+                                                                    "গ্রুপ",
+                                                                )}
                                                             </th>
                                                             {options.components.map(
                                                                 (component) => (
@@ -385,9 +450,14 @@ export default function Index({
                                                                         }
                                                                         className="p-2"
                                                                     >
-                                                                        {
-                                                                            component.label
-                                                                        }
+                                                                        {t(
+                                                                            component.label,
+                                                                            BANGLA_LABELS[
+                                                                                component
+                                                                                    .label
+                                                                            ] ??
+                                                                                component.label,
+                                                                        )}
                                                                     </th>
                                                                 ),
                                                             )}
@@ -449,10 +519,16 @@ export default function Index({
                             </span>
                             <div>
                                 <h2 className="text-lg font-semibold text-foreground">
-                                    Emergency donor request
+                                    {t(
+                                        "Emergency donor request",
+                                        "জরুরি রক্তের অনুরোধ",
+                                    )}
                                 </h2>
                                 <p className="text-sm text-muted-foreground">
-                                    Alert compatible, nearby donors.
+                                    {t(
+                                        "Alert compatible, nearby donors.",
+                                        "মিল থাকা কাছের রক্তদাতাদের জানান।",
+                                    )}
                                 </p>
                             </div>
                         </div>
@@ -462,21 +538,33 @@ export default function Index({
                             className="mt-5 flex flex-col gap-4"
                         >
                             <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                                Blood bank
+                                {t("Blood bank", "ব্লাড ব্যাংক")}
                                 <select
                                     value={data.hospital_id}
                                     onChange={(event) => {
-                                        const bankId = Number(event.target.value);
-                                        setSelectedBankId(
-                                            Number.isNaN(bankId) ? null : bankId,
+                                        const bankId = Number(
+                                            event.target.value,
                                         );
-                                        setData("hospital_id", event.target.value);
+                                        setSelectedBankId(
+                                            Number.isNaN(bankId)
+                                                ? null
+                                                : bankId,
+                                        );
+                                        setData(
+                                            "hospital_id",
+                                            event.target.value,
+                                        );
                                     }}
                                     required
                                     disabled={banks.length === 0}
                                     className="rounded-md border border-input bg-background px-3 py-2"
                                 >
-                                    <option value="">Select a blood bank</option>
+                                    <option value="">
+                                        {t(
+                                            "Select a blood bank",
+                                            "ব্লাড ব্যাংক বেছে নিন",
+                                        )}
+                                    </option>
                                     {banks.map((bank) => (
                                         <option key={bank.id} value={bank.id}>
                                             {bank.name}
@@ -491,11 +579,14 @@ export default function Index({
                             </label>
 
                             <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                                Patient blood group
+                                {t("Patient blood group", "রোগীর রক্তের গ্রুপ")}
                                 <select
                                     value={data.blood_group}
                                     onChange={(event) =>
-                                        setData("blood_group", event.target.value)
+                                        setData(
+                                            "blood_group",
+                                            event.target.value,
+                                        )
                                     }
                                     required
                                     className="rounded-md border border-input bg-background px-3 py-2"
@@ -517,7 +608,7 @@ export default function Index({
                             </label>
 
                             <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                                Blood component
+                                {t("Blood component", "রক্তের উপাদান")}
                                 <select
                                     value={data.component}
                                     onChange={(event) =>
@@ -531,7 +622,12 @@ export default function Index({
                                             key={component.value}
                                             value={component.value}
                                         >
-                                            {component.label}
+                                            {t(
+                                                component.label,
+                                                BANGLA_LABELS[
+                                                    component.label
+                                                ] ?? component.label,
+                                            )}
                                         </option>
                                     ))}
                                 </select>
@@ -544,7 +640,7 @@ export default function Index({
 
                             <div className="grid grid-cols-2 gap-3">
                                 <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                                    Units needed
+                                    {t("Units needed", "কত ব্যাগ লাগবে")}
                                     <input
                                         type="number"
                                         min="1"
@@ -561,11 +657,14 @@ export default function Index({
                                     />
                                 </label>
                                 <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                                    Urgency
+                                    {t("Urgency", "কতটা জরুরি")}
                                     <select
                                         value={data.urgency}
                                         onChange={(event) =>
-                                            setData("urgency", event.target.value)
+                                            setData(
+                                                "urgency",
+                                                event.target.value,
+                                            )
                                         }
                                         required
                                         className="rounded-md border border-input bg-background px-3 py-2"
@@ -575,7 +674,12 @@ export default function Index({
                                                 key={urgency.value}
                                                 value={urgency.value}
                                             >
-                                                {urgency.label}
+                                                {t(
+                                                    urgency.label,
+                                                    BANGLA_LABELS[
+                                                        urgency.label
+                                                    ] ?? urgency.label,
+                                                )}
                                             </option>
                                         ))}
                                     </select>
@@ -583,7 +687,9 @@ export default function Index({
                             </div>
 
                             <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                                Donor search radius (1–{defaults.max_radius_km} km)
+                                {t("Search donors within", "কত দূরের রক্তদাতা")}{" "}
+                                ({number(1)}–{number(defaults.max_radius_km)}{" "}
+                                {t("km", "কিমি")})
                                 <input
                                     type="number"
                                     min="1"
@@ -598,7 +704,10 @@ export default function Index({
                             </label>
 
                             <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                                Note for donors (optional)
+                                {t(
+                                    "Note for donors (optional)",
+                                    "রক্তদাতাদের জন্য নোট (ঐচ্ছিক)",
+                                )}
                                 <textarea
                                     value={data.note}
                                     onChange={(event) =>
@@ -611,10 +720,10 @@ export default function Index({
                             </label>
 
                             <p className="text-xs text-muted-foreground">
-                                Only verified, available, compatible donors
-                                inside the selected bank’s radius are alerted.
-                                Donor phone numbers appear here only after they
-                                accept.
+                                {t(
+                                    "Only verified, available, compatible donors inside the selected bank’s radius are alerted. Donor phone numbers appear here only after they accept.",
+                                    "শুধু যাচাই করা, প্রস্তুত ও মিল থাকা কাছের রক্তদাতাদের জানানো হয়। তাঁরা রাজি হলে তবেই ফোন নম্বর এখানে দেখা যায়।",
+                                )}
                             </p>
                             <button
                                 type="submit"
@@ -622,8 +731,11 @@ export default function Index({
                                 className="inline-flex items-center justify-center rounded-md bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {processing
-                                    ? "Sending request..."
-                                    : "Broadcast emergency request"}
+                                    ? t("Sending request...", "পাঠানো হচ্ছে…")
+                                    : t(
+                                          "Broadcast emergency request",
+                                          "জরুরি অনুরোধ পাঠান",
+                                      )}
                             </button>
                         </form>
                     </section>
@@ -633,11 +745,16 @@ export default function Index({
                     <div className="flex flex-wrap items-start justify-between gap-4">
                         <div>
                             <h2 className="text-xl font-semibold text-foreground">
-                                Donor & recipient hub
+                                {t(
+                                    "Donor & recipient hub",
+                                    "রক্তদাতা ও গ্রহীতা",
+                                )}
                             </h2>
                             <p className="mt-1 text-sm text-muted-foreground">
-                                Join the verified donor network or manage your
-                                alert availability.
+                                {t(
+                                    "Join the verified donor network or manage your alert availability.",
+                                    "রক্তদাতা হিসেবে যোগ দিন, অথবা বার্তা পাওয়া চালু বা বন্ধ করুন।",
+                                )}
                             </p>
                         </div>
                         {donor && (
@@ -649,8 +766,11 @@ export default function Index({
                                 }`}
                             >
                                 {donor.is_verified
-                                    ? "Verified donor"
-                                    : "Pending verification"}
+                                    ? t("Verified donor", "যাচাই করা রক্তদাতা")
+                                    : t(
+                                          "Pending verification",
+                                          "যাচাইয়ের অপেক্ষায়",
+                                      )}
                             </span>
                         )}
                     </div>
@@ -664,8 +784,14 @@ export default function Index({
                                 </p>
                                 <p className="mt-1 text-sm text-muted-foreground">
                                     {donor.is_verified
-                                        ? "Verified donors can receive emergency alerts when available."
-                                        : "Staff must verify your profile before you can receive alerts."}
+                                        ? t(
+                                              "Verified donors can receive emergency alerts when available.",
+                                              "যাচাই করা রক্তদাতারা প্রস্তুত থাকলে জরুরি বার্তা পান।",
+                                          )
+                                        : t(
+                                              "Staff must verify your profile before you can receive alerts.",
+                                              "বার্তা পাওয়ার আগে কর্মীরা আপনার তথ্য যাচাই করবেন।",
+                                          )}
                                 </p>
                             </div>
                             <button
@@ -686,8 +812,14 @@ export default function Index({
                                 }`}
                             >
                                 {donor.is_available
-                                    ? "Pause donor alerts"
-                                    : "Resume donor alerts"}
+                                    ? t(
+                                          "Pause donor alerts",
+                                          "বার্তা বন্ধ রাখুন",
+                                      )
+                                    : t(
+                                          "Resume donor alerts",
+                                          "বার্তা আবার চালু করুন",
+                                      )}
                             </button>
                         </div>
                     ) : (
@@ -696,11 +828,14 @@ export default function Index({
                             className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
                         >
                             <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                                Name
+                                {t("Name", "নাম")}
                                 <input
                                     value={donorForm.data.name}
                                     onChange={(event) =>
-                                        donorForm.setData("name", event.target.value)
+                                        donorForm.setData(
+                                            "name",
+                                            event.target.value,
+                                        )
                                     }
                                     maxLength={255}
                                     required
@@ -713,12 +848,15 @@ export default function Index({
                                 )}
                             </label>
                             <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                                Phone
+                                {t("Phone", "ফোন")}
                                 <input
                                     type="tel"
                                     value={donorForm.data.phone}
                                     onChange={(event) =>
-                                        donorForm.setData("phone", event.target.value)
+                                        donorForm.setData(
+                                            "phone",
+                                            event.target.value,
+                                        )
                                     }
                                     maxLength={40}
                                     required
@@ -731,7 +869,7 @@ export default function Index({
                                 )}
                             </label>
                             <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                                Blood group
+                                {t("Blood group", "রক্তের গ্রুপ")}
                                 <select
                                     value={donorForm.data.blood_group}
                                     onChange={(event) =>
@@ -754,11 +892,14 @@ export default function Index({
                                 </select>
                             </label>
                             <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                                City
+                                {t("City", "শহর")}
                                 <input
                                     value={donorForm.data.city}
                                     onChange={(event) =>
-                                        donorForm.setData("city", event.target.value)
+                                        donorForm.setData(
+                                            "city",
+                                            event.target.value,
+                                        )
                                     }
                                     maxLength={120}
                                     className="rounded-md border border-input bg-background px-3 py-2"
@@ -771,7 +912,10 @@ export default function Index({
                                     onClick={useCurrentLocation}
                                     className="text-sm font-semibold text-rose-700 hover:underline"
                                 >
-                                    Use my current location
+                                    {t(
+                                        "Use my current location",
+                                        "আমার বর্তমান অবস্থান দিন",
+                                    )}
                                 </button>
                                 {locationError && (
                                     <p
@@ -783,7 +927,7 @@ export default function Index({
                                 )}
                             </div>
                             <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                                Latitude
+                                {t("Latitude", "অক্ষাংশ")}
                                 <input
                                     type="number"
                                     step="any"
@@ -806,7 +950,7 @@ export default function Index({
                                 )}
                             </label>
                             <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                                Longitude
+                                {t("Longitude", "দ্রাঘিমাংশ")}
                                 <input
                                     type="number"
                                     step="any"
@@ -829,7 +973,7 @@ export default function Index({
                                 )}
                             </label>
                             <label className="grid gap-1.5 text-sm font-medium text-foreground">
-                                Last donated
+                                {t("Last donated", "শেষ রক্তদান")}
                                 <input
                                     type="date"
                                     value={donorForm.data.last_donated_at}
@@ -856,8 +1000,10 @@ export default function Index({
                                         required
                                         className="mt-1"
                                     />
-                                    I agree to be contacted about compatible
-                                    emergency blood requests.
+                                    {t(
+                                        "I agree to be contacted about compatible emergency blood requests.",
+                                        "মিল থাকা জরুরি রক্তের অনুরোধে আমার সঙ্গে যোগাযোগে আমি রাজি।",
+                                    )}
                                 </label>
                                 {donorForm.errors.consent && (
                                     <span className="text-xs text-destructive">
@@ -870,8 +1016,11 @@ export default function Index({
                                     className="w-fit rounded-md bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-60"
                                 >
                                     {donorForm.processing
-                                        ? "Submitting..."
-                                        : "Join donor network"}
+                                        ? t("Submitting...", "পাঠানো হচ্ছে…")
+                                        : t(
+                                              "Join donor network",
+                                              "রক্তদাতা হিসেবে যোগ দিন",
+                                          )}
                                 </button>
                             </div>
                         </form>
@@ -881,16 +1030,21 @@ export default function Index({
                 <section className="flex flex-col gap-4">
                     <div>
                         <h2 className="text-xl font-semibold text-foreground">
-                            My emergency requests
+                            {t("My emergency requests", "আমার জরুরি অনুরোধ")}
                         </h2>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Only donors who accept are shown with a direct call
-                            option.
+                            {t(
+                                "Only donors who accept are shown with a direct call option.",
+                                "যাঁরা রাজি হয়েছেন শুধু তাঁদের দেখানো হয়, সরাসরি কল করা যায়।",
+                            )}
                         </p>
                     </div>
                     {requests.length === 0 ? (
                         <div className="rounded-xl border border-dashed border-sidebar-border p-6 text-sm text-muted-foreground">
-                            You have not sent an emergency donor request.
+                            {t(
+                                "You have not sent an emergency donor request.",
+                                "আপনি এখনো কোনো জরুরি অনুরোধ পাঠাননি।",
+                            )}
                         </div>
                     ) : (
                         <div className="grid gap-4 lg:grid-cols-2">
@@ -903,16 +1057,30 @@ export default function Index({
                                         <div>
                                             <h3 className="font-semibold text-foreground">
                                                 {request.blood_group}{" "}
-                                                {request.component}
+                                                {t(
+                                                    request.component,
+                                                    BANGLA_LABELS[
+                                                        request.component
+                                                    ] ?? request.component,
+                                                )}
                                             </h3>
                                             <p className="mt-1 text-sm text-muted-foreground">
-                                                {request.hospital ?? "Hospital"}{" "}
-                                                · {request.units_needed} unit(s)
-                                                · {request.reference}
+                                                {request.hospital ??
+                                                    t(
+                                                        "Hospital",
+                                                        "হাসপাতাল",
+                                                    )}{" "}
+                                                · {number(request.units_needed)}{" "}
+                                                {t("bag(s)", "ব্যাগ")}·{" "}
+                                                {request.reference}
                                             </p>
                                         </div>
                                         <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium capitalize text-foreground">
-                                            {request.status}
+                                            {t(
+                                                request.status,
+                                                BANGLA_LABELS[request.status] ??
+                                                    request.status,
+                                            )}
                                         </span>
                                     </div>
 
@@ -927,7 +1095,11 @@ export default function Index({
                                                         <p className="font-medium text-emerald-950 dark:text-emerald-100">
                                                             {donor.name}{" "}
                                                             <span className="text-sm font-normal">
-                                                                ({donor.blood_group},{" "}
+                                                                (
+                                                                {
+                                                                    donor.blood_group
+                                                                }
+                                                                ,{" "}
                                                                 {donor.distance_km.toFixed(
                                                                     1,
                                                                 )}{" "}
@@ -935,7 +1107,10 @@ export default function Index({
                                                             </span>
                                                         </p>
                                                         <p className="text-xs text-emerald-800 dark:text-emerald-200">
-                                                            Accepted your request
+                                                            {t(
+                                                                "Accepted your request",
+                                                                "আপনার অনুরোধে রাজি হয়েছেন",
+                                                            )}
                                                         </p>
                                                     </div>
                                                     {donor.phone && (
@@ -947,7 +1122,10 @@ export default function Index({
                                                                 className="size-4"
                                                                 aria-hidden="true"
                                                             />
-                                                            Call donor
+                                                            {t(
+                                                                "Call donor",
+                                                                "রক্তদাতাকে কল করুন",
+                                                            )}
                                                         </a>
                                                     )}
                                                 </div>
@@ -956,8 +1134,14 @@ export default function Index({
                                     ) : (
                                         <p className="mt-4 text-sm text-muted-foreground">
                                             {request.status === "open"
-                                                ? `Waiting for a response. ${request.donors_notified_count} donor(s) alerted.`
-                                                : "No donors accepted this request."}
+                                                ? t(
+                                                      `Waiting for a response. ${request.donors_notified_count} donor(s) alerted.`,
+                                                      `উত্তরের অপেক্ষায়। ${number(request.donors_notified_count)} জন রক্তদাতাকে জানানো হয়েছে।`,
+                                                  )
+                                                : t(
+                                                      "No donors accepted this request.",
+                                                      "কেউ এই অনুরোধে রাজি হননি।",
+                                                  )}
                                         </p>
                                     )}
 
@@ -976,7 +1160,10 @@ export default function Index({
                                             }
                                             className="mt-4 text-sm font-medium text-rose-700 hover:underline"
                                         >
-                                            Cancel request
+                                            {t(
+                                                "Cancel request",
+                                                "অনুরোধ বাতিল করুন",
+                                            )}
                                         </button>
                                     )}
                                 </article>

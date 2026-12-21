@@ -185,6 +185,16 @@ class Patient extends Model
         return $this->hasMany(MedicationLog::class, 'patient_id');
     }
 
+    public function children(): HasMany
+    {
+        return $this->hasMany(PatientChild::class);
+    }
+
+    public function backups(): HasMany
+    {
+        return $this->hasMany(PatientBackup::class);
+    }
+
     public function vaccinationRecords()
     {
         return $this->hasMany(VaccinationRecord::class, 'patient_id');

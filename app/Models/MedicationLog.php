@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class MedicationLog extends Model
 {
     /** How long after its time a dose can still be marked as taken. */
-    private const MINUTES_UNTIL_MISSED = 120;
+    public const MINUTES_UNTIL_MISSED = 120;
 
     protected $fillable = [
         'patient_id',
@@ -31,6 +31,14 @@ class MedicationLog extends Model
         'snoozed_until'  => 'datetime',
         'reminded_at'    => 'datetime',
     ];
+
+    /**
+     * Doses whose time has come, and doses taken ahead of time.
+     */
+    public function scopeDueOrTaken(Builder $query): void
+    {
+        $query->where(fn (Builder $dose) => $dose->where('scheduled_at', '<=', now())->orWhere('status', 'taken'));
+    }
 
     /**
      * Doses nobody answered in time.
