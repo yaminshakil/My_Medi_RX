@@ -2,41 +2,44 @@
 
 namespace App\Services;
 
+use App\Exceptions\PharmacyOperationException;
 use App\Models\PharmacyInventoryItem;
-use Illuminate\Support\Facades\DB;
+use App\Models\User;
+use App\Services\Pharmacy\PharmacyStockService;
 use Illuminate\Validation\ValidationException;
 
 class PharmacyInventoryAdminService
 {
+    /** Why stock can go up or down by hand. */
+    public const REASONS = [
+        'increase' => ['correction', 'customer_return'],
+        'decrease' => ['correction', 'damaged', 'expired', 'supplier_return'],
+    ];
+
+    public function __construct(private PharmacyStockService $stock) {}
+
+    /**
+     * @param  array{reason?: string|null, batch_id?: int|null, supplier_id?: int|null, note?: string|null}  $details
+     */
     public function adjustStock(
         PharmacyInventoryItem $inventoryItem,
         string $direction,
         int $quantity,
+        ?User $user = null,
+        array $details = [],
     ): PharmacyInventoryItem {
-        return DB::transaction(function () use ($inventoryItem, $direction, $quantity): PharmacyInventoryItem {
-            $lockedItem = PharmacyInventoryItem::query()
-                ->lockForUpdate()
-                ->findOrFail($inventoryItem->id);
+        $type = $details['reason'] ?? 'correction';
 
-            $adjustedQuantity = $direction === 'increase'
-                ? $lockedItem->stock_quantity + $quantity
-                : $lockedItem->stock_quantity - $quantity;
-
-            if ($adjustedQuantity < 0) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'The decrease quantity cannot exceed the available stock.',
-                ]);
-            }
-
-            if ($adjustedQuantity > 10000000) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'The adjusted stock cannot exceed 10,000,000 units.',
-                ]);
-            }
-
-            $lockedItem->update(['stock_quantity' => $adjustedQuantity]);
-
-            return $lockedItem->refresh();
-        });
+        try {
+            return $direction === 'increase'
+                ? $this->stock->add($inventoryItem, $quantity, $type, $user, $details)
+                : $this->stock->remove($inventoryItem, $quantity, $type, $user, $details);
+        } catch (PharmacyOperationException $exception) {
+            throw ValidationException::withMessages([
+                'quantity' => $direction === 'increase'
+                    ? $exception->getMessage()
+                    : 'The decrease quantity cannot exceed the available stock.',
+            ]);
+        }
     }
 }

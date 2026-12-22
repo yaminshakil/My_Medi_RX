@@ -89,6 +89,39 @@ class PatientRecordOwnershipTest extends TestCase
         $this->get(route('prescriptions.create'))->assertForbidden();
     }
 
+    public function test_a_patient_cannot_delete_a_prescription_written_for_them(): void
+    {
+        $prescription = Prescription::factory()->create(['patient_id' => $this->ownPatient->id]);
+
+        $this->actingAs($this->user)->delete(route('prescriptions.destroy', $prescription->id))->assertForbidden();
+        $this->actingAs($this->user, 'api')->deleteJson("/api/v1/patient/prescriptions/{$prescription->id}");
+
+        $this->assertNotSoftDeleted($prescription);
+    }
+
+    public function test_a_patient_cannot_delete_a_prescription_whose_doctor_has_left(): void
+    {
+        $prescription = Prescription::factory()->create(['patient_id' => $this->ownPatient->id]);
+        $prescription->update(['doctor_id' => null]);
+
+        $this->actingAs($this->user)->delete(route('prescriptions.destroy', $prescription->id))->assertForbidden();
+
+        $this->assertNotSoftDeleted($prescription);
+    }
+
+    public function test_doctors_and_administrators_can_still_delete_a_prescription(): void
+    {
+        foreach (['Doctor', 'Admin'] as $role) {
+            $user = $this->userWithRole($role);
+            $prescription = Prescription::factory()->create(['patient_id' => $this->ownPatient->id, 'doctor_id' => $user->id]);
+
+            $this->actingAs($user)->delete(route('prescriptions.destroy', $prescription->id))
+                ->assertRedirect(route('prescriptions.index'));
+
+            $this->assertSoftDeleted($prescription);
+        }
+    }
+
     public function test_a_patient_cannot_open_change_or_delete_another_patients_profile(): void
     {
         $this->actingAs($this->user);

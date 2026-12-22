@@ -2,16 +2,23 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\PharmacyOperationException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AdjustPharmacyInventoryStockRequest;
 use App\Http\Requests\Admin\SavePharmacyInventoryItemRequest;
+use App\Http\Requests\Pharmacy\ReceivePharmacyStockRequest;
 use App\Models\Pharmacy;
 use App\Models\PharmacyInventoryItem;
+use App\Models\PharmacyStockBatch;
+use App\Models\PharmacySupplier;
 use App\Models\Setting;
+use App\Services\Pharmacy\PharmacyStockHistory;
+use App\Services\Pharmacy\PharmacyStockService;
 use App\Services\PharmacyInventoryAdminService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -20,15 +27,19 @@ use Inertia\Response;
 
 class PharmacyInventoryItemController extends Controller
 {
-    public function index(Request $request): Response
+    public function __construct(private PharmacyStockService $stock) {}
+
+    public function index(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
         $isAdmin = $user->hasRole('Admin');
         $userPharmacy = $user->pharmacy;
 
-        if (! $isAdmin && (! $user->hasRole('Pharmacy') || ! $userPharmacy)) {
-            abort(403, 'You are not associated with a pharmacy.');
+        if (! $isAdmin && ! $userPharmacy) {
+            return to_route('pharmacy.profile')->with('error', 'Register your pharmacy first.');
         }
+
+        $expiryDays = $userPharmacy?->expiry_alert_days ?? 30;
 
         $filters = $request->validate([
             'search'      => ['nullable', 'string', 'max:100'],
@@ -42,7 +53,7 @@ class PharmacyInventoryItemController extends Controller
         $search = $filters['search'] ?? '';
         $pharmacyId = $filters['pharmacy_id'] ?? '';
         $stockStatus = $filters['stock_status'] ?? 'all';
-        $perPage = $filters['per_page'] ?? 15;
+        $perPage = (int) ($filters['per_page'] ?? 15);
 
         $inventoryQuery = PharmacyInventoryItem::query()
             ->when(
@@ -51,7 +62,7 @@ class PharmacyInventoryItemController extends Controller
             );
 
         $items = (clone $inventoryQuery)
-            ->with('pharmacy:id,name')
+            ->with(['pharmacy:id,name', 'batches' => fn ($query) => $query->where('quantity', '>', 0)])
             ->when(
                 $isAdmin && $pharmacyId !== '',
                 fn (Builder $query) => $query->where('pharmacy_id', $filters['pharmacy_id'])
@@ -67,11 +78,8 @@ class PharmacyInventoryItemController extends Controller
             })
             ->when($stockStatus === 'low', fn (Builder $query) => $query->whereColumn('stock_quantity', '<=', 'reorder_level'))
             ->when($stockStatus === 'out', fn (Builder $query) => $query->where('stock_quantity', 0))
-            ->when($stockStatus === 'expiring', fn (Builder $query) => $query
-                ->whereBetween('expiry_date', [today()->toDateString(), today()->addDays(30)->toDateString()]))
-            ->when($stockStatus === 'expired', fn (Builder $query) => $query
-                ->whereNotNull('expiry_date')
-                ->whereDate('expiry_date', '<', today()->toDateString()))
+            ->when($stockStatus === 'expiring', fn (Builder $query) => $query->expiringWithin($expiryDays))
+            ->when($stockStatus === 'expired', fn (Builder $query) => $query->expired())
             ->orderBy('medicine_name')
             ->orderBy('id')
             ->paginate($perPage)
@@ -82,6 +90,10 @@ class PharmacyInventoryItemController extends Controller
                 'medicine_name'       => $item->medicine_name,
                 'generic_name'        => $item->generic_name,
                 'strength'            => $item->strength,
+                'dosage_form'         => $item->dosage_form,
+                'manufacturer'        => $item->manufacturer,
+                'batch_count'         => $item->batches->count(),
+                'batch_number'        => $item->batches->count() === 1 ? $item->batches->first()->batch_number : null,
                 'regular_price'       => $item->regular_price,
                 'discount_percentage' => $item->discount_percentage,
                 'stock_quantity'      => $item->stock_quantity,
@@ -96,6 +108,7 @@ class PharmacyInventoryItemController extends Controller
         return Inertia::render('Admin/Inventory/Index', [
             'inventory'      => $items,
             'isAdmin'        => $isAdmin,
+            'expiryDays'     => $expiryDays,
             'currencySymbol' => Setting::getValue('currency_symbol', '$'),
             'currencyCode'   => Setting::getValue('currency', 'USD'),
             'pharmacies'     => Pharmacy::query()
@@ -118,15 +131,65 @@ class PharmacyInventoryItemController extends Controller
                 'totalUnits'        => (clone $inventoryQuery)->sum('stock_quantity'),
                 'lowStockItems'     => (clone $inventoryQuery)->whereColumn('stock_quantity', '<=', 'reorder_level')->count(),
                 'outOfStockItems'   => (clone $inventoryQuery)->where('stock_quantity', 0)->count(),
-                'expiringSoonItems' => (clone $inventoryQuery)
-                    ->whereBetween('expiry_date', [today()->toDateString(), today()->addDays(30)->toDateString()])
-                    ->count(),
-                'expiredItems' => (clone $inventoryQuery)
-                    ->whereNotNull('expiry_date')
-                    ->whereDate('expiry_date', '<', today()->toDateString())
-                    ->count(),
+                'expiringSoonItems' => (clone $inventoryQuery)->expiringWithin($expiryDays)->count(),
+                'expiredItems'      => (clone $inventoryQuery)->expired()->count(),
             ],
         ]);
+    }
+
+    /** One medicine with its batches and stock history. */
+    public function show(Request $request, PharmacyInventoryItem $inventoryItem, PharmacyStockHistory $history): Response
+    {
+        $this->authorizeItem($request, $inventoryItem);
+        $inventoryItem->load('pharmacy:id,name,expiry_alert_days');
+
+        return Inertia::render('Admin/Inventory/Show', [
+            'item' => [
+                ...$inventoryItem->only(['id', 'medicine_name', 'generic_name', 'strength', 'dosage_form', 'manufacturer', 'regular_price', 'discount_percentage', 'stock_quantity', 'reorder_level']),
+                'pharmacy' => $inventoryItem->pharmacy->name,
+            ],
+            'batches' => $inventoryItem->batches()->where('quantity', '>', 0)
+                ->orderByRaw('expiry_date IS NULL')->orderBy('expiry_date')->get()
+                ->map(fn (PharmacyStockBatch $batch): array => [
+                    'id'           => $batch->id,
+                    'batch_number' => $batch->batch_number,
+                    'expiry_date'  => $batch->expiry_date?->toDateString(),
+                    'quantity'     => $batch->quantity,
+                    'state'        => match (true) {
+                        $batch->isExpired()                                                                                                     => 'expired',
+                        $batch->expiry_date !== null && $batch->expiry_date->lte(today()->addDays($inventoryItem->pharmacy->expiry_alert_days)) => 'expiring',
+                        default                                                                                                                 => 'good',
+                    },
+                ]),
+            'movements' => $history->paginate($inventoryItem->movements()->getQuery()),
+            'suppliers' => PharmacySupplier::query()->where('pharmacy_id', $inventoryItem->pharmacy_id)
+                ->where('is_active', true)->orderBy('company_name')->get(['id', 'company_name']),
+            'currencySymbol' => Setting::getValue('currency_symbol', '$'),
+        ]);
+    }
+
+    public function receive(ReceivePharmacyStockRequest $request, PharmacyInventoryItem $inventoryItem): RedirectResponse
+    {
+        $data = $request->validated();
+
+        try {
+            $this->stock->receive($inventoryItem, $data['quantity'], 'purchase', $request->user(), $data);
+        } catch (PharmacyOperationException $exception) {
+            throw ValidationException::withMessages(['quantity' => $exception->getMessage()]);
+        }
+
+        return back()->with('success', 'Stock received.');
+    }
+
+    public function updateBatch(Request $request, PharmacyInventoryItem $inventoryItem, int $batch): RedirectResponse
+    {
+        $this->authorizeItem($request, $inventoryItem);
+        $this->stock->updateBatch($inventoryItem, $batch, $request->validate([
+            'batch_number' => ['nullable', 'string', 'max:100'],
+            'expiry_date'  => ['nullable', 'date'],
+        ]));
+
+        return back()->with('success', 'Batch updated.');
     }
 
     public function store(SavePharmacyInventoryItemRequest $request): RedirectResponse
@@ -140,16 +203,11 @@ class PharmacyInventoryItemController extends Controller
             abort(403, 'You are not associated with a pharmacy.');
         }
 
-        $pharmacy->inventoryItems()->create([
-            'medicine_name'       => $data['medicine_name'],
-            'generic_name'        => $data['generic_name'] ?? null,
-            'strength'            => $data['strength'] ?? null,
-            'regular_price'       => $data['regular_price'] ?? 0,
-            'discount_percentage' => $data['discount_percentage'] ?? 0,
-            'stock_quantity'      => $data['stock_quantity'],
-            'reorder_level'       => $data['reorder_level'],
-            'expiry_date'         => $data['expiry_date'] ?? null,
-        ]);
+        $this->stock->create($pharmacy->id, [
+            'regular_price'       => 0,
+            'discount_percentage' => 0,
+            ...Arr::except($data, 'pharmacy_id'),
+        ], $request->user());
 
         return to_route('admin.inventory.index')->with('success', 'Inventory item added.');
     }
@@ -158,15 +216,11 @@ class PharmacyInventoryItemController extends Controller
         SavePharmacyInventoryItemRequest $request,
         PharmacyInventoryItem $inventoryItem,
     ): RedirectResponse {
-        $inventoryItem->update($request->safe()->only([
-            'medicine_name',
-            'generic_name',
-            'strength',
-            'regular_price',
-            'discount_percentage',
-            'reorder_level',
-            'expiry_date',
-        ]));
+        try {
+            $this->stock->update($inventoryItem, $request->validated(), $request->user());
+        } catch (PharmacyOperationException $exception) {
+            throw ValidationException::withMessages(['expiry_date' => $exception->getMessage()]);
+        }
 
         return to_route('admin.inventory.index')->with('success', 'Inventory item updated.');
     }
@@ -181,6 +235,8 @@ class PharmacyInventoryItemController extends Controller
             $inventoryItem,
             $data['direction'],
             $data['quantity'],
+            $request->user(),
+            $data,
         );
 
         return back()->with('success', 'Stock quantity adjusted.');
@@ -188,13 +244,7 @@ class PharmacyInventoryItemController extends Controller
 
     public function destroy(Request $request, PharmacyInventoryItem $inventoryItem): RedirectResponse
     {
-        $user = $request->user();
-
-        abort_unless(
-            $user->hasRole('Admin')
-                || ($user->hasRole('Pharmacy') && $inventoryItem->pharmacy_id === $user->pharmacy?->id),
-            403,
-        );
+        $this->authorizeItem($request, $inventoryItem);
 
         DB::transaction(function () use ($inventoryItem): void {
             $lockedItem = PharmacyInventoryItem::query()
@@ -207,9 +257,26 @@ class PharmacyInventoryItemController extends Controller
                 ]);
             }
 
+            // Deleting would erase what was bought from suppliers, returned or written off.
+            if ($lockedItem->movements()->whereNotIn('type', ['opening', 'import', 'correction'])->exists()) {
+                throw ValidationException::withMessages([
+                    'inventoryItem' => 'This item cannot be deleted because it has stock history. Set its reorder level to 0 if you no longer sell it.',
+                ]);
+            }
+
             $lockedItem->delete();
         });
 
         return to_route('admin.inventory.index')->with('success', 'Inventory item deleted.');
+    }
+
+    private function authorizeItem(Request $request, PharmacyInventoryItem $item): void
+    {
+        $user = $request->user();
+
+        abort_unless(
+            $user->hasRole('Admin') || ($user->hasRole('Pharmacy') && $item->pharmacy_id === $user->pharmacy?->id),
+            403,
+        );
     }
 }

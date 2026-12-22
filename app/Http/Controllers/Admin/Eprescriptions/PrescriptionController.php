@@ -80,8 +80,12 @@ class PrescriptionController extends Controller
         return $this->startFrom((int) $id);
     }
 
+    /**
+     * A prescription is part of the medical record, so patients can view and print it but never remove it.
+     */
     public function destroy($id)
     {
+        abort_if($this->user->hasRole('Patient'), 403, 'Only your doctor can delete a prescription.');
         Gate::authorize('access', [Patient::class, Prescription::findOrFail($id)->patient]);
 
         $this->prescriptionService->delete($id);

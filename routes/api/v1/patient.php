@@ -45,6 +45,10 @@ Route::prefix('/patient')
             PrescriptionPharmacyController::class,
             'store',
         ])->name('prescriptions.pharmacy.store');
+        Route::delete('/prescriptions/{prescription}/pharmacy', [PrescriptionPharmacyController::class, 'destroy'])
+            ->name('prescriptions.pharmacy.destroy');
+        Route::get('/prescriptions/{prescription}/pharmacy', [PrescriptionPharmacyController::class, 'show'])
+            ->name('prescriptions.pharmacy.show');
 
         Route::get(
             '/dashboard/heatmap',

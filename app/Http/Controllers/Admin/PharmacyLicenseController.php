@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Pharmacy\SavePharmacyLicenseRequest;
 use App\Models\Pharmacy;
 use App\Models\PharmacyLicense;
+use App\Services\Pharmacy\PharmacyService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -68,7 +69,7 @@ class PharmacyLicenseController extends Controller
         return Storage::disk('local')->download($license->document);
     }
 
-    public function review(Request $request, Pharmacy $pharmacy, PharmacyLicense $license): RedirectResponse
+    public function review(Request $request, Pharmacy $pharmacy, PharmacyLicense $license, PharmacyService $pharmacies): RedirectResponse
     {
         $validated = $request->validate([
             'status'           => ['required', 'in:verified,rejected'],
@@ -89,6 +90,10 @@ class PharmacyLicenseController extends Controller
                 ? $validated['rejection_reason']
                 : null,
         ]);
+
+        if ($validated['status'] === 'rejected') {
+            $pharmacies->tellOwner($pharmacy, 'Licence not accepted', "Licence {$license->license_number} was not accepted. Reason: {$validated['rejection_reason']} Upload a corrected document.", false);
+        }
 
         return back()->with('success', 'License review saved.');
     }

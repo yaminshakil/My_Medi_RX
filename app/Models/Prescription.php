@@ -98,6 +98,16 @@ class Prescription extends Model
         return $this->hasOne(GynaeHistory::class);
     }
 
+    public function pharmacyOrders()
+    {
+        return $this->hasMany(PharmacyPrescriptionOrder::class);
+    }
+
+    public function latestPharmacyOrder()
+    {
+        return $this->hasOne(PharmacyPrescriptionOrder::class)->latestOfMany();
+    }
+
     public function qrCodes()
     {
         return $this->hasMany(PrescriptionQrCode::class);

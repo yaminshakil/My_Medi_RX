@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { Head, router, useForm } from "@inertiajs/react";
+import { Head, Link, router, useForm } from "@inertiajs/react";
 import {
     AlertTriangle,
     ArrowDown,
@@ -49,7 +49,11 @@ import {
     TableHeader,
     TableRow,
 } from "@/Components/ui/table";
+import FlashBanner from "@/Components/hospital/FlashBanner";
+import { DOSAGE_FORMS, useDosageForm } from "@/Components/pharmacy/labels";
+import { AdjustStockForm } from "@/Components/pharmacy/stock-forms";
 import AppLayout from "@/Layouts/app-layout";
+import { useText } from "@/lib/bilingual";
 
 type Pharmacy = {
     id: number;
@@ -62,6 +66,10 @@ type InventoryItem = {
     medicine_name: string;
     generic_name: string | null;
     strength: string | null;
+    dosage_form: string | null;
+    manufacturer: string | null;
+    batch_count: number;
+    batch_number: string | null;
     regular_price: string;
     discount_percentage: string;
     stock_quantity: number;
@@ -75,16 +83,14 @@ type InventoryForm = {
     medicine_name: string;
     generic_name: string;
     strength: string;
+    dosage_form: string;
+    manufacturer: string;
+    batch_number: string;
     regular_price: string;
     discount_percentage: string;
     stock_quantity: string;
     reorder_level: string;
     expiry_date: string;
-};
-
-type StockForm = {
-    direction: "increase" | "decrease";
-    quantity: string;
 };
 
 interface InventoryIndexProps {
@@ -108,6 +114,7 @@ interface InventoryIndexProps {
     };
     currencySymbol: string;
     currencyCode: string;
+    expiryDays: number;
     filters: {
         search: string;
         pharmacy_id: string;
@@ -121,6 +128,9 @@ const emptyForm: InventoryForm = {
     medicine_name: "",
     generic_name: "",
     strength: "",
+    dosage_form: "",
+    manufacturer: "",
+    batch_number: "",
     regular_price: "0.00",
     discount_percentage: "0.00",
     stock_quantity: "0",
@@ -129,28 +139,28 @@ const emptyForm: InventoryForm = {
 };
 
 const statCards = [
-    { key: "totalItems", label: "Inventory items", icon: Boxes },
-    { key: "totalUnits", label: "Units in stock", icon: Package },
-    { key: "lowStockItems", label: "At or below reorder", icon: AlertTriangle },
-    { key: "outOfStockItems", label: "Out of stock", icon: ArrowDown },
-    {
-        key: "expiringSoonItems",
-        label: "Expiring in 30 days",
-        icon: CalendarClock,
-    },
-    { key: "expiredItems", label: "Expired items", icon: CalendarClock },
+    { key: "totalItems", icon: Boxes },
+    { key: "totalUnits", icon: Package },
+    { key: "lowStockItems", icon: AlertTriangle },
+    { key: "outOfStockItems", icon: ArrowDown },
+    { key: "expiringSoonItems", icon: CalendarClock },
+    { key: "expiredItems", icon: CalendarClock },
 ] as const;
 
-function stockBadge(item: InventoryItem) {
+function StockBadge({ item }: { item: InventoryItem }) {
+    const { t } = useText();
+
     if (item.stock_quantity === 0) {
-        return <Badge variant="destructive">Out of stock</Badge>;
+        return (
+            <Badge variant="destructive">{t("Out of stock", "স্টক শেষ")}</Badge>
+        );
     }
 
     if (item.stock_quantity <= item.reorder_level) {
-        return <Badge variant="secondary">Low stock</Badge>;
+        return <Badge variant="secondary">{t("Low stock", "স্টক কম")}</Badge>;
     }
 
-    return <Badge variant="outline">In stock</Badge>;
+    return <Badge variant="outline">{t("In stock", "স্টকে আছে")}</Badge>;
 }
 
 export default function Index({
@@ -161,7 +171,21 @@ export default function Index({
     filters,
     currencySymbol,
     currencyCode,
+    expiryDays,
 }: InventoryIndexProps) {
+    const { t, number, date } = useText();
+    const dosageForm = useDosageForm();
+    const statLabels: Record<(typeof statCards)[number]["key"], string> = {
+        totalItems: t("Medicines", "ওষুধ"),
+        totalUnits: t("Units in stock", "স্টকে মোট ইউনিট"),
+        lowStockItems: t("Low stock", "স্টক কম"),
+        outOfStockItems: t("Out of stock", "স্টক শেষ"),
+        expiringSoonItems: t(
+            `Expiring in ${expiryDays} days`,
+            `${number(expiryDays)} দিনে মেয়াদ শেষ`,
+        ),
+        expiredItems: t("Expired", "মেয়াদ শেষ"),
+    };
     const [search, setSearch] = useState(filters.search);
     const [pharmacyId, setPharmacyId] = useState(filters.pharmacy_id);
     const [stockStatus, setStockStatus] = useState(filters.stock_status);
@@ -178,10 +202,6 @@ export default function Index({
 
     const form = useForm<InventoryForm>(emptyForm);
     const importForm = useForm<{ file: File | null }>({ file: null });
-    const stockForm = useForm<StockForm>({
-        direction: "increase",
-        quantity: "",
-    });
 
     function applyFilters(page = 1) {
         router.get(
@@ -216,6 +236,9 @@ export default function Index({
             medicine_name: item.medicine_name,
             generic_name: item.generic_name ?? "",
             strength: item.strength ?? "",
+            dosage_form: item.dosage_form ?? "",
+            manufacturer: item.manufacturer ?? "",
+            batch_number: item.batch_number ?? "",
             regular_price: item.regular_price,
             discount_percentage: item.discount_percentage,
             stock_quantity: String(item.stock_quantity),
@@ -242,10 +265,18 @@ export default function Index({
                 medicine_name: data.medicine_name,
                 generic_name: data.generic_name,
                 strength: data.strength,
+                dosage_form: data.dosage_form,
+                manufacturer: data.manufacturer,
                 regular_price: data.regular_price,
                 discount_percentage: data.discount_percentage,
                 reorder_level: data.reorder_level,
-                expiry_date: data.expiry_date,
+                // Several batches each keep their own number and date.
+                ...((editingItem?.batch_count ?? 0) > 1
+                    ? {}
+                    : {
+                          expiry_date: data.expiry_date,
+                          batch_number: data.batch_number,
+                      }),
             }));
             form.put(route("admin.inventory.update", editingItem.id), {
                 ...options,
@@ -269,25 +300,6 @@ export default function Index({
         });
     }
 
-    function openStockDialog(item: InventoryItem) {
-        setAdjustingItem(item);
-        stockForm.clearErrors();
-        stockForm.setData({ direction: "increase", quantity: "" });
-    }
-
-    function submitStockAdjustment(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-
-        if (!adjustingItem) {
-            return;
-        }
-
-        stockForm.patch(route("admin.inventory.stock", adjustingItem.id), {
-            preserveScroll: true,
-            onSuccess: () => setAdjustingItem(null),
-        });
-    }
-
     function deleteItem() {
         if (!deletingItem) {
             return;
@@ -302,7 +314,10 @@ export default function Index({
             onError: (errors) =>
                 setDeleteError(
                     errors.inventoryItem ??
-                        "The inventory item could not be deleted.",
+                        t(
+                            "The inventory item could not be deleted.",
+                            "ওষুধটি মোছা যায়নি।",
+                        ),
                 ),
         });
     }
@@ -318,10 +333,6 @@ export default function Index({
         return error ? (
             <p className="text-sm text-destructive">{error}</p>
         ) : null;
-    }
-
-    function formatDate(date: string | null) {
-        return date ? new Date(`${date}T00:00:00`).toLocaleDateString() : "—";
     }
 
     function formatMoney(amount: string) {
@@ -345,7 +356,10 @@ export default function Index({
 
         if (
             !window.confirm(
-                "Import these inventory rows? Matching items will have their stock quantity replaced by the CSV quantity.",
+                t(
+                    "Import these inventory rows? Matching items will have their stock quantity replaced by the CSV quantity.",
+                    "এই সারিগুলো আমদানি করবেন? মিলে যাওয়া ওষুধের স্টক CSV-র সংখ্যা দিয়ে বদলে যাবে।",
+                ),
             )
         ) {
             return;
@@ -367,25 +381,31 @@ export default function Index({
         <AppLayout
             breadcrumbs={[
                 {
-                    title: "Inventory & Stock",
+                    title: t("Inventory & Stock", "ইনভেন্টরি ও স্টক"),
                     href: route("admin.inventory.index"),
                 },
             ]}
         >
-            <Head title="Inventory & Stock" />
+            <Head title={t("Inventory & Stock", "ইনভেন্টরি ও স্টক")} />
             <div className="flex flex-col gap-6 p-4 md:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
                         <p className="text-sm font-medium text-primary">
-                            Pharmacy operations
+                            {t("Pharmacy operations", "ফার্মেসির কাজ")}
                         </p>
                         <h1 className="mt-1 text-2xl font-semibold tracking-tight">
-                            Inventory &amp; stock
+                            {t("Inventory & stock", "ইনভেন্টরি ও স্টক")}
                         </h1>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {isAdmin
-                                ? "Monitor medicine levels across pharmacies and adjust stock safely."
-                                : "Manage your pharmacy's medicine levels and stock safely."}
+                                ? t(
+                                      "Monitor medicine levels across pharmacies and adjust stock safely.",
+                                      "সব ফার্মেসির ওষুধের স্টক দেখুন ও সমন্বয় করুন।",
+                                  )
+                                : t(
+                                      "Manage your pharmacy's medicine levels and stock safely.",
+                                      "আপনার ফার্মেসির ওষুধ ও স্টক দেখাশোনা করুন।",
+                                  )}
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -396,7 +416,7 @@ export default function Index({
                             disabled={!hasPharmacies}
                         >
                             <Upload className="size-4" />
-                            Import CSV
+                            {t("Import CSV", "CSV আমদানি")}
                         </Button>
                         <Button
                             type="button"
@@ -408,7 +428,7 @@ export default function Index({
                             }
                         >
                             <Download className="size-4" />
-                            CSV template
+                            {t("CSV template", "CSV নমুনা")}
                         </Button>
                         <Button
                             type="button"
@@ -424,28 +444,29 @@ export default function Index({
                             }
                         >
                             <Download className="size-4" />
-                            Export CSV
+                            {t("Export CSV", "CSV ডাউনলোড")}
                         </Button>
                         <Button
                             onClick={openCreateDialog}
                             disabled={!hasPharmacies}
                         >
                             <Plus className="size-4" />
-                            Add inventory item
+                            {t("Add inventory item", "ওষুধ যোগ করুন")}
                         </Button>
                     </div>
                 </div>
 
+                <FlashBanner />
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-                    {statCards.map(({ key, label, icon: Icon }) => (
+                    {statCards.map(({ key, icon: Icon }) => (
                         <Card key={key}>
                             <CardContent className="flex items-center justify-between gap-3 p-5">
                                 <div>
                                     <p className="text-sm text-muted-foreground">
-                                        {label}
+                                        {statLabels[key]}
                                     </p>
                                     <p className="mt-2 text-2xl font-semibold">
-                                        {stats[key].toLocaleString()}
+                                        {number(stats[key])}
                                     </p>
                                 </div>
                                 <span className="rounded-lg bg-primary/10 p-3 text-primary">
@@ -460,7 +481,10 @@ export default function Index({
                     <Alert>
                         <AlertTriangle className="size-4" />
                         <AlertDescription>
-                            Create a pharmacy before adding inventory.
+                            {t(
+                                "Create a pharmacy before adding inventory.",
+                                "স্টক যোগ করার আগে ফার্মেসি তৈরি করুন।",
+                            )}
                         </AlertDescription>
                     </Alert>
                 )}
@@ -484,14 +508,20 @@ export default function Index({
                                     }
                                     placeholder={
                                         isAdmin
-                                            ? "Search medicine or pharmacy"
-                                            : "Search medicines"
+                                            ? t(
+                                                  "Search medicine or pharmacy",
+                                                  "ওষুধ বা ফার্মেসি খুঁজুন",
+                                              )
+                                            : t(
+                                                  "Search medicines",
+                                                  "ওষুধ খুঁজুন",
+                                              )
                                     }
                                 />
                             </div>
                             {isAdmin && (
                                 <select
-                                    aria-label="Filter by pharmacy"
+                                    aria-label={t("Pharmacy", "ফার্মেসি")}
                                     className="h-9 rounded-md border bg-background px-3 text-sm"
                                     value={pharmacyId}
                                     onChange={(event) => {
@@ -514,7 +544,9 @@ export default function Index({
                                         );
                                     }}
                                 >
-                                    <option value="">All pharmacies</option>
+                                    <option value="">
+                                        {t("All pharmacies", "সব ফার্মেসি")}
+                                    </option>
                                     {pharmacies.map((pharmacy) => (
                                         <option
                                             key={pharmacy.id}
@@ -526,7 +558,10 @@ export default function Index({
                                 </select>
                             )}
                             <select
-                                aria-label="Filter by stock or expiry"
+                                aria-label={t(
+                                    "Stock or expiry",
+                                    "স্টক বা মেয়াদ",
+                                )}
                                 className="h-9 rounded-md border bg-background px-3 text-sm"
                                 value={stockStatus}
                                 onChange={(event) => {
@@ -548,16 +583,24 @@ export default function Index({
                                     );
                                 }}
                             >
-                                <option value="all">All stock</option>
-                                <option value="low">Low stock</option>
-                                <option value="out">Out of stock</option>
-                                <option value="expiring">
-                                    Expiring in 30 days
+                                <option value="all">
+                                    {t("All stock", "সব স্টক")}
                                 </option>
-                                <option value="expired">Expired</option>
+                                <option value="low">
+                                    {t("Low stock", "স্টক কম")}
+                                </option>
+                                <option value="out">
+                                    {t("Out of stock", "স্টক শেষ")}
+                                </option>
+                                <option value="expiring">
+                                    {statLabels.expiringSoonItems}
+                                </option>
+                                <option value="expired">
+                                    {t("Expired", "মেয়াদ শেষ")}
+                                </option>
                             </select>
                             <Button type="submit" variant="secondary">
-                                Search
+                                {t("Search", "খুঁজুন")}
                             </Button>
                             <Button
                                 type="button"
@@ -577,7 +620,7 @@ export default function Index({
                                     );
                                 }}
                             >
-                                Reset
+                                {t("Reset", "রিসেট")}
                             </Button>
                         </form>
 
@@ -585,15 +628,35 @@ export default function Index({
                             <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead>Medicine</TableHead>
-                                        <TableHead>Pharmacy</TableHead>
-                                        <TableHead>Regular price</TableHead>
-                                        <TableHead>Discount price</TableHead>
-                                        <TableHead>Stock</TableHead>
-                                        <TableHead>Reorder level</TableHead>
-                                        <TableHead>Expiry</TableHead>
+                                        <TableHead>
+                                            {t("Medicine", "ওষুধ")}
+                                        </TableHead>
+                                        <TableHead>
+                                            {t("Pharmacy", "ফার্মেসি")}
+                                        </TableHead>
+                                        <TableHead>
+                                            {t("MRP", "এমআরপি")}
+                                        </TableHead>
+                                        <TableHead>
+                                            {t(
+                                                "Discount price",
+                                                "ছাড়ের পরে দাম",
+                                            )}
+                                        </TableHead>
+                                        <TableHead>
+                                            {t("Stock", "স্টক")}
+                                        </TableHead>
+                                        <TableHead>
+                                            {t(
+                                                "Low-stock level",
+                                                "কম স্টকের সীমা",
+                                            )}
+                                        </TableHead>
+                                        <TableHead>
+                                            {t("Expiry", "মেয়াদ")}
+                                        </TableHead>
                                         <TableHead className="text-right">
-                                            Actions
+                                            {t("Actions", "কাজ")}
                                         </TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -602,15 +665,27 @@ export default function Index({
                                         inventory.data.map((item) => (
                                             <TableRow key={item.id}>
                                                 <TableCell>
-                                                    <p className="font-medium">
+                                                    <Link
+                                                        href={route(
+                                                            "admin.inventory.show",
+                                                            item.id,
+                                                        )}
+                                                        className="font-medium text-primary hover:underline"
+                                                    >
                                                         {item.medicine_name}
-                                                    </p>
+                                                    </Link>
                                                     {(item.generic_name ||
-                                                        item.strength) && (
+                                                        item.strength ||
+                                                        item.dosage_form ||
+                                                        item.manufacturer) && (
                                                         <p className="mt-1 text-xs text-muted-foreground">
                                                             {[
                                                                 item.generic_name,
                                                                 item.strength,
+                                                                dosageForm(
+                                                                    item.dosage_form,
+                                                                ),
+                                                                item.manufacturer,
                                                             ]
                                                                 .filter(Boolean)
                                                                 .join(" · ")}
@@ -633,23 +708,38 @@ export default function Index({
                                                         {
                                                             item.discount_percentage
                                                         }
-                                                        % off
+                                                        % {t("off", "ছাড়")}
                                                     </p>
                                                 </TableCell>
                                                 <TableCell>
                                                     <div className="flex flex-col items-start gap-1">
                                                         <span className="font-medium">
-                                                            {item.stock_quantity.toLocaleString()}
+                                                            {number(
+                                                                item.stock_quantity,
+                                                            )}
                                                         </span>
-                                                        {stockBadge(item)}
+                                                        <StockBadge
+                                                            item={item}
+                                                        />
                                                     </div>
                                                 </TableCell>
                                                 <TableCell>
-                                                    {item.reorder_level.toLocaleString()}
+                                                    {number(item.reorder_level)}
                                                 </TableCell>
                                                 <TableCell>
-                                                    {formatDate(
-                                                        item.expiry_date,
+                                                    {item.expiry_date
+                                                        ? date(item.expiry_date)
+                                                        : "—"}
+                                                    {item.batch_count > 1 && (
+                                                        <p className="text-xs text-muted-foreground">
+                                                            {number(
+                                                                item.batch_count,
+                                                            )}{" "}
+                                                            {t(
+                                                                "batches",
+                                                                "টি ব্যাচ",
+                                                            )}
+                                                        </p>
                                                     )}
                                                 </TableCell>
                                                 <TableCell>
@@ -659,19 +749,22 @@ export default function Index({
                                                             size="sm"
                                                             variant="outline"
                                                             onClick={() =>
-                                                                openStockDialog(
+                                                                setAdjustingItem(
                                                                     item,
                                                                 )
                                                             }
                                                         >
                                                             <ArrowUp className="size-4" />
-                                                            Adjust
+                                                            {t(
+                                                                "Adjust",
+                                                                "সমন্বয়",
+                                                            )}
                                                         </Button>
                                                         <Button
                                                             type="button"
                                                             size="icon"
                                                             variant="ghost"
-                                                            aria-label={`Edit ${item.medicine_name}`}
+                                                            aria-label={`${t("Edit", "সম্পাদনা")} ${item.medicine_name}`}
                                                             onClick={() =>
                                                                 openEditDialog(
                                                                     item,
@@ -684,7 +777,7 @@ export default function Index({
                                                             type="button"
                                                             size="icon"
                                                             variant="ghost"
-                                                            aria-label={`Delete ${item.medicine_name}`}
+                                                            aria-label={`${t("Delete", "মুছুন")} ${item.medicine_name}`}
                                                             onClick={() =>
                                                                 openDeleteDialog(
                                                                     item,
@@ -703,8 +796,10 @@ export default function Index({
                                                 colSpan={8}
                                                 className="h-24 text-center text-muted-foreground"
                                             >
-                                                No inventory items match these
-                                                filters.
+                                                {t(
+                                                    "No inventory items match these filters.",
+                                                    "এই বাছাইয়ে কোনো ওষুধ নেই।",
+                                                )}
                                             </TableCell>
                                         </TableRow>
                                     )}
@@ -714,8 +809,10 @@ export default function Index({
 
                         <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
                             <p>
-                                Showing {inventory.from ?? 0}–
-                                {inventory.to ?? 0} of {inventory.total} items
+                                {t("Showing", "দেখানো হচ্ছে")}{" "}
+                                {number(inventory.from ?? 0)}–
+                                {number(inventory.to ?? 0)} /{" "}
+                                {number(inventory.total)}
                             </p>
                             <div className="flex items-center gap-2">
                                 <Button
@@ -728,11 +825,12 @@ export default function Index({
                                     }
                                 >
                                     <ChevronLeft className="size-4" />
-                                    Previous
+                                    {t("Previous", "আগের")}
                                 </Button>
                                 <span>
-                                    Page {inventory.current_page} of{" "}
-                                    {inventory.last_page}
+                                    {t("Page", "পাতা")}{" "}
+                                    {number(inventory.current_page)} /{" "}
+                                    {number(inventory.last_page)}
                                 </span>
                                 <Button
                                     type="button"
@@ -746,7 +844,7 @@ export default function Index({
                                         applyFilters(inventory.current_page + 1)
                                     }
                                 >
-                                    Next
+                                    {t("Next", "পরের")}
                                     <ChevronRight className="size-4" />
                                 </Button>
                             </div>
@@ -756,25 +854,39 @@ export default function Index({
             </div>
 
             <Dialog open={itemDialogOpen} onOpenChange={setItemDialogOpen}>
-                <DialogContent>
+                <DialogContent className="max-h-[90dvh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle>
                             {editingItem
-                                ? "Edit inventory item"
-                                : "Add inventory item"}
+                                ? t(
+                                      "Edit inventory item",
+                                      "ওষুধের তথ্য সম্পাদনা",
+                                  )
+                                : t("Add inventory item", "ওষুধ যোগ করুন")}
                         </DialogTitle>
                         <DialogDescription>
                             {editingItem
-                                ? "Update medicine details and reorder information. Use stock adjustment to change quantity."
+                                ? t(
+                                      "Update medicine details and reorder information. Use stock adjustment to change quantity.",
+                                      "ওষুধের তথ্য ও কম স্টকের সীমা বদলান। স্টকের সংখ্যা বদলাতে সমন্বয় ব্যবহার করুন।",
+                                  )
                                 : isAdmin
-                                  ? "Add a medicine to a pharmacy and enter its current quantity."
-                                  : "Add a medicine to your pharmacy and enter its current quantity."}
+                                  ? t(
+                                        "Add a medicine to a pharmacy and enter its current quantity.",
+                                        "ফার্মেসিতে ওষুধ যোগ করে এখনকার সংখ্যা লিখুন।",
+                                    )
+                                  : t(
+                                        "Add a medicine to your pharmacy and enter its current quantity.",
+                                        "আপনার ফার্মেসিতে ওষুধ যোগ করে এখনকার সংখ্যা লিখুন।",
+                                    )}
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitItem} className="grid gap-4">
                         {!editingItem && isAdmin && (
                             <div className="grid gap-2">
-                                <Label htmlFor="pharmacy_id">Pharmacy</Label>
+                                <Label htmlFor="pharmacy_id">
+                                    {t("Pharmacy", "ফার্মেসি")}
+                                </Label>
                                 <select
                                     id="pharmacy_id"
                                     className="h-9 rounded-md border bg-background px-3 text-sm"
@@ -787,7 +899,12 @@ export default function Index({
                                     }
                                     required
                                 >
-                                    <option value="">Select a pharmacy</option>
+                                    <option value="">
+                                        {t(
+                                            "Select a pharmacy",
+                                            "ফার্মেসি বাছুন",
+                                        )}
+                                    </option>
                                     {pharmacies.map((pharmacy) => (
                                         <option
                                             key={pharmacy.id}
@@ -801,7 +918,9 @@ export default function Index({
                             </div>
                         )}
                         <div className="grid gap-2">
-                            <Label htmlFor="medicine_name">Medicine name</Label>
+                            <Label htmlFor="medicine_name">
+                                {t("Brand name", "ব্র্যান্ড নাম")}
+                            </Label>
                             <Input
                                 id="medicine_name"
                                 value={form.data.medicine_name}
@@ -818,7 +937,7 @@ export default function Index({
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="grid gap-2">
                                 <Label htmlFor="generic_name">
-                                    Generic name
+                                    {t("Generic name", "জেনেরিক নাম")}
                                 </Label>
                                 <Input
                                     id="generic_name"
@@ -833,7 +952,9 @@ export default function Index({
                                 {itemFieldError("generic_name")}
                             </div>
                             <div className="grid gap-2">
-                                <Label htmlFor="strength">Strength</Label>
+                                <Label htmlFor="strength">
+                                    {t("Strength", "শক্তি")}
+                                </Label>
                                 <Input
                                     id="strength"
                                     value={form.data.strength}
@@ -843,15 +964,76 @@ export default function Index({
                                             event.target.value,
                                         )
                                     }
-                                    placeholder="e.g. 500 mg"
+                                    placeholder={t(
+                                        "e.g. 500 mg",
+                                        "যেমন 500 mg",
+                                    )}
                                 />
                                 {itemFieldError("strength")}
                             </div>
                         </div>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="grid gap-2">
+                                <Label htmlFor="dosage_form">
+                                    {t("Dosage form", "ধরন")}
+                                </Label>
+                                <select
+                                    id="dosage_form"
+                                    className="h-9 rounded-md border bg-background px-3 text-sm"
+                                    value={form.data.dosage_form}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            "dosage_form",
+                                            event.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="">
+                                        {t("Not chosen", "বাছাই করা হয়নি")}
+                                    </option>
+                                    {form.data.dosage_form &&
+                                        !DOSAGE_FORMS.some(
+                                            ([key]) =>
+                                                key === form.data.dosage_form,
+                                        ) && (
+                                            <option
+                                                value={form.data.dosage_form}
+                                            >
+                                                {form.data.dosage_form}
+                                            </option>
+                                        )}
+                                    {DOSAGE_FORMS.map(
+                                        ([key, english, bangla]) => (
+                                            <option key={key} value={key}>
+                                                {t(english, bangla)}
+                                            </option>
+                                        ),
+                                    )}
+                                </select>
+                                {itemFieldError("dosage_form")}
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="manufacturer">
+                                    {t("Manufacturer", "প্রস্তুতকারক")}
+                                </Label>
+                                <Input
+                                    id="manufacturer"
+                                    value={form.data.manufacturer}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            "manufacturer",
+                                            event.target.value,
+                                        )
+                                    }
+                                />
+                                {itemFieldError("manufacturer")}
+                            </div>
+                        </div>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="grid gap-2">
                                 <Label htmlFor="regular_price">
-                                    Regular price ({currencyCode})
+                                    {t("MRP per unit", "প্রতি ইউনিটের এমআরপি")}{" "}
+                                    ({currencyCode})
                                 </Label>
                                 <Input
                                     id="regular_price"
@@ -872,7 +1054,7 @@ export default function Index({
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="discount_percentage">
-                                    Discount percentage
+                                    {t("Discount percentage", "ছাড়ের শতাংশ")}
                                 </Label>
                                 <Input
                                     id="discount_percentage"
@@ -892,32 +1074,35 @@ export default function Index({
                                 {itemFieldError("discount_percentage")}
                             </div>
                         </div>
-                        {!editingItem && (
-                            <div className="grid gap-2">
-                                <Label htmlFor="stock_quantity">
-                                    Initial stock quantity
-                                </Label>
-                                <Input
-                                    id="stock_quantity"
-                                    type="number"
-                                    min="0"
-                                    max="10000000"
-                                    value={form.data.stock_quantity}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            "stock_quantity",
-                                            event.target.value,
-                                        )
-                                    }
-                                    required
-                                />
-                                {itemFieldError("stock_quantity")}
-                            </div>
-                        )}
                         <div className="grid gap-4 sm:grid-cols-2">
+                            {!editingItem && (
+                                <div className="grid gap-2">
+                                    <Label htmlFor="stock_quantity">
+                                        {t(
+                                            "Initial stock quantity",
+                                            "এখনকার স্টক",
+                                        )}
+                                    </Label>
+                                    <Input
+                                        id="stock_quantity"
+                                        type="number"
+                                        min="0"
+                                        max="10000000"
+                                        value={form.data.stock_quantity}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "stock_quantity",
+                                                event.target.value,
+                                            )
+                                        }
+                                        required
+                                    />
+                                    {itemFieldError("stock_quantity")}
+                                </div>
+                            )}
                             <div className="grid gap-2">
                                 <Label htmlFor="reorder_level">
-                                    Reorder level
+                                    {t("Low-stock level", "কম স্টকের সীমা")}
                                 </Label>
                                 <Input
                                     id="reorder_level"
@@ -935,36 +1120,66 @@ export default function Index({
                                 />
                                 {itemFieldError("reorder_level")}
                             </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="expiry_date">Expiry date</Label>
-                                <Input
-                                    id="expiry_date"
-                                    type="date"
-                                    value={form.data.expiry_date}
-                                    onChange={(event) =>
-                                        form.setData(
-                                            "expiry_date",
-                                            event.target.value,
-                                        )
-                                    }
-                                />
-                                {itemFieldError("expiry_date")}
-                            </div>
                         </div>
+                        {(editingItem?.batch_count ?? 0) > 1 ? (
+                            <p className="text-sm text-muted-foreground">
+                                {t(
+                                    "This medicine has several batches. Open the medicine to change a batch number or expiry date.",
+                                    "এই ওষুধের একাধিক ব্যাচ আছে। ব্যাচ নম্বর বা মেয়াদ বদলাতে ওষুধটি খুলুন।",
+                                )}
+                            </p>
+                        ) : (
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="batch_number">
+                                        {t("Batch number", "ব্যাচ নম্বর")}
+                                    </Label>
+                                    <Input
+                                        id="batch_number"
+                                        maxLength={100}
+                                        value={form.data.batch_number}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "batch_number",
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    {itemFieldError("batch_number")}
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="expiry_date">
+                                        {t("Expiry date", "মেয়াদ শেষের তারিখ")}
+                                    </Label>
+                                    <Input
+                                        id="expiry_date"
+                                        type="date"
+                                        value={form.data.expiry_date}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "expiry_date",
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    {itemFieldError("expiry_date")}
+                                </div>
+                            </div>
+                        )}
                         <DialogFooter>
                             <Button
                                 type="button"
                                 variant="outline"
                                 onClick={() => setItemDialogOpen(false)}
                             >
-                                Cancel
+                                {t("Cancel", "বাতিল")}
                             </Button>
                             <Button type="submit" disabled={form.processing}>
                                 {form.processing
-                                    ? "Saving..."
+                                    ? t("Saving...", "সংরক্ষণ হচ্ছে…")
                                     : editingItem
-                                      ? "Save changes"
-                                      : "Add item"}
+                                      ? t("Save changes", "সংরক্ষণ করুন")
+                                      : t("Add item", "যোগ করুন")}
                             </Button>
                         </DialogFooter>
                     </form>
@@ -981,19 +1196,23 @@ export default function Index({
                     }
                 }}
             >
-                <DialogContent>
+                <DialogContent className="max-h-[90dvh] overflow-y-auto">
                     <DialogHeader>
-                        <DialogTitle>Import inventory CSV</DialogTitle>
+                        <DialogTitle>
+                            {t("Import inventory CSV", "CSV থেকে স্টক আমদানি")}
+                        </DialogTitle>
                         <DialogDescription>
-                            Use the CSV template. Include a pharmacy ID for each
-                            row. Matching items are identified by pharmacy,
-                            medicine name, generic name, and strength; their
-                            stock quantities are replaced by the CSV values.
+                            {t(
+                                "Use the CSV template. Include a pharmacy ID for each row. Matching items are identified by pharmacy, medicine name, generic name, and strength; their stock quantities are replaced by the CSV values.",
+                                "CSV নমুনা ব্যবহার করুন। প্রতি সারিতে ফার্মেসির আইডি দিন। ফার্মেসি, ওষুধের নাম, জেনেরিক ও শক্তি মিললে স্টক CSV-র সংখ্যা দিয়ে বদলে যাবে।",
+                            )}
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submitImport} className="grid gap-4">
                         <div className="grid gap-2">
-                            <Label htmlFor="inventory_csv">CSV file</Label>
+                            <Label htmlFor="inventory_csv">
+                                {t("CSV file", "CSV ফাইল")}
+                            </Label>
                             <Input
                                 id="inventory_csv"
                                 type="file"
@@ -1013,10 +1232,10 @@ export default function Index({
                             )}
                         </div>
                         <p className="text-xs text-muted-foreground">
-                            Maximum 2,000 rows and 5 MB per file. Prices use{" "}
-                            {currencyCode}; discount is a percentage from 0 to
-                            100. Invalid files are rejected without partial
-                            changes.
+                            {t(
+                                `Up to 2,000 rows and 5 MB. Prices are in ${currencyCode}; discount is 0 to 100. If any row is wrong, nothing is changed.`,
+                                `সর্বোচ্চ ২,০০০ সারি ও ৫ MB। দাম ${currencyCode}-তে; ছাড় ০ থেকে ১০০। কোনো সারি ভুল হলে কিছুই বদলাবে না।`,
+                            )}
                         </p>
                         <DialogFooter>
                             <Button
@@ -1024,7 +1243,7 @@ export default function Index({
                                 variant="outline"
                                 onClick={() => setImportDialogOpen(false)}
                             >
-                                Cancel
+                                {t("Cancel", "বাতিল")}
                             </Button>
                             <Button
                                 type="submit"
@@ -1034,7 +1253,7 @@ export default function Index({
                                 }
                             >
                                 {importForm.processing
-                                    ? "Importing..."
+                                    ? t("Importing...", "আমদানি হচ্ছে…")
                                     : "Import CSV"}
                             </Button>
                         </DialogFooter>
@@ -1050,88 +1269,23 @@ export default function Index({
                     }
                 }}
             >
-                <DialogContent>
+                <DialogContent className="max-h-[90dvh] overflow-y-auto">
                     <DialogHeader>
-                        <DialogTitle>Adjust stock</DialogTitle>
+                        <DialogTitle>
+                            {t("Adjust stock", "স্টক সমন্বয়")}
+                        </DialogTitle>
                         <DialogDescription>
                             {adjustingItem
-                                ? `${adjustingItem.medicine_name} currently has ${adjustingItem.stock_quantity} units.`
+                                ? `${adjustingItem.medicine_name}: ${number(adjustingItem.stock_quantity)} ${t("units in stock", "ইউনিট স্টকে")}`
                                 : ""}
                         </DialogDescription>
                     </DialogHeader>
-                    <form
-                        onSubmit={submitStockAdjustment}
-                        className="grid gap-4"
-                    >
-                        <div className="grid gap-2">
-                            <Label htmlFor="direction">Adjustment</Label>
-                            <select
-                                id="direction"
-                                className="h-9 rounded-md border bg-background px-3 text-sm"
-                                value={stockForm.data.direction}
-                                onChange={(event) => {
-                                    if (
-                                        event.target.value === "increase" ||
-                                        event.target.value === "decrease"
-                                    ) {
-                                        stockForm.setData(
-                                            "direction",
-                                            event.target.value,
-                                        );
-                                    }
-                                }}
-                            >
-                                <option value="increase">Add stock</option>
-                                <option value="decrease">Remove stock</option>
-                            </select>
-                            {stockForm.errors.direction && (
-                                <p className="text-sm text-destructive">
-                                    {stockForm.errors.direction}
-                                </p>
-                            )}
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="adjustment_quantity">
-                                Quantity
-                            </Label>
-                            <Input
-                                id="adjustment_quantity"
-                                type="number"
-                                min="1"
-                                max="10000000"
-                                value={stockForm.data.quantity}
-                                onChange={(event) =>
-                                    stockForm.setData(
-                                        "quantity",
-                                        event.target.value,
-                                    )
-                                }
-                                required
-                            />
-                            {stockForm.errors.quantity && (
-                                <p className="text-sm text-destructive">
-                                    {stockForm.errors.quantity}
-                                </p>
-                            )}
-                        </div>
-                        <DialogFooter>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => setAdjustingItem(null)}
-                            >
-                                Cancel
-                            </Button>
-                            <Button
-                                type="submit"
-                                disabled={stockForm.processing}
-                            >
-                                {stockForm.processing
-                                    ? "Updating..."
-                                    : "Update stock"}
-                            </Button>
-                        </DialogFooter>
-                    </form>
+                    {adjustingItem && (
+                        <AdjustStockForm
+                            itemId={adjustingItem.id}
+                            onDone={() => setAdjustingItem(null)}
+                        />
+                    )}
                 </DialogContent>
             </Dialog>
 
@@ -1146,11 +1300,11 @@ export default function Index({
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>
-                            Delete inventory item?
+                            {t("Delete inventory item?", "ওষুধটি মুছবেন?")}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             {deletingItem
-                                ? `Delete ${deletingItem.medicine_name} from ${deletingItem.pharmacy.name}? Items with dispense history cannot be deleted.`
+                                ? `${deletingItem.medicine_name} · ${deletingItem.pharmacy.name}. ${t("Medicines that were dispensed or bought from a supplier cannot be deleted.", "যে ওষুধ রোগীকে দেওয়া বা সরবরাহকারীর কাছ থেকে কেনা হয়েছে তা মোছা যায় না।")}`
                                 : ""}
                             {deleteError && (
                                 <span className="mt-2 block text-destructive">
@@ -1160,12 +1314,14 @@ export default function Index({
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel>
+                            {t("Cancel", "বাতিল")}
+                        </AlertDialogCancel>
                         <AlertDialogAction
                             className="bg-destructive text-white hover:bg-destructive/90"
                             onClick={deleteItem}
                         >
-                            Delete item
+                            {t("Delete item", "মুছুন")}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

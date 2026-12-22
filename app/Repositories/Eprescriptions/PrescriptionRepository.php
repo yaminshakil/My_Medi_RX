@@ -55,7 +55,7 @@ class PrescriptionRepository implements PrescriptionRepositoryInterface
 
     public function all($filters, $parPage)
     {
-        $prescriptions = Prescription::with(['patient', 'doctor', 'doctor.doctor', 'vitals']);
+        $prescriptions = Prescription::with(['patient', 'doctor', 'doctor.doctor', 'vitals', ...($this->patient_id ? ['latestPharmacyOrder.pharmacy:id,name,phone'] : [])]);
 
         if (! empty($filters['search'])) {
             $search = $filters['search'];
@@ -83,6 +83,8 @@ class PrescriptionRepository implements PrescriptionRepositoryInterface
             'vitals'              => $prescription->vitals,
             'status'              => $prescription->status,
             'created_at'          => $prescription->created_at->format('Y-m-d'),
+            // Only the patient follows where the medicines are.
+            ...($this->patient_id ? ['latest_pharmacy_order' => $prescription->latestPharmacyOrder] : []),
         ]);
 
         return $prescriptions;

@@ -30,6 +30,7 @@ export default function Table({
     const { t } = useText();
     const word = useWord();
     const formatCurrency = useFormatCurrency();
+    const hasActions = Boolean(canEdit || canDelete || renderActions);
     return (
         <table className="w-full text-left text-sm text-foreground rtl:text-right">
             <thead className="border-b border-border bg-muted text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -42,7 +43,7 @@ export default function Table({
                             {col.label}
                         </th>
                     ))}
-                    {(canEdit || canDelete) && (
+                    {hasActions && (
                         <th className={actionHeadClass}>{word(actionLabel)}</th>
                     )}
                 </tr>
@@ -68,7 +69,7 @@ export default function Table({
                                 </td>
                             ))}
 
-                            {(canEdit || canDelete) && (
+                            {hasActions && (
                                 <td className="px-4 py-3 text-center align-middle">
                                     <div className="flex items-center justify-center gap-2">
                                         {canEdit && (
@@ -112,9 +113,7 @@ export default function Table({
                 ) : (
                     <tr>
                         <td
-                            colSpan={
-                                columns.length + (canEdit || canDelete ? 1 : 0)
-                            }
+                            colSpan={columns.length + (hasActions ? 1 : 0)}
                             className="px-4 py-10 text-center text-muted-foreground"
                         >
                             {word(emptyMessage)}

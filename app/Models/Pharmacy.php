@@ -21,6 +21,7 @@ class Pharmacy extends Model
         'email',
         'description',
         'logo',
+        'expiry_alert_days',
         'status',
         'verified_at',
         'verified_by',
@@ -30,7 +31,8 @@ class Pharmacy extends Model
     protected function casts(): array
     {
         return [
-            'verified_at' => 'datetime',
+            'verified_at'       => 'datetime',
+            'expiry_alert_days' => 'integer',
         ];
     }
 
@@ -63,6 +65,16 @@ class Pharmacy extends Model
     public function inventoryItems(): HasMany
     {
         return $this->hasMany(PharmacyInventoryItem::class);
+    }
+
+    public function suppliers(): HasMany
+    {
+        return $this->hasMany(PharmacySupplier::class);
+    }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(PharmacyStockMovement::class);
     }
 
     public function prescriptionOrders(): HasMany

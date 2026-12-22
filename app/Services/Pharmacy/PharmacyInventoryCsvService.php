@@ -2,6 +2,7 @@
 
 namespace App\Services\Pharmacy;
 
+use App\Exceptions\PharmacyOperationException;
 use App\Models\Pharmacy;
 use App\Models\PharmacyInventoryItem;
 use App\Models\User;
@@ -24,6 +25,11 @@ class PharmacyInventoryCsvService
         'expiry_date',
     ];
 
+    /** Newer columns. Files made from the older template still work without them. */
+    public const EXTRA_HEADERS = ['dosage_form', 'manufacturer', 'batch_number'];
+
+    public function __construct(private PharmacyStockService $stock) {}
+
     /**
      * @return array{created: int, updated: int}
      */
@@ -45,7 +51,7 @@ class PharmacyInventoryCsvService
             $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $headers[0]);
             $headers = array_map(fn ($header): string => trim((string) $header), $headers);
 
-            if ($headers !== self::HEADERS) {
+            if ($headers !== self::HEADERS && $headers !== [...self::HEADERS, ...self::EXTRA_HEADERS]) {
                 throw ValidationException::withMessages([
                     'file' => 'CSV columns must match the downloaded inventory template and remain in the same order.',
                 ]);
@@ -63,19 +69,23 @@ class PharmacyInventoryCsvService
                     continue;
                 }
 
-                if (count($values) !== count(self::HEADERS)) {
-                    $errors[] = "Row {$lineNumber} must contain exactly ".count(self::HEADERS).' columns.';
+                if (count($values) !== count($headers)) {
+                    $errors[] = "Row {$lineNumber} must contain exactly ".count($headers).' columns.';
 
                     continue;
                 }
 
-                $row = array_combine(self::HEADERS, array_map(
+                $row = array_combine($headers, array_map(
                     fn ($value): string => trim((string) $value),
                     $values,
                 ));
                 $row['generic_name'] = $row['generic_name'] !== '' ? $row['generic_name'] : null;
                 $row['strength'] = $row['strength'] !== '' ? $row['strength'] : null;
                 $row['expiry_date'] = $row['expiry_date'] !== '' ? $row['expiry_date'] : null;
+
+                foreach (array_intersect(self::EXTRA_HEADERS, $headers) as $column) {
+                    $row[$column] = $row[$column] !== '' ? $row[$column] : null;
+                }
 
                 $validator = Validator::make($row, [
                     'pharmacy_id'         => ['required', 'integer', 'exists:pharmacies,id'],
@@ -87,6 +97,9 @@ class PharmacyInventoryCsvService
                     'stock_quantity'      => ['required', 'integer', 'min:0', 'max:10000000'],
                     'reorder_level'       => ['required', 'integer', 'min:0', 'max:10000000'],
                     'expiry_date'         => ['nullable', 'date'],
+                    'dosage_form'         => ['nullable', 'string', 'max:50'],
+                    'manufacturer'        => ['nullable', 'string', 'max:255'],
+                    'batch_number'        => ['nullable', 'string', 'max:100'],
                 ]);
 
                 if ($validator->fails()) {
@@ -139,7 +152,7 @@ class PharmacyInventoryCsvService
             throw ValidationException::withMessages(['file' => array_slice($errors, 0, 100)]);
         }
 
-        return DB::transaction(function () use ($rows): array {
+        return DB::transaction(function () use ($rows, $user): array {
             $pharmacies = Pharmacy::query()
                 ->whereKey(collect($rows)->pluck('pharmacy_id')->unique()->sort()->all())
                 ->orderBy('id')
@@ -176,10 +189,16 @@ class PharmacyInventoryCsvService
                     'stock_quantity'      => $row['stock_quantity'],
                     'reorder_level'       => $row['reorder_level'],
                     'expiry_date'         => $row['expiry_date'],
+                    ...array_intersect_key($row, array_flip(self::EXTRA_HEADERS)),
                 ];
 
                 if ($item) {
-                    $item->update($attributes);
+                    try {
+                        $this->replace($item, $attributes, $user);
+                    } catch (PharmacyOperationException $exception) {
+                        throw ValidationException::withMessages(['file' => $exception->getMessage().' No inventory was imported.']);
+                    }
+
                     $updated++;
 
                     continue;
@@ -193,11 +212,29 @@ class PharmacyInventoryCsvService
                     ]);
                 }
 
-                $pharmacy->inventoryItems()->create($attributes);
+                $this->stock->create($pharmacy->id, $attributes, $user, 'import');
                 $created++;
             }
 
             return compact('created', 'updated');
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function replace(PharmacyInventoryItem $item, array $attributes, User $user): void
+    {
+        // An exported file leaves the batch number empty when there are several; that is not a request to clear it.
+        if (blank($attributes['batch_number'] ?? null)) {
+            unset($attributes['batch_number']);
+        }
+
+        if ((int) $attributes['stock_quantity'] !== $item->stock_quantity
+            && $item->batches()->where('quantity', '>', 0)->count() > 1) {
+            throw new PharmacyOperationException("{$item->medicine_name} has several batches. Change its stock on the medicine’s own page.");
+        }
+
+        $this->stock->update($item, $attributes, $user, 'import');
     }
 }

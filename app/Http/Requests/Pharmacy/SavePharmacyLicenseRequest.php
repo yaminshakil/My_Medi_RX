@@ -9,7 +9,9 @@ class SavePharmacyLicenseRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasRole('Admin') ?? false;
+        // Without a pharmacy in the address, the record is saved to the signed-in pharmacy.
+        return $this->user()->hasRole('Admin')
+            || ($this->route('pharmacy') === null && $this->user()->hasRole('Pharmacy') && $this->user()->pharmacy !== null);
     }
 
     /**

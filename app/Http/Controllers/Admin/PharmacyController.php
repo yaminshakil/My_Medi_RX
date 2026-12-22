@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Pharmacy\SavePharmacyRequest;
 use App\Models\Pharmacy;
 use App\Models\User;
+use App\Services\Pharmacy\PharmacyService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,8 @@ use Inertia\Response;
 
 class PharmacyController extends Controller
 {
+    public function __construct(private PharmacyService $pharmacies) {}
+
     public function index(Request $request): Response
     {
         $validated = $request->validate([
@@ -181,24 +184,10 @@ class PharmacyController extends Controller
         ]);
 
         if ($validated['status'] === 'approved') {
-            $hasReviewedLicense = $pharmacy->licenses()
-                ->where('status', 'verified')
-                ->where(function ($query): void {
-                    $query->whereNull('expiry_date')
-                        ->orWhereDate('expiry_date', '>=', now()->toDateString());
-                })
-                ->exists();
+            $missing = $this->pharmacies->missingForApproval($pharmacy);
 
-            if (! $hasReviewedLicense) {
-                return back()->withErrors([
-                    'status' => 'Verify at least one current pharmacy license before approving this pharmacy.',
-                ]);
-            }
-
-            if ($pharmacy->licenses()->where('status', 'pending')->exists()) {
-                return back()->withErrors([
-                    'status' => 'Review all pending pharmacy licenses before approving this pharmacy.',
-                ]);
+            if ($missing !== null) {
+                return back()->withErrors(['status' => $missing]);
             }
         }
 
@@ -214,6 +203,13 @@ class PharmacyController extends Controller
                 ? now()
                 : $pharmacy->verified_at,
         ]);
+
+        [$title, $message] = match ($validated['status']) {
+            'approved'  => ['Your pharmacy is approved', "{$pharmacy->name} is approved. You can now receive and dispense prescriptions."],
+            'suspended' => ['Your pharmacy is suspended', "{$pharmacy->name} is suspended, so it cannot receive prescriptions. Please contact support."],
+            default     => ['Your pharmacy needs a change', "{$pharmacy->name} was not approved yet. Reason: {$validated['rejection_reason']} Correct it to be reviewed again."],
+        };
+        $this->pharmacies->tellOwner($pharmacy, $title, $message, $validated['status'] === 'approved');
 
         return back()->with('success', 'Pharmacy status updated.');
     }

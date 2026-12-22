@@ -9,13 +9,21 @@ use App\Models\PharmacyInventoryItem;
 use App\Models\PharmacyPrescriptionOrder;
 use App\Models\Prescription;
 use App\Models\User;
+use App\Notifications\PharmacyNotice;
+use App\Services\Patients\PrescriptionImportService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class PharmacyOperationsService
 {
+    private const WRONG_DIGITS_ALLOWED = 5;
+
+    public function __construct(private PharmacyStockService $stock, private PrescriptionImportService $scans) {}
+
     public function approvedPharmacies(): LengthAwarePaginator
     {
         return Pharmacy::query()
@@ -53,7 +61,7 @@ class PharmacyOperationsService
      */
     public function addInventoryItem(User $owner, array $data): PharmacyInventoryItem
     {
-        return $this->pharmacyFor($owner)->inventoryItems()->create($data);
+        return $this->stock->create($this->pharmacyFor($owner)->id, $data, $owner);
     }
 
     /**
@@ -68,9 +76,7 @@ class PharmacyOperationsService
             ->inventoryItems()
             ->findOrFail($inventoryItemId);
 
-        $item->update($data);
-
-        return $item->refresh();
+        return $this->stock->update($item, $data, $owner);
     }
 
     /**
@@ -81,8 +87,10 @@ class PharmacyOperationsService
         return $this->approvedPharmacyFor($owner)
             ->prescriptionOrders()
             ->with([
-                'prescription:id,uuid,prescription_number,created_at',
-                'prescription.medications:id,prescription_id,medicine_id,strength,dosage,duration',
+                'prescription:id,uuid,prescription_number,patient_id,doctor_id,created_at',
+                'prescription.patient:id,name,phone',
+                'prescription.doctor:id,name',
+                'prescription.medications:id,prescription_id,medicine_id,type,strength,dosage,meal_time,duration,advice',
                 'prescription.medications.medicine:id,brand_name,generic_name,strength',
             ])
             ->orderByDesc('received_at')
@@ -96,43 +104,201 @@ class PharmacyOperationsService
         string $prescriptionUuid,
         int $pharmacyId,
     ): PharmacyPrescriptionOrder {
-        try {
-            return DB::transaction(function () use ($patient, $prescriptionUuid, $pharmacyId): PharmacyPrescriptionOrder {
-                $prescription = Prescription::query()
-                    ->where('uuid', $prescriptionUuid)
-                    ->whereHas('patient', fn ($query) => $query->where('user_id', $patient->id))
-                    ->lockForUpdate()
-                    ->firstOrFail();
+        $order = DB::transaction(function () use ($patient, $prescriptionUuid, $pharmacyId): PharmacyPrescriptionOrder {
+            $prescription = Prescription::query()
+                ->where('uuid', $prescriptionUuid)
+                ->whereHas('patient', fn ($query) => $query->where('user_id', $patient->id))
+                ->lockForUpdate()
+                ->firstOrFail();
 
-                if ($prescription->status !== 'issued') {
-                    throw new PharmacyOperationException(
-                        'Only issued prescriptions can be shared with a pharmacy.',
-                    );
-                }
+            if ($prescription->status !== 'issued') {
+                throw new PharmacyOperationException(
+                    'Only issued prescriptions can be shared with a pharmacy.',
+                );
+            }
 
-                $pharmacy = Pharmacy::query()
-                    ->whereKey($pharmacyId)
-                    ->where('status', 'approved')
-                    ->firstOrFail();
+            // The locked prescription keeps two requests from both passing this check.
+            if ($this->activeOrder($prescription) !== null) {
+                throw new PharmacyOperationException(
+                    'This prescription has already been shared with a pharmacy.',
+                );
+            }
 
-                return $pharmacy->prescriptionOrders()->create([
-                    'prescription_id' => $prescription->id,
-                    'status'          => 'received',
-                    'received_at'     => now(),
-                ]);
-            });
-        } catch (UniqueConstraintViolationException $exception) {
+            $pharmacy = Pharmacy::query()
+                ->whereKey($pharmacyId)
+                ->where('status', 'approved')
+                ->firstOrFail();
+
+            return $this->newOrder($pharmacy, $prescription);
+        });
+
+        $this->tell($order->pharmacy->owner, new PharmacyNotice(
+            'pharmacy_prescription_received',
+            'New prescription received',
+            "Prescription {$order->prescription->prescription_number} is waiting for your review.",
+            route('pharmacy.prescriptions.show', $order->id, false),
+        ));
+
+        return $order;
+    }
+
+    /**
+     * Opens a prescription for a patient at the counter, from its QR code. Holding the code is the permission.
+     */
+    public function receiveByScan(User $owner, string $scanned): PharmacyPrescriptionOrder
+    {
+        $pharmacy = $this->approvedPharmacyFor($owner);
+        $prescription = $this->scans->findByScan($scanned);
+
+        if ($prescription === null) {
+            throw new PharmacyOperationException('This QR code is not a valid prescription, or it has expired.', 422);
+        }
+
+        return $this->receiveAtCounter($pharmacy, $prescription);
+    }
+
+    /**
+     * Finds a prescription by its ID. The IDs run in sequence, so one that was not sent to this
+     * pharmacy also needs the last four digits of the patient's mobile number.
+     */
+    public function receiveByNumber(User $owner, string $number, ?string $lastDigits): PharmacyPrescriptionOrder
+    {
+        $pharmacy = $this->approvedPharmacyFor($owner);
+        $prescription = Prescription::query()->with('patient')->where('prescription_number', trim($number))->first();
+        $known = $prescription === null ? null : $pharmacy->prescriptionOrders()
+            ->where('prescription_id', $prescription->id)->latest('id')->first();
+
+        if ($known !== null && ($known->status !== 'cancelled' || blank($lastDigits))) {
+            return $known;
+        }
+
+        if (blank($lastDigits)) {
             throw new PharmacyOperationException(
-                'This prescription has already been shared with a pharmacy.',
+                'This prescription was not sent to your pharmacy. Enter the last 4 digits of the patient’s mobile number too, or scan the QR code.',
+                422,
             );
         }
+
+        $limit = "pharmacy-lookup:{$pharmacy->id}:".Str::lower(trim($number));
+
+        if (RateLimiter::tooManyAttempts($limit, self::WRONG_DIGITS_ALLOWED)) {
+            throw new PharmacyOperationException('Too many wrong tries for this prescription. Scan the QR code, or try again tomorrow.', 429);
+        }
+
+        $digits = preg_replace('/\D/', '', (string) $prescription?->patient?->phone);
+
+        if (strlen($digits) < 4 || ! hash_equals(substr($digits, -4), $lastDigits)) {
+            RateLimiter::hit($limit, 86400);
+
+            throw new PharmacyOperationException('No prescription matches this ID and mobile number.', 422);
+        }
+
+        return $this->receiveAtCounter($pharmacy, $prescription);
+    }
+
+    public function cancelPrescription(User $owner, int $orderId, string $reason): PharmacyPrescriptionOrder
+    {
+        $order = $this->cancel($this->approvedPharmacyFor($owner)->prescriptionOrders()->getQuery(), $orderId, ['received', 'processing'], 'pharmacy', $reason);
+
+        $this->tellPatient($order, 'Your prescription order was cancelled', "{$order->pharmacy->name} cancelled the order for prescription {$order->prescription->prescription_number}. Reason: {$reason}. You can send it to another pharmacy.", '#E53935');
+
+        return $order;
+    }
+
+    /** A patient may change their mind until the pharmacy starts working on the order. */
+    public function cancelByPatient(User $patient, string $prescriptionUuid): PharmacyPrescriptionOrder
+    {
+        $prescription = Prescription::query()->where('uuid', $prescriptionUuid)
+            ->whereHas('patient', fn ($query) => $query->where('user_id', $patient->id))->firstOrFail();
+        $order = $this->activeOrder($prescription) ?? abort(404);
+        $order = $this->cancel(PharmacyPrescriptionOrder::query(), $order->id, ['received'], 'patient', 'Cancelled by the patient');
+
+        $this->tell($order->pharmacy->owner, new PharmacyNotice(
+            'pharmacy_prescription_cancelled',
+            'A patient cancelled an order',
+            "Prescription {$prescription->prescription_number} was cancelled by the patient.",
+            route('pharmacy.prescriptions.show', $order->id, false),
+            '#E53935',
+        ));
+
+        return $order;
+    }
+
+    private function receiveAtCounter(Pharmacy $pharmacy, Prescription $prescription): PharmacyPrescriptionOrder
+    {
+        return DB::transaction(function () use ($pharmacy, $prescription): PharmacyPrescriptionOrder {
+            $prescription = Prescription::query()->lockForUpdate()->findOrFail($prescription->id);
+            $active = $this->activeOrder($prescription);
+
+            if ($active?->pharmacy_id === $pharmacy->id) {
+                return $active;
+            }
+
+            if ($active !== null) {
+                throw new PharmacyOperationException($active->status === 'dispensed'
+                    ? 'This prescription has already been dispensed by another pharmacy.'
+                    : 'This prescription is already with another pharmacy. The patient can cancel that order first.');
+            }
+
+            if ($prescription->status !== 'issued') {
+                throw new PharmacyOperationException('This prescription is no longer active.');
+            }
+
+            return $this->newOrder($pharmacy, $prescription);
+        });
+    }
+
+    private function activeOrder(Prescription $prescription): ?PharmacyPrescriptionOrder
+    {
+        return $prescription->pharmacyOrders()->where('status', '!=', 'cancelled')->latest('id')->first();
+    }
+
+    private function newOrder(Pharmacy $pharmacy, Prescription $prescription): PharmacyPrescriptionOrder
+    {
+        return $pharmacy->prescriptionOrders()->create([
+            'prescription_id' => $prescription->id,
+            'status'          => 'received',
+            'received_at'     => now(),
+        ]);
+    }
+
+    /**
+     * @param  Builder<PharmacyPrescriptionOrder>  $orders
+     * @param  list<string>  $from
+     */
+    private function cancel(Builder $orders, int $orderId, array $from, string $by, string $reason): PharmacyPrescriptionOrder
+    {
+        return DB::transaction(function () use ($orders, $orderId, $from, $by, $reason): PharmacyPrescriptionOrder {
+            $order = $orders->lockForUpdate()->findOrFail($orderId);
+
+            if (! in_array($order->status, $from, true)) {
+                throw new PharmacyOperationException($by === 'patient' && $order->status === 'processing'
+                    ? 'The pharmacy is already preparing this order. Please call the pharmacy to cancel it.'
+                    : 'This order can no longer be cancelled.');
+            }
+
+            $order->update(['status' => 'cancelled', 'cancelled_at' => now(), 'cancelled_by' => $by, 'cancel_reason' => $reason]);
+
+            return $order->refresh();
+        });
+    }
+
+    private function tellPatient(PharmacyPrescriptionOrder $order, string $title, string $message, string $color = '#1E88E5'): void
+    {
+        $this->tell($order->prescription?->patient?->user, new PharmacyNotice('pharmacy_order_update', $title, $message, route('prescriptions.index', [], false), $color));
+    }
+
+    /** A notification problem must never undo or block pharmacy work. */
+    private function tell(?User $user, PharmacyNotice $notice): void
+    {
+        defer(fn () => rescue(fn () => $user?->notify($notice)));
     }
 
     public function startPrescriptionProcessing(User $owner, int $orderId): PharmacyPrescriptionOrder
     {
         $pharmacy = $this->approvedPharmacyFor($owner);
 
-        return DB::transaction(function () use ($pharmacy, $orderId): PharmacyPrescriptionOrder {
+        $order = DB::transaction(function () use ($pharmacy, $orderId): PharmacyPrescriptionOrder {
             $order = $pharmacy->prescriptionOrders()
                 ->lockForUpdate()
                 ->findOrFail($orderId);
@@ -143,10 +309,14 @@ class PharmacyOperationsService
                 );
             }
 
-            $order->update(['status' => 'processing']);
+            $order->update(['status' => 'processing', 'processing_at' => now()]);
 
             return $order->refresh();
         });
+
+        $this->tellPatient($order, 'Your medicines are being prepared', "{$pharmacy->name} is preparing prescription {$order->prescription->prescription_number}.");
+
+        return $order;
     }
 
     /**
@@ -159,7 +329,7 @@ class PharmacyOperationsService
     ): PharmacyPrescriptionOrder {
         $pharmacy = $this->approvedPharmacyFor($owner);
 
-        return DB::transaction(function () use ($owner, $pharmacy, $orderId, $items): PharmacyPrescriptionOrder {
+        $order = DB::transaction(function () use ($owner, $pharmacy, $orderId, $items): PharmacyPrescriptionOrder {
             $order = $pharmacy->prescriptionOrders()
                 ->lockForUpdate()
                 ->findOrFail($orderId);
@@ -170,18 +340,11 @@ class PharmacyOperationsService
                 );
             }
 
-            foreach ($items as $itemData) {
+            // Always lock in the same order, so two orders cannot wait for each other.
+            foreach (collect($items)->sortBy('inventory_item_id') as $itemData) {
                 $inventoryItem = $pharmacy->inventoryItems()
-                    ->lockForUpdate()
                     ->findOrFail($itemData['inventory_item_id']);
-
-                if ($inventoryItem->stock_quantity < $itemData['quantity']) {
-                    throw new PharmacyOperationException(
-                        "Insufficient stock for {$inventoryItem->medicine_name}.",
-                    );
-                }
-
-                $inventoryItem->decrement('stock_quantity', $itemData['quantity']);
+                $inventoryItem = $this->stock->remove($inventoryItem, $itemData['quantity'], 'dispensed', $owner, ['order_id' => $order->id]);
 
                 PharmacyDispense::query()->create([
                     'pharmacy_id'                    => $pharmacy->id,
@@ -202,6 +365,10 @@ class PharmacyOperationsService
 
             return $order->refresh();
         });
+
+        $this->tellPatient($order, 'Your medicines were dispensed', "{$pharmacy->name} dispensed prescription {$order->prescription->prescription_number}.", '#4CAF50');
+
+        return $order;
     }
 
     public function prescriptionOrderForBill(User $owner, int $orderId): PharmacyPrescriptionOrder
@@ -248,7 +415,7 @@ class PharmacyOperationsService
         return $pharmacy;
     }
 
-    private function approvedPharmacyFor(User $owner): Pharmacy
+    public function approvedPharmacyFor(User $owner): Pharmacy
     {
         $pharmacy = $this->pharmacyFor($owner);
 

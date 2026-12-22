@@ -94,8 +94,13 @@ Route::middleware(['auth', 'verified', 'role.redirect:Admin,Pharmacy'])
             ->name('inventory.stock');
 
         Route::resource('inventory', PharmacyInventoryItemController::class)
-            ->only(['index', 'store', 'update', 'destroy'])
-            ->parameters(['inventory' => 'inventoryItem']);
+            ->only(['index', 'show', 'store', 'update', 'destroy'])
+            ->parameters(['inventory' => 'inventoryItem'])
+            ->whereNumber('inventoryItem');
+        Route::post('inventory/{inventoryItem}/receive', [PharmacyInventoryItemController::class, 'receive'])
+            ->name('inventory.receive');
+        Route::put('inventory/{inventoryItem}/batches/{batch}', [PharmacyInventoryItemController::class, 'updateBatch'])
+            ->whereNumber('batch')->name('inventory.batches.update');
     });
 
 Route::middleware(['auth', 'role.redirect:Admin'])->prefix('admin')->name('admin.')->group(function () {

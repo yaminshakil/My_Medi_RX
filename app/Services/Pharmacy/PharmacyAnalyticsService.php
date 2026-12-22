@@ -220,6 +220,10 @@ class PharmacyAnalyticsService
 
     /**
      * @return array{
+     *     status: string|null,
+     *     rejectionReason: string|null,
+     *     expiryDays: int,
+     *     expired: int,
      *     todayPrescriptions: int,
      *     pendingPrescriptions: int,
      *     medicinesDispensedToday: int,
@@ -234,6 +238,10 @@ class PharmacyAnalyticsService
     {
         if ($pharmacy === null) {
             return [
+                'status'                  => null,
+                'rejectionReason'         => null,
+                'expiryDays'              => 30,
+                'expired'                 => 0,
                 'todayPrescriptions'      => 0,
                 'pendingPrescriptions'    => 0,
                 'medicinesDispensedToday' => 0,
@@ -250,6 +258,10 @@ class PharmacyAnalyticsService
         $today = today();
 
         return [
+            'status'             => $pharmacy->status,
+            'rejectionReason'    => $pharmacy->rejection_reason,
+            'expiryDays'         => $pharmacy->expiry_alert_days,
+            'expired'            => (clone $inventory)->where('stock_quantity', '>', 0)->expired()->count(),
             'todayPrescriptions' => (clone $prescriptionOrders)
                 ->whereDate('received_at', $today)
                 ->count(),
@@ -265,7 +277,7 @@ class PharmacyAnalyticsService
                 ->count(),
             'expiringSoon' => (clone $inventory)
                 ->where('stock_quantity', '>', 0)
-                ->whereBetween('expiry_date', [$today, $today->copy()->addDays(30)])
+                ->expiringWithin($pharmacy->expiry_alert_days)
                 ->count(),
             'lowStockItems' => (clone $inventory)
                 ->whereColumn('stock_quantity', '<=', 'reorder_level')
@@ -282,7 +294,7 @@ class PharmacyAnalyticsService
                 ->all(),
             'expiringSoonItems' => (clone $inventory)
                 ->where('stock_quantity', '>', 0)
-                ->whereBetween('expiry_date', [$today, $today->copy()->addDays(30)])
+                ->expiringWithin($pharmacy->expiry_alert_days)
                 ->orderBy('expiry_date')
                 ->limit(5)
                 ->get()

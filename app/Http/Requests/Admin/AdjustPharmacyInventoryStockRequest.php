@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\PharmacyInventoryItem;
+use App\Services\PharmacyInventoryAdminService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -27,6 +28,12 @@ class AdjustPharmacyInventoryStockRequest extends FormRequest
         return [
             'direction' => ['required', Rule::in(['increase', 'decrease'])],
             'quantity'  => ['required', 'integer', 'min:1', 'max:10000000'],
+            'reason'    => ['nullable', Rule::in(PharmacyInventoryAdminService::REASONS[$this->input('direction') === 'increase' ? 'increase' : 'decrease'])],
+            'batch_id'  => ['nullable', 'integer', Rule::exists('pharmacy_stock_batches', 'id')
+                ->where('pharmacy_inventory_item_id', $this->route('inventoryItem')?->id)],
+            'supplier_id' => ['nullable', 'integer', Rule::exists('pharmacy_suppliers', 'id')
+                ->where('pharmacy_id', $this->route('inventoryItem')?->pharmacy_id)],
+            'note' => ['nullable', 'string', 'max:500'],
         ];
     }
 }

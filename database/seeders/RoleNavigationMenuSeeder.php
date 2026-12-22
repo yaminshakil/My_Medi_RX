@@ -47,7 +47,11 @@ class RoleNavigationMenuSeeder extends Seeder
         '/patient/security'             => ['name' => 'Privacy Lock', 'bn' => 'গোপনীয়তা লক', 'icon' => 'Fingerprint', 'order' => 9, 'roles' => ['Patient']],
         '/vaccination-schedules'        => ['name' => 'Vaccination Timetable', 'bn' => 'টিকার সময়সূচি', 'icon' => 'Syringe', 'order' => 9, 'roles' => ['Admin']],
         '/admin/pateint/profile'        => ['name' => 'My Profile', 'bn' => 'আমার প্রোফাইল', 'icon' => 'UserRound', 'order' => 10, 'roles' => ['Patient']],
+        '/pharmacy/prescriptions'       => ['name' => 'Prescription Orders', 'bn' => 'প্রেসক্রিপশন অর্ডার', 'icon' => 'ClipboardList', 'order' => 2, 'roles' => ['Pharmacy']],
         '/admin/inventory'              => ['name' => 'Inventory & Stock', 'bn' => 'ইনভেন্টরি ও স্টক', 'icon' => 'Boxes', 'order' => 9, 'roles' => ['Pharmacy']],
+        '/pharmacy/stock-history'       => ['name' => 'Stock History', 'bn' => 'স্টকের ইতিহাস', 'icon' => 'History', 'order' => 10, 'roles' => ['Pharmacy']],
+        '/pharmacy/suppliers'           => ['name' => 'Suppliers', 'bn' => 'সরবরাহকারী', 'icon' => 'Truck', 'order' => 11, 'roles' => ['Pharmacy']],
+        '/pharmacy/profile'             => ['name' => 'Pharmacy Profile', 'bn' => 'ফার্মেসির প্রোফাইল', 'icon' => 'Store', 'order' => 12, 'roles' => ['Pharmacy']],
     ];
 
     public function run(): void

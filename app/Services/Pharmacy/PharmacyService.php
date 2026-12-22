@@ -3,11 +3,15 @@
 namespace App\Services\Pharmacy;
 
 use App\Exceptions\PharmacyConflictException;
+use App\Models\Pharmacist;
 use App\Models\Pharmacy;
 use App\Models\PharmacyLicense;
 use App\Models\User;
+use App\Notifications\PharmacyNotice;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -15,6 +19,9 @@ use Throwable;
 
 class PharmacyService
 {
+    /** Everything except the name may change after approval, because the licence was checked against the name. */
+    private const DETAILS = ['phone', 'email', 'description', 'expiry_alert_days'];
+
     /**
      * @param array{
      *     name: string,
@@ -65,6 +72,7 @@ class PharmacyService
             throw new PharmacyConflictException('Register a pharmacy before uploading its license document.');
         }
 
+        $this->ensureNotSuspended($pharmacy);
         $path = $document->store('pharmacies/licenses', 'local');
 
         if (! is_string($path)) {
@@ -72,7 +80,7 @@ class PharmacyService
         }
 
         try {
-            return DB::transaction(fn (): PharmacyLicense => $pharmacy->licenses()->create([
+            $license = DB::transaction(fn (): PharmacyLicense => $pharmacy->licenses()->create([
                 'license_number' => $data['license_number'],
                 'license_type'   => $data['license_type'],
                 'issued_date'    => $data['issued_date'] ?? null,
@@ -80,10 +88,121 @@ class PharmacyService
                 'document'       => $path,
                 'status'         => 'pending',
             ]));
+            $this->submit($pharmacy);
+
+            return $license;
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($path);
 
             throw $exception;
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function saveProfile(User $owner, array $data, ?UploadedFile $logo = null): Pharmacy
+    {
+        $pharmacy = $owner->pharmacy()->first() ?? $this->register($owner, $data);
+        $this->ensureNotSuspended($pharmacy);
+        $oldLogo = $pharmacy->logo;
+        $newLogo = $logo?->store('pharmacies/logos', 'public') ?: null;
+
+        DB::transaction(function () use ($pharmacy, $data, $newLogo): void {
+            $pharmacy->update([
+                ...Arr::only($data, self::DETAILS),
+                ...($pharmacy->isApproved() ? [] : ['name' => $data['name']]),
+                ...($newLogo ? ['logo' => $newLogo] : []),
+            ]);
+            $pharmacy->address()->updateOrCreate([], [...$data['address'], 'is_primary' => true]);
+        });
+
+        if ($newLogo && $oldLogo) {
+            Storage::disk('public')->delete($oldLogo);
+        }
+
+        if ($pharmacy->isRejected()) {
+            $this->submit($pharmacy);
+        }
+
+        return $pharmacy;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function addPharmacist(Pharmacy $pharmacy, array $data, UploadedFile $document): Pharmacist
+    {
+        $this->ensureNotSuspended($pharmacy);
+        $path = $document->store('pharmacies/pharmacists', 'local');
+
+        if (! is_string($path)) {
+            throw new RuntimeException('The pharmacist document could not be stored.');
+        }
+
+        $pharmacist = DB::transaction(function () use ($pharmacy, $data, $path): Pharmacist {
+            $isPrimary = ($data['is_primary'] ?? false) || $pharmacy->pharmacists()->doesntExist();
+
+            if ($isPrimary) {
+                $pharmacy->pharmacists()->update(['is_primary' => false]);
+            }
+
+            return $pharmacy->pharmacists()->create([
+                ...$data,
+                'registration_document' => $path,
+                'is_primary'            => $isPrimary,
+                'status'                => 'pending',
+            ]);
+        });
+        $this->submit($pharmacy);
+
+        return $pharmacist;
+    }
+
+    public function ensureNotSuspended(Pharmacy $pharmacy): void
+    {
+        abort_if($pharmacy->isSuspended(), 403, 'This pharmacy is suspended. Please contact support.');
+    }
+
+    /** What an administrator needs before approving, that is still missing. */
+    public function missingForApproval(Pharmacy $pharmacy): ?string
+    {
+        return match (true) {
+            $pharmacy->licenses()->valid()->doesntExist()       => 'Verify at least one current pharmacy license before approving this pharmacy.',
+            $pharmacy->licenses()->pending()->exists()          => 'Review all pending pharmacy licenses before approving this pharmacy.',
+            $pharmacy->pharmacists()->verified()->doesntExist() => 'Verify at least one pharmacist before approving this pharmacy.',
+            $pharmacy->pharmacists()->pending()->exists()       => 'Review all pending pharmacists before approving this pharmacy.',
+            default                                             => null,
+        };
+    }
+
+    /** Puts a corrected pharmacy back in the queue, and tells administrators once there is something to check. */
+    private function submit(Pharmacy $pharmacy): void
+    {
+        if ($pharmacy->isRejected()) {
+            $pharmacy->update(['status' => 'pending', 'rejection_reason' => null]);
+        }
+
+        if ($pharmacy->licenses()->doesntExist() || $pharmacy->pharmacists()->doesntExist()) {
+            return;
+        }
+
+        $notice = new PharmacyNotice(
+            'pharmacy_submitted',
+            'Pharmacy documents to check',
+            "{$pharmacy->name} has uploaded documents to check.",
+            route('admin.pharmacies.show', $pharmacy->id, false),
+        );
+        defer(fn () => rescue(fn () => Notification::send(
+            User::query()->whereHas('roles', fn ($query) => $query->where('name', 'Admin'))->get(),
+            $notice,
+        )), "pharmacy-submitted-{$pharmacy->id}");
+    }
+
+    /** Tells the pharmacy about a decision. A mail problem must not undo the decision. */
+    public function tellOwner(Pharmacy $pharmacy, string $title, string $message, bool $good): void
+    {
+        $notice = new PharmacyNotice('pharmacy_reviewed', $title, $message, route('pharmacy.profile', [], false), $good ? '#4CAF50' : '#E53935', true);
+        defer(fn () => rescue(fn () => $pharmacy->owner?->notify($notice)));
     }
 }

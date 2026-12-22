@@ -63,7 +63,7 @@ class PharmacyManagementTest extends TestCase
         ]);
     }
 
-    public function test_admin_can_approve_a_pharmacy_after_verifying_a_current_license(): void
+    public function test_admin_can_approve_a_pharmacy_after_verifying_its_license_and_pharmacist(): void
     {
         $admin = $this->userWithRole('Admin');
         $pharmacy = $this->createPharmacy($this->userWithRole('Pharmacy'));
@@ -75,10 +75,15 @@ class PharmacyManagementTest extends TestCase
             'document'       => 'pharmacies/licenses/license.pdf',
             'status'         => 'verified',
         ]);
+        $approve = fn () => $this->actingAs($admin)->patch(route('admin.pharmacies.status', $pharmacy), ['status' => 'approved']);
 
-        $response = $this->actingAs($admin)->patch(route('admin.pharmacies.status', $pharmacy), [
-            'status' => 'approved',
+        $approve()->assertSessionHasErrors(['status' => 'Verify at least one pharmacist before approving this pharmacy.']);
+
+        $pharmacy->pharmacists()->create([
+            'name' => 'Test Pharmacist', 'registration_number' => 'A-1', 'registration_document' => 'x.pdf', 'status' => 'verified',
         ]);
+
+        $response = $approve();
 
         $response->assertSessionHas('success', 'Pharmacy status updated.');
         $this->assertDatabaseHas('pharmacies', [

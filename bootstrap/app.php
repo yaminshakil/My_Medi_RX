@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureActiveSubscription;
 use App\Http\Middleware\EnsureAdminApiRole;
 use App\Http\Middleware\EnsureHospitalIsApproved;
+use App\Http\Middleware\EnsurePharmacyIsApproved;
 use App\Http\Middleware\EnsureProfileExists;
 use App\Http\Middleware\EnsureRecordsUnlocked;
 use App\Http\Middleware\HandleAppearance;
@@ -50,6 +51,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'subscription'       => EnsureActiveSubscription::class,
             'admin.api'          => EnsureAdminApiRole::class,
             'hospital.approved'  => EnsureHospitalIsApproved::class,
+            'pharmacy.approved'  => EnsurePharmacyIsApproved::class,
         ]);
 
         // The theme cookie is written by the browser, so it is stored unencrypted.

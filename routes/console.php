@@ -13,3 +13,4 @@ Schedule::command('medications:send-dose-reminders')->everyMinute()->withoutOver
 Schedule::command('medications:generate-doses')->hourly()->withoutOverlapping(30);
 Schedule::command('patients:backup')->weeklyOn(5, '03:00')->withoutOverlapping(120);
 Schedule::command('patients:send-care-reminders')->dailyAt('09:00')->withoutOverlapping(30);
+Schedule::command('pharmacies:send-stock-alerts')->dailyAt('08:00')->withoutOverlapping(30);

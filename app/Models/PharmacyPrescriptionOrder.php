@@ -13,14 +13,20 @@ class PharmacyPrescriptionOrder extends Model
         'prescription_id',
         'status',
         'received_at',
+        'processing_at',
         'dispensed_at',
+        'cancelled_at',
+        'cancelled_by',
+        'cancel_reason',
     ];
 
     protected function casts(): array
     {
         return [
-            'received_at'  => 'datetime',
-            'dispensed_at' => 'datetime',
+            'received_at'   => 'datetime',
+            'dispensed_at'  => 'datetime',
+            'processing_at' => 'datetime',
+            'cancelled_at'  => 'datetime',
         ];
     }
 
@@ -31,7 +37,8 @@ class PharmacyPrescriptionOrder extends Model
 
     public function prescription(): BelongsTo
     {
-        return $this->belongsTo(Prescription::class);
+        // The pharmacy keeps its record even after the doctor removes the prescription.
+        return $this->belongsTo(Prescription::class)->withTrashed();
     }
 
     public function dispenses(): HasMany

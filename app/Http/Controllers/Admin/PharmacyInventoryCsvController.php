@@ -18,7 +18,7 @@ class PharmacyInventoryCsvController extends Controller
     {
         return response()->streamDownload(function (): void {
             $output = fopen('php://output', 'wb');
-            fputcsv($output, PharmacyInventoryCsvService::HEADERS, ',', '"', '');
+            fputcsv($output, [...PharmacyInventoryCsvService::HEADERS, ...PharmacyInventoryCsvService::EXTRA_HEADERS], ',', '"', '');
             fclose($output);
         }, 'pharmacy-inventory-template.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
@@ -29,7 +29,7 @@ class PharmacyInventoryCsvController extends Controller
 
         return response()->streamDownload(function () use ($query): void {
             $output = fopen('php://output', 'wb');
-            fputcsv($output, PharmacyInventoryCsvService::HEADERS, ',', '"', '');
+            fputcsv($output, [...PharmacyInventoryCsvService::HEADERS, ...PharmacyInventoryCsvService::EXTRA_HEADERS], ',', '"', '');
 
             foreach ($query->lazy(500) as $item) {
                 fputcsv($output, [
@@ -42,6 +42,9 @@ class PharmacyInventoryCsvController extends Controller
                     $item->stock_quantity,
                     $item->reorder_level,
                     $item->expiry_date?->toDateString(),
+                    $this->spreadsheetSafe($item->dosage_form),
+                    $this->spreadsheetSafe($item->manufacturer),
+                    $item->batches->count() === 1 ? $this->spreadsheetSafe($item->batches->first()->batch_number) : null,
                 ], ',', '"', '');
             }
 
@@ -80,6 +83,7 @@ class PharmacyInventoryCsvController extends Controller
         $stockStatus = $filters['stock_status'] ?? 'all';
 
         return PharmacyInventoryItem::query()
+            ->with(['batches' => fn ($query) => $query->where('quantity', '>', 0)])
             ->when(! $isAdmin, fn (Builder $query) => $query->where('pharmacy_id', $pharmacy->id))
             ->when(
                 $isAdmin && ($filters['pharmacy_id'] ?? '') !== '',
@@ -96,11 +100,8 @@ class PharmacyInventoryCsvController extends Controller
             })
             ->when($stockStatus === 'low', fn (Builder $query) => $query->whereColumn('stock_quantity', '<=', 'reorder_level'))
             ->when($stockStatus === 'out', fn (Builder $query) => $query->where('stock_quantity', 0))
-            ->when($stockStatus === 'expiring', fn (Builder $query) => $query
-                ->whereBetween('expiry_date', [today()->toDateString(), today()->addDays(30)->toDateString()]))
-            ->when($stockStatus === 'expired', fn (Builder $query) => $query
-                ->whereNotNull('expiry_date')
-                ->whereDate('expiry_date', '<', today()->toDateString()))
+            ->when($stockStatus === 'expiring', fn (Builder $query) => $query->expiringWithin($pharmacy?->expiry_alert_days ?? 30))
+            ->when($stockStatus === 'expired', fn (Builder $query) => $query->expired())
             ->orderBy('medicine_name')
             ->orderBy('id');
     }

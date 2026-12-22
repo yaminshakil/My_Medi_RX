@@ -13,6 +13,7 @@ import { Input } from "@/Components/ui/input";
 import { Label } from "@/Components/ui/label";
 import { Textarea } from "@/Components/ui/textarea";
 import AppLayout from "@/Layouts/app-layout";
+import { useText } from "@/lib/bilingual";
 import { Head, Link, router, useForm, usePage } from "@inertiajs/react";
 import { FormEvent, useState } from "react";
 
@@ -100,6 +101,7 @@ const statusBadge = (status: string) => (
 );
 
 export default function Show({ pharmacy }: { pharmacy: Pharmacy }) {
+    const { date } = useText();
     const [licenseDialogOpen, setLicenseDialogOpen] = useState(false);
     const [pharmacistDialogOpen, setPharmacistDialogOpen] = useState(false);
     const [selectedLicense, setSelectedLicense] = useState<License | null>(
@@ -462,8 +464,8 @@ export default function Show({ pharmacy }: { pharmacy: Pharmacy }) {
                     </p>
                 )}
 
-                <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-                    <div className="flex flex-col gap-6">
+                <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+                    <div className="flex min-w-0 flex-col gap-6">
                         <Card>
                             <CardHeader>
                                 <CardTitle>Pharmacy profile</CardTitle>
@@ -596,8 +598,11 @@ export default function Show({ pharmacy }: { pharmacy: Pharmacy }) {
                                                     )}
                                                 </td>
                                                 <td className="py-3">
-                                                    {license.expiry_date ||
-                                                        "No expiry date"}
+                                                    {license.expiry_date
+                                                        ? date(
+                                                              license.expiry_date,
+                                                          )
+                                                        : "No expiry date"}
                                                 </td>
                                                 <td className="py-3">
                                                     {statusBadge(
@@ -891,8 +896,9 @@ export default function Show({ pharmacy }: { pharmacy: Pharmacy }) {
                                 of {pharmacy.pharmacists.length}
                             </p>
                             <p className="text-muted-foreground">
-                                At least one valid verified license is required
-                                before approving a pharmacy.
+                                Before approval, a pharmacy needs a verified
+                                license that has not expired and a verified
+                                pharmacist, with no documents left to check.
                             </p>
                         </CardContent>
                     </Card>
