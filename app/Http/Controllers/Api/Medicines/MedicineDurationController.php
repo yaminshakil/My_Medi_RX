@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Eprescription\CreateMedicineDurationRequest;
 use App\Http\Requests\Eprescription\UpdateMedicineDurationRequest;
 use App\Http\Resources\Medicines\MedicineDurationResource;
+use App\Models\MedicineDuration;
 use App\Models\Setting;
 use App\Services\ApiResponseService;
 use App\Services\Eprescriptions\MedicineDurationService;
@@ -61,9 +62,9 @@ class MedicineDurationController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(MedicineDuration $medicine_duration)
     {
-        //
+        return ApiResponseService::success(new MedicineDurationResource($medicine_duration), 'Medicine duration retrieved successfully.');
     }
 
     /**

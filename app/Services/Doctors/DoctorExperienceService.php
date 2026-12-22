@@ -3,6 +3,7 @@
 namespace App\Services\Doctors;
 
 use App\Interfaces\Doctors\DoctorExperienceRepositoryInterface;
+use App\Models\DoctorExperience;
 
 class DoctorExperienceService
 {
@@ -16,6 +17,11 @@ class DoctorExperienceService
     public function listByDoctor(int $doctorId)
     {
         return $this->experienceRepo->allForDoctor($doctorId);
+    }
+
+    public function findForDoctor(int $doctorId, int $id): DoctorExperience
+    {
+        return $this->experienceRepo->findForDoctor($doctorId, $id);
     }
 
     public function createForDoctor(int $doctorId, array $data)

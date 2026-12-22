@@ -8,12 +8,15 @@ use App\Http\Requests\Eprescription\UpdateAppointmentRequest;
 use App\Models\Appointment;
 use App\Models\DoctorAssistant;
 use App\Models\Patient;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\ApiResponseService;
 use App\Services\Eprescriptions\AppointmentService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class AppointmentController extends Controller
 {
@@ -42,9 +45,25 @@ class AppointmentController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request): JsonResponse
     {
-        //
+        $filters = $request->validate([
+            'search'         => ['nullable', 'string', 'max:100'],
+            'status'         => ['nullable', 'in:pending,confirmed,completed,cancelled'],
+            'date'           => ['nullable', 'date'],
+            'per_page'       => ['nullable', 'integer', 'between:1,100'],
+            'sort_by'        => ['nullable', 'in:appointment_number,name,appointment_date,appointment_time,status,city,created_at'],
+            'sort_direction' => ['nullable', 'in:asc,desc'],
+        ]);
+
+        return ApiResponseService::success($this->appointmentService->paginate(
+            $filters['search'] ?? null,
+            (int) ($filters['per_page'] ?? Setting::getValue('records_per_page', 10)),
+            $filters['sort_by'] ?? 'created_at',
+            $filters['sort_direction'] ?? 'desc',
+            $filters['date'] ?? null,
+            $filters['status'] ?? null,
+        ), 'Appointments retrieved successfully!');
     }
 
     /**
@@ -170,31 +189,32 @@ class AppointmentController extends Controller
     {
         Gate::authorize('access', [Patient::class, Patient::find($request->validated('patient_id'))]);
 
+        $appointment = $this->appointmentService->create($request->validated());
+
         try {
-            $data = $request->validated();
-
-            $appointment = $this->appointmentService->create($data);
-
-            $templateSlug = 'appointment_confirmation';
-            $this->appointmentService->appointmentMail($appointment, $templateSlug);
-
-            return ApiResponseService::success(
-                $appointment,
-                'Appointments booked successfully!'
-            );
-        } catch (ValidationException $e) {
-            throw $e;
-        } catch (\Exception $e) {
-            return back()->with('error', 'Doctor does not have a chamber.');
+            $this->appointmentService->appointmentMail($appointment, 'appointment_confirmation');
+        } catch (Throwable $exception) {
+            // The booking stands even when its email cannot be sent.
+            report($exception);
         }
+
+        return ApiResponseService::success(
+            $this->details($appointment),
+            'Appointments booked successfully!'
+        );
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Appointment $appointment): JsonResponse
     {
-        //
+        $this->authorizeAppointment($appointment);
+
+        return ApiResponseService::success(
+            $this->details($appointment->load(['doctor:id,name', 'patient', 'chamber'])),
+            'Appointment retrieved successfully!'
+        );
     }
 
     /**
@@ -211,7 +231,7 @@ class AppointmentController extends Controller
         $appointmentData = $this->appointmentService->find($id);
 
         return ApiResponseService::success(
-            $appointmentData,
+            $this->details($appointmentData),
             'Appointments updated successfully!'
         );
     }
@@ -219,8 +239,35 @@ class AppointmentController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Appointment $appointment): JsonResponse
     {
-        //
+        $this->authorizeAppointment($appointment);
+
+        $this->appointmentService->delete($appointment->id);
+
+        return ApiResponseService::success([], 'Appointment deleted successfully!');
+    }
+
+    /**
+     * The day and time as booked: a UTC timestamp of midnight in Dhaka falls on the day before.
+     *
+     * @return array<string, mixed>
+     */
+    private function details(Appointment $appointment): array
+    {
+        return [
+            ...$appointment->toArray(),
+            'appointment_date' => $appointment->appointment_date->toDateString(),
+            'appointment_time' => $appointment->appointment_time?->format('g:i A'),
+        ];
+    }
+
+    /**
+     * Patients reach their own appointments, doctors and assistants those of their own practice.
+     */
+    private function authorizeAppointment(Appointment $appointment): void
+    {
+        Gate::authorize('access', [Patient::class, $appointment->patient]);
+        abort_if($this->doctor_id !== null && (int) $appointment->doctor_id !== (int) $this->doctor_id, 403, 'This appointment is with another doctor.');
     }
 }

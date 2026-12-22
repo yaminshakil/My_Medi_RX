@@ -13,12 +13,12 @@ Route::post('/auth/password/email', [UserPasswordResetController::class, 'sendRe
 Route::post('/auth/password/reset', [UserPasswordResetController::class, 'reset']);
 Route::post('/auth/password/send-otp', [UserPasswordResetController::class, 'sendOtp'])->middleware('throttle:5,1');
 Route::post('/auth/password/verify-otp', [UserPasswordResetController::class, 'verifyOtp']);
-Route::post('/auth/password/change', [UserPasswordResetController::class, 'changePassword']);
 
 // Protected API routes using Access Token
 
 Route::middleware(['auth:api'])->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::post('/auth/password/change', [UserPasswordResetController::class, 'changePassword'])->middleware('throttle:6,1');
     Route::post('/auth/device-token', [FirebaseDeviceTokenController::class, 'store'])
         ->name('device-token.store');
     Route::get('/user', [AuthController::class, 'user']);

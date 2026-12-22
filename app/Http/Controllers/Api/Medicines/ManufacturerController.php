@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Medicines;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Eprescription\CreateManufacturerRequest;
 use App\Http\Requests\Eprescription\UpdateManufacturerRequest;
+use App\Models\Manufacturer;
 use App\Models\Setting;
 use App\Services\ApiResponseService;
 use App\Services\Eprescriptions\ManufacturerService;
@@ -53,9 +54,9 @@ class ManufacturerController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Manufacturer $manufacturer)
     {
-        //
+        return ApiResponseService::success($manufacturer, 'Manufacturer retrieved successfully.');
     }
 
     /**

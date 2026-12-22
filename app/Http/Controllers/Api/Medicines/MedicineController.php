@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Eprescription\CreateMedicineRequest;
 use App\Http\Requests\Eprescription\UpdateMedicineRequest;
 use App\Http\Resources\Medicines\MedicineResource;
+use App\Models\Medicine;
 use App\Models\Setting;
 use App\Services\ApiResponseService;
 use App\Services\Eprescriptions\MedicineService;
@@ -55,9 +56,9 @@ class MedicineController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Medicine $medicine)
     {
-        //
+        return ApiResponseService::success(new MedicineResource($medicine->load('manufacturer')), 'Medicine retrieved successfully.');
     }
 
     /**

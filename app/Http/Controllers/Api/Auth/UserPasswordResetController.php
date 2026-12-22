@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Auth;
 
+use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\PasswordResetOtpNotification;
@@ -227,6 +228,30 @@ class UserPasswordResetController extends Controller
 
             return ApiResponseService::error($errorMessage);
         }
+    }
+
+    /**
+     * Change the signed-in user's password, once they have proved they know the current one.
+     */
+    public function changePassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'current_password'      => ['required', 'current_password:api'],
+            'password'              => ['required', PasswordRule::defaults()],
+            'password_confirmation' => ['required', 'same:password'],
+        ], [
+            ...RegisteredUserController::MESSAGES,
+            'current_password.required'         => 'Please enter your current password.',
+            'current_password.current_password' => 'Your current password is not correct.',
+        ]);
+
+        // A new remember token signs out browsers that were kept signed in with the old password.
+        $request->user()->forceFill([
+            'password'       => $validated['password'],
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        return ApiResponseService::success([], 'Your password has been changed.');
     }
 
     /**

@@ -151,32 +151,7 @@ class PrescriptionRepository implements PrescriptionRepositoryInterface
 
             $prescription = Prescription::create($data);
 
-            foreach ($data['medications'] as $medicine) {
-                PrescriptionMedicine::create([
-                    'medicine_id'     => $medicine['medicine_id'],
-                    'prescription_id' => $prescription->id,
-                    'type'            => $medicine['type'],
-                    'strength'        => $medicine['strength'],
-                    'dosage'          => $medicine['dosage'],
-                    'duration'        => $medicine['duration'],
-                    'advice'          => $medicine['advice'] ?? null,
-                    'meal_time'       => $medicine['meal_time'] ?? null,
-                ]);
-            }
-
-            // handle gynae history if provided
-            if ($gynae_history['marital_status'] ?? null) {
-                $validatedHistory = $this->validateGynaeHistory($gynae_history);
-                $validatedHistory['prescription_id'] = $prescription->id;
-                $cleaned = array_filter($validatedHistory, function ($value, $key) {
-                    if (in_array($key, ['dysmenorrhea', 'contraceptive_use']) && ! $value) {
-                        return false; // skip if empty or false
-                    }
-
-                    return ! is_null($value) && $value !== '';
-                }, ARRAY_FILTER_USE_BOTH);
-                $this->gynaeHistoryRepo->create($cleaned);
-            }
+            $this->saveDetails($prescription, $data['medications'], $gynae_history);
 
             $this->notifyPatientOfIssuedPrescription($prescription);
 
@@ -196,6 +171,67 @@ class PrescriptionRepository implements PrescriptionRepositoryInterface
                 'line'    => $e->getLine(),
             ]);
             throw $e;
+        }
+    }
+
+    /**
+     * Only a draft can change: what a patient was given stays on record as it was.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function update(int $id, array $data): Prescription
+    {
+        return DB::transaction(function () use ($id, $data): Prescription {
+            $prescription = Prescription::query()->lockForUpdate()->findOrFail($id);
+
+            if ($prescription->status !== 'draft') {
+                throw ValidationException::withMessages(['status' => 'Only a draft can be changed. Write a new prescription instead.']);
+            }
+
+            $gynaeHistory = $data['gynae_history'] ?? [];
+            unset($data['gynae_history']);
+
+            $prescription->update($data);
+            $prescription->medications()->delete();
+            $prescription->gynaeHistory()->delete();
+            $this->saveDetails($prescription, $data['medications'], $gynaeHistory);
+            $this->notifyPatientOfIssuedPrescription($prescription);
+
+            return $prescription;
+        });
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $medications
+     * @param  array<string, mixed>  $gynae_history
+     */
+    private function saveDetails(Prescription $prescription, array $medications, array $gynae_history): void
+    {
+        foreach ($medications as $medicine) {
+            PrescriptionMedicine::create([
+                'medicine_id'     => $medicine['medicine_id'],
+                'prescription_id' => $prescription->id,
+                'type'            => $medicine['type'],
+                'strength'        => $medicine['strength'],
+                'dosage'          => $medicine['dosage'],
+                'duration'        => $medicine['duration'],
+                'advice'          => $medicine['advice'] ?? null,
+                'meal_time'       => $medicine['meal_time'] ?? null,
+            ]);
+        }
+
+        // handle gynae history if provided
+        if ($gynae_history['marital_status'] ?? null) {
+            $validatedHistory = $this->validateGynaeHistory($gynae_history);
+            $validatedHistory['prescription_id'] = $prescription->id;
+            $cleaned = array_filter($validatedHistory, function ($value, $key) {
+                if (in_array($key, ['dysmenorrhea', 'contraceptive_use']) && ! $value) {
+                    return false; // skip if empty or false
+                }
+
+                return ! is_null($value) && $value !== '';
+            }, ARRAY_FILTER_USE_BOTH);
+            $this->gynaeHistoryRepo->create($cleaned);
         }
     }
 

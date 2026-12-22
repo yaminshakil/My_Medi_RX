@@ -21,9 +21,12 @@ class DoctorEducationController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        //
+        return ApiResponseService::success(
+            $this->educationService->listByDoctor($this->ownDoctorId($request)),
+            'Education retrieved successfully.'
+        );
     }
 
     /**
@@ -45,9 +48,12 @@ class DoctorEducationController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
-        //
+        return ApiResponseService::success(
+            $this->educationService->findForDoctor($this->ownDoctorId($request), (int) $id),
+            'Education retrieved successfully.'
+        );
     }
 
     /**

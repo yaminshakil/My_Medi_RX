@@ -2,6 +2,8 @@
 
 namespace App\Interfaces\Eprescriptions;
 
+use App\Models\Prescription;
+
 interface PrescriptionRepositoryInterface
 {
     public function all($filters, $parPage);
@@ -9,6 +11,11 @@ interface PrescriptionRepositoryInterface
     public function find($id);
 
     public function store(array $data);
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function update(int $id, array $data): Prescription;
 
     public function delete($id);
 

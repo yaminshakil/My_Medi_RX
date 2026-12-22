@@ -3,13 +3,16 @@
 namespace App\Http\Controllers\Api\V1\Prescriptions;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Eprescription\CreateEprescriptionRequest;
 use App\Models\Patient;
 use App\Models\Prescription;
 use App\Models\Setting;
 use App\Services\ApiResponseService;
 use App\Services\Eprescriptions\PrescriptionService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Symfony\Component\HttpFoundation\Response;
 
 class PrescriptionController extends Controller
 {
@@ -39,9 +42,17 @@ class PrescriptionController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(CreateEprescriptionRequest $request): JsonResponse
     {
-        //
+        abort_unless($request->user()->hasRole('Doctor'), 403, 'Only a doctor can write a prescription.');
+
+        $prescription = $this->prescriptionService->store($request->validated());
+
+        return ApiResponseService::success(
+            $this->prescriptionService->find($prescription->id),
+            'Prescription created successfully!',
+            Response::HTTP_CREATED
+        );
     }
 
     /**
@@ -60,19 +71,41 @@ class PrescriptionController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * Finish or correct a draft. Once issued, a prescription stays as it was and a new one is written instead.
      */
-    public function update(Request $request, string $id)
+    public function update(CreateEprescriptionRequest $request, string $id): JsonResponse
     {
-        //
+        $prescription = Prescription::findOrFail($id);
+        abort_unless($this->wrote($request, $prescription), 403, 'Only the doctor who wrote this prescription can change it.');
+
+        $this->prescriptionService->update($prescription->id, $request->validated());
+
+        return ApiResponseService::success(
+            $this->prescriptionService->find($prescription->id),
+            'Prescription updated successfully!'
+        );
     }
 
     /**
-     * Remove the specified resource from storage.
+     * A prescription is part of the medical record, so patients can never remove it.
      */
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id): JsonResponse
     {
-        //
+        $prescription = Prescription::findOrFail($id);
+        abort_unless(
+            $request->user()->hasRole('Admin') || $this->wrote($request, $prescription),
+            403,
+            'Only the doctor who wrote this prescription can delete it.'
+        );
+
+        $this->prescriptionService->delete($prescription->id);
+
+        return ApiResponseService::success([], 'Prescription deleted successfully!');
+    }
+
+    private function wrote(Request $request, Prescription $prescription): bool
+    {
+        return $request->user()->hasRole('Doctor') && (int) $prescription->doctor_id === (int) $request->user()->id;
     }
 
     public function getPrescriMedication($id)

@@ -3,6 +3,7 @@
 namespace App\Services\Doctors;
 
 use App\Interfaces\Doctors\DoctorEducationRepositoryInterface;
+use App\Models\DoctorEducation;
 
 class DoctorEducationService
 {
@@ -16,6 +17,11 @@ class DoctorEducationService
     public function listByDoctor(int $doctorId)
     {
         return $this->educationRepo->allForDoctor($doctorId);
+    }
+
+    public function findForDoctor(int $doctorId, int $id): DoctorEducation
+    {
+        return $this->educationRepo->findForDoctor($doctorId, $id);
     }
 
     public function createForDoctor(int $doctorId, array $data)
