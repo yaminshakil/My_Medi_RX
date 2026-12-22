@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AnnouncementController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\SiteSettingsController;
 use Illuminate\Support\Facades\Route;
@@ -11,6 +12,7 @@ Route::get('/settings', SiteSettingsController::class)
 
 Route::middleware('auth:api')
     ->group(function () {
+        Route::get('/announcements', AnnouncementController::class)->name('announcements.index');
         Route::get('/notifications', [NotificationController::class, 'index'])
             ->name('notifications.index');
         Route::patch('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])

@@ -1,3 +1,4 @@
+import { useCan } from "@/lib/can";
 import { Badge } from "@/Components/ui/badge";
 import { Button } from "@/Components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/Components/ui/card";
@@ -101,6 +102,7 @@ const statusBadge = (status: string) => (
 );
 
 export default function Show({ pharmacy }: { pharmacy: Pharmacy }) {
+    const canManage = useCan("users.menu");
     const { date } = useText();
     const [licenseDialogOpen, setLicenseDialogOpen] = useState(false);
     const [pharmacistDialogOpen, setPharmacistDialogOpen] = useState(false);
@@ -387,19 +389,26 @@ export default function Show({ pharmacy }: { pharmacy: Pharmacy }) {
                         </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <Button asChild variant="outline">
-                            <Link
-                                href={route(
-                                    "admin.pharmacies.edit",
-                                    pharmacy.id,
-                                )}
-                            >
-                                Edit profile
-                            </Link>
-                        </Button>
-                        <Button variant="destructive" onClick={removePharmacy}>
-                            Delete pharmacy
-                        </Button>
+                        {canManage && (
+                            <>
+                                <Button asChild variant="outline">
+                                    <Link
+                                        href={route(
+                                            "admin.pharmacies.edit",
+                                            pharmacy.id,
+                                        )}
+                                    >
+                                        Edit profile
+                                    </Link>
+                                </Button>
+                                <Button
+                                    variant="destructive"
+                                    onClick={removePharmacy}
+                                >
+                                    Delete pharmacy
+                                </Button>
+                            </>
+                        )}
                         {!["approved", "suspended"].includes(
                             pharmacy.status,
                         ) && (
@@ -554,9 +563,16 @@ export default function Show({ pharmacy }: { pharmacy: Pharmacy }) {
                                         Review and manage license documents.
                                     </p>
                                 </div>
-                                <Button size="sm" onClick={openNewLicense}>
-                                    Add license
-                                </Button>
+                                {canManage && (
+                                    <>
+                                        <Button
+                                            size="sm"
+                                            onClick={openNewLicense}
+                                        >
+                                            Add license
+                                        </Button>
+                                    </>
+                                )}
                             </CardHeader>
                             <CardContent className="overflow-x-auto">
                                 <table className="w-full min-w-[700px] text-left text-sm">
@@ -662,28 +678,32 @@ export default function Show({ pharmacy }: { pharmacy: Pharmacy }) {
                                                                 Reject
                                                             </Button>
                                                         )}
-                                                        <Button
-                                                            size="sm"
-                                                            variant="outline"
-                                                            onClick={() =>
-                                                                editLicense(
-                                                                    license,
-                                                                )
-                                                            }
-                                                        >
-                                                            Edit
-                                                        </Button>
-                                                        <Button
-                                                            size="sm"
-                                                            variant="destructive"
-                                                            onClick={() =>
-                                                                removeLicense(
-                                                                    license,
-                                                                )
-                                                            }
-                                                        >
-                                                            Delete
-                                                        </Button>
+                                                        {canManage && (
+                                                            <>
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    onClick={() =>
+                                                                        editLicense(
+                                                                            license,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    Edit
+                                                                </Button>
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="destructive"
+                                                                    onClick={() =>
+                                                                        removeLicense(
+                                                                            license,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    Delete
+                                                                </Button>
+                                                            </>
+                                                        )}
                                                     </div>
                                                 </td>
                                             </tr>
@@ -712,9 +732,16 @@ export default function Show({ pharmacy }: { pharmacy: Pharmacy }) {
                                         credentials.
                                     </p>
                                 </div>
-                                <Button size="sm" onClick={openNewPharmacist}>
-                                    Add pharmacist
-                                </Button>
+                                {canManage && (
+                                    <>
+                                        <Button
+                                            size="sm"
+                                            onClick={openNewPharmacist}
+                                        >
+                                            Add pharmacist
+                                        </Button>
+                                    </>
+                                )}
                             </CardHeader>
                             <CardContent className="overflow-x-auto">
                                 <table className="w-full min-w-[800px] text-left text-sm">
@@ -819,28 +846,32 @@ export default function Show({ pharmacy }: { pharmacy: Pharmacy }) {
                                                                     Reject
                                                                 </Button>
                                                             )}
-                                                            <Button
-                                                                size="sm"
-                                                                variant="outline"
-                                                                onClick={() =>
-                                                                    editPharmacist(
-                                                                        pharmacist,
-                                                                    )
-                                                                }
-                                                            >
-                                                                Edit
-                                                            </Button>
-                                                            <Button
-                                                                size="sm"
-                                                                variant="destructive"
-                                                                onClick={() =>
-                                                                    removePharmacist(
-                                                                        pharmacist,
-                                                                    )
-                                                                }
-                                                            >
-                                                                Delete
-                                                            </Button>
+                                                            {canManage && (
+                                                                <>
+                                                                    <Button
+                                                                        size="sm"
+                                                                        variant="outline"
+                                                                        onClick={() =>
+                                                                            editPharmacist(
+                                                                                pharmacist,
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        Edit
+                                                                    </Button>
+                                                                    <Button
+                                                                        size="sm"
+                                                                        variant="destructive"
+                                                                        onClick={() =>
+                                                                            removePharmacist(
+                                                                                pharmacist,
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        Delete
+                                                                    </Button>
+                                                                </>
+                                                            )}
                                                         </div>
                                                     </td>
                                                 </tr>

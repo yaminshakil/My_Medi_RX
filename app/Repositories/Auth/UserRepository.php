@@ -15,7 +15,7 @@ class UserRepository implements UserRepositoryInterface
         return User::all();
     }
 
-    public function paginate($search, $perPage, $role = null): LengthAwarePaginator
+    public function paginate($search, $perPage, $role = null, ?string $status = null): LengthAwarePaginator
     {
         $users = User::query();
 
@@ -23,8 +23,19 @@ class UserRepository implements UserRepositoryInterface
             $users->where(
                 fn ($query) => $query->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('mobile', 'like', "%{$search}%")
             );
         }
+
+        // A suspension with an end date in the past is over.
+        $isOver = fn ($query) => $query->where('status', 'suspended')->where('suspended_until', '<=', now());
+
+        match ($status) {
+            'active'    => $users->where(fn ($query) => $query->where('status', 'active')->orWhere($isOver)),
+            'suspended' => $users->where('status', 'suspended')->where(fn ($query) => $query->whereNull('suspended_until')->orWhere('suspended_until', '>', now())),
+            'inactive'  => $users->where('status', 'inactive'),
+            default     => null,
+        };
 
         if ($role) {
             $users->whereHas('roles', fn ($query) => $query->where('name', $role));
@@ -35,6 +46,8 @@ class UserRepository implements UserRepositoryInterface
             'id'         => $user->id,
             'name'       => $user->name,
             'email'      => $user->email,
+            'mobile'     => $user->mobile,
+            'status'     => $user->currentStatus(),
             'roles'      => $user->roles,
             'created_at' => $user->created_at->format('d M Y'),
         ]);

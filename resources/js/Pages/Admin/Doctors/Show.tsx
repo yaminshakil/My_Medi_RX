@@ -1,3 +1,4 @@
+import { StatusTag } from "@/Components/admin/ui";
 import { AdminPageHeader } from "@/Components/AdminPageHeader";
 import { Avatar, AvatarFallback, AvatarImage } from "@/Components/ui/avatar";
 import { Badge } from "@/Components/ui/badge";
@@ -10,6 +11,7 @@ import {
     CardTitle,
 } from "@/Components/ui/card";
 import AppLayout from "@/Layouts/app-layout";
+import { useText } from "@/lib/bilingual";
 import { type BreadcrumbItem } from "@/types";
 import { Head, router } from "@inertiajs/react";
 import {
@@ -29,6 +31,12 @@ interface DoctorUser {
     mobile: string | null;
     profile_image_url: string | null;
     specialties: DoctorSpecialty[];
+    chambers?: {
+        id: number;
+        name: string;
+        address: string | null;
+        city: string | null;
+    }[];
 }
 
 interface DoctorSpecialty {
@@ -69,6 +77,7 @@ interface DoctorRecord {
     active: boolean;
     featured: boolean;
     created_at: string;
+    verification_status: string;
     user: DoctorUser;
     educations: DoctorEducation[];
     experiences: DoctorExperience[];
@@ -123,6 +132,8 @@ function InfoRow({
 }
 
 export default function Show({ doctor, canManage }: ShowProps) {
+    const { t } = useText();
+    const chambers = doctor.user.chambers ?? [];
     const breadcrumbs: BreadcrumbItem[] = [
         { title: "Doctors", href: route("doctors.index") },
         { title: "Doctor Details", href: "" },
@@ -258,6 +269,57 @@ export default function Show({ doctor, canManage }: ShowProps) {
                                 </div>
                             </div>
                         </div>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="flex flex-wrap items-center justify-between gap-3 text-lg">
+                            {t("Approval and chambers", "অনুমোদন ও চেম্বার")}
+                            <span className="flex items-center gap-2">
+                                <StatusTag
+                                    status={doctor.verification_status}
+                                />
+                                {canManage && (
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() =>
+                                            router.visit(
+                                                route(
+                                                    "admin.doctor-verifications.show",
+                                                    doctor.id,
+                                                ),
+                                            )
+                                        }
+                                    >
+                                        {t("Check documents", "কাগজপত্র যাচাই")}
+                                    </Button>
+                                )}
+                            </span>
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        {chambers.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                {t("No chamber yet.", "এখনো চেম্বার নেই।")}
+                            </p>
+                        ) : (
+                            <ul className="divide-y text-sm">
+                                {chambers.map((chamber) => (
+                                    <li key={chamber.id} className="py-2">
+                                        <p className="font-medium">
+                                            {chamber.name}
+                                        </p>
+                                        <p className="text-muted-foreground">
+                                            {[chamber.address, chamber.city]
+                                                .filter(Boolean)
+                                                .join(", ")}
+                                        </p>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </CardContent>
                 </Card>
 

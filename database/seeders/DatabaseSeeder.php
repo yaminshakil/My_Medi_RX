@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
             PatientRecordsMenuSeeder::class,
             HospitalStaffingSeeder::class,
             RoleNavigationMenuSeeder::class,
+            AdminPanelSeeder::class,
             CountriesTableSeeder::class,
             SettingSeeder::class,
             MedicalSpecialtiesSeeder::class,

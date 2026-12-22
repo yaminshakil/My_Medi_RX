@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Patient;
 use App\Models\Prescription;
 use App\Models\PrescriptionQrCode;
+use App\Models\PrescriptionScan;
 use App\Services\Doctors\SignatureService;
 use App\Services\Eprescriptions\PrescriptionQrService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -28,6 +29,8 @@ class PrescriptionVerificationController extends Controller
         if (request()->user()?->hasRole('Patient')) {
             return redirect()->route('patient.care.medicines', ['scan' => $token]);
         }
+
+        PrescriptionScan::note($qr->prescription_id, 'link', request()->user());
 
         return redirect()->route('prescriptions.qr.pdf', [
             'token' => $token,

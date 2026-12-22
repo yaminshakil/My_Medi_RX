@@ -15,7 +15,7 @@ type RoleForm = {
     permissions: [];
 };
 
-export default function Create({ permissions }) {
+export default function Create({ permissions, permissionLabels }) {
     const { data, setData, post, processing, errors, reset } = useForm<
         Required<RoleForm>
     >({
@@ -45,6 +45,7 @@ export default function Create({ permissions }) {
                         handleSubmit={handleSubmit}
                         processing={processing}
                         permissions={permissions}
+                        permissionLabels={permissionLabels}
                         submitTitle="Create"
                         heading="Add New Role"
                     />

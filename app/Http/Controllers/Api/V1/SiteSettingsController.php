@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Services\Admin\SiteMaintenance;
 use App\Services\ApiResponseService;
 use Illuminate\Http\JsonResponse;
 
@@ -53,6 +54,9 @@ class SiteSettingsController extends Controller
 
         $settings = collect(self::PUBLIC_SETTING_KEYS)
             ->mapWithKeys(fn (string $key): array => [$key => $storedSettings->get($key)]);
+
+        // The app can show the notice before anybody signs in.
+        $settings['maintenance'] = app(SiteMaintenance::class)->status();
 
         return ApiResponseService::success($settings, 'Site settings retrieved successfully.');
     }

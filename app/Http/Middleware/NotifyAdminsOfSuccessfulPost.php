@@ -23,6 +23,13 @@ class NotifyAdminsOfSuccessfulPost
         'patient.security.*',
         'push-subscriptions.*',
         'medication-doses.respond',
+        // Staff work is in the central log.
+        'admin.doctor-verifications.*',
+        'admin.prescription-monitor.*',
+        'admin.announcements.*',
+        'admin.chatbot-knowledge.*',
+        // This one tells the administrators itself.
+        'doctor.verification.*',
     ];
 
     public function handle(Request $request, Closure $next): Response

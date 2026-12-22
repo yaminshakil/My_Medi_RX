@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use OpenAI\Laravel\Facades\OpenAI;
 use RuntimeException;
+use Throwable;
 
 class AiAssistantService
 {
@@ -18,10 +19,18 @@ class AiAssistantService
         'This guidance is AI-generated and does not substitute '
         .'a licensed physician consultation.';
 
+    public function __construct(private readonly ChatbotKnowledge $knowledge) {}
+
     public function chat(User $user, array $data): array
     {
+        if (! $this->knowledge->behaviour()['enabled']) {
+            throw new RuntimeException('The chatbot is switched off.');
+        }
 
-        if (blank(config('openai.api_key'))) {
+        // Without an AI provider the clinic's own knowledge base still answers what it can.
+        $ownAnswer = blank(config('openai.api_key')) ? $this->knowledge->answer($data['message']) : null;
+
+        if (blank(config('openai.api_key')) && $ownAnswer === null) {
             throw new RuntimeException('The AI provider is not configured.');
         }
 
@@ -30,47 +39,12 @@ class AiAssistantService
             $data['sessionId'] ?? null
         );
 
-        $history = $session->messages()
-            ->latest('id')
-            ->limit(12)
-            ->get()
-            ->reverse()
-            ->values();
-
-        $messages = [
-            [
-                'role'    => 'system',
-                'content' => $this->systemPrompt(),
-            ],
-        ];
-
-        foreach ($history as $item) {
-            $messages[] = [
-                'role' => $item->sender === 'ai'
-                    ? 'assistant'
-                    : 'user',
-                'content' => $item->message,
-            ];
-        }
-
-        $messages[] = [
-            'role'    => 'user',
-            'content' => $data['message'],
-        ];
-
-        $response = OpenAI::responses()->create([
-            'model' => config('services.ai_assistant.model'),
-            'input' => $messages,
-            // Health questions are not kept by the provider for later retrieval.
-            'store' => false,
-        ]);
-
-        $reply = trim($response->outputText ?? '');
-
-        if ($reply === '') {
-            throw new RuntimeException(
-                'The AI provider returned an empty response.'
-            );
+        try {
+            $reply = $ownAnswer ?? $this->askProvider($session, $data['message']);
+        } catch (Throwable $exception) {
+            // When the provider fails, someone with an emergency still gets the clinic's advice.
+            report($exception);
+            $reply = $this->knowledge->answer($data['message']) ?? throw $exception;
         }
 
         DB::transaction(function () use (
@@ -102,6 +76,57 @@ class AiAssistantService
             'suggestedActions' => [],
             'disclaimer'       => self::DISCLAIMER,
         ];
+    }
+
+    private function askProvider(AiChatSession $session, string $message): string
+    {
+        $history = $session->messages()
+            ->latest('id')
+            ->limit(12)
+            ->get()
+            ->reverse()
+            ->values();
+
+        $messages = [
+            [
+                'role'    => 'system',
+                'content' => $this->systemPrompt()."\n\n".$this->knowledge->prompt($message),
+            ],
+        ];
+
+        foreach ($history as $item) {
+            $messages[] = [
+                'role' => $item->sender === 'ai'
+                    ? 'assistant'
+                    : 'user',
+                'content' => $item->message,
+            ];
+        }
+
+        $messages[] = [
+            'role'    => 'user',
+            'content' => $message,
+        ];
+
+        $response = OpenAI::responses()->create([
+            'model' => config('services.ai_assistant.model'),
+            'input' => $messages,
+            // Health questions are not kept by the provider for later retrieval.
+            'store' => false,
+        ]);
+
+        $reply = trim($response->outputText ?? '');
+
+        if ($reply === '') {
+            throw new RuntimeException(
+                'The AI provider returned an empty response.'
+            );
+        }
+
+        // Whatever the AI wrote, advice for an emergency comes first.
+        $emergency = $this->knowledge->emergencyAdvice($message);
+
+        return $emergency !== null ? $emergency."\n\n".$reply : $reply;
     }
 
     /**

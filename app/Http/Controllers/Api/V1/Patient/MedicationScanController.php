@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Patient;
 use App\Http\Controllers\Controller;
 use App\Models\Patient;
 use App\Models\PatientMedication;
+use App\Models\PrescriptionScan;
 use App\Services\Patients\PrescriptionImportService;
 use App\Services\Patients\PrescriptionOcrService;
 use Illuminate\Http\JsonResponse;
@@ -37,6 +38,7 @@ class MedicationScanController extends Controller
         }
 
         $result = $imports->import($prescription, $patient);
+        PrescriptionScan::note($prescription->id, 'patient', $request->user());
 
         return response()->json([
             'message' => $result['added'] > 0

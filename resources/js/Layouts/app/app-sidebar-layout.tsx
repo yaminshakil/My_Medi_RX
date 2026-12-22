@@ -1,3 +1,4 @@
+import { AnnouncementBanner } from "@/Components/AnnouncementBanner";
 import { AppContent } from "@/Components/app-content";
 import { AppShell } from "@/Components/app-shell";
 import { AppSidebar } from "@/Components/app-sidebar";
@@ -14,6 +15,7 @@ export default function AppSidebarLayout({
             <AppSidebar />
             <AppContent variant="sidebar" className="overflow-x-hidden">
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
+                <AnnouncementBanner />
                 {children}
             </AppContent>
         </AppShell>

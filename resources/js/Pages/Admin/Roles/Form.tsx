@@ -2,14 +2,16 @@ import MainForm from "@/Components/Form/MainForm";
 import InputError from "@/Components/input-error";
 import { Input } from "@/Components/ui/input";
 import { Label } from "@/Components/ui/label";
+import { useText } from "@/lib/bilingual";
 import { router } from "@inertiajs/react";
 
 interface FormProps {
-    data: unknown;
+    data: { name: string; permissions: string[] };
     setData: (key: string, value: unknown) => void;
     errors: Record<string, string>;
     handleSubmit: (e: React.FormEvent) => void;
-    permissions: [];
+    permissions: string[];
+    permissionLabels?: Record<string, { en: string; bn: string }>;
     processing: boolean;
     submitTitle: string;
     heading: string;
@@ -21,10 +23,30 @@ export default function Form({
     errors,
     handleSubmit,
     permissions,
+    permissionLabels = {},
     processing,
     submitTitle,
     heading,
 }: FormProps) {
+    const { t } = useText();
+    const groups: [string, string, string[]][] = [
+        [
+            t("Staff tasks", "স্টাফের কাজ"),
+            t(
+                "For sub-admins, moderators and support agents. Each one opens only its own page.",
+                "সাব-অ্যাডমিন, মডারেটর ও সাপোর্ট এজেন্টের জন্য। প্রতিটি শুধু নিজের পাতা খোলে।",
+            ),
+            permissions.filter((name) => name in permissionLabels),
+        ],
+        [
+            t("Other permissions", "অন্যান্য অনুমতি"),
+            t(
+                "Used by the main roles. Give them only to people you trust fully.",
+                "মূল ভূমিকাগুলো ব্যবহার করে। শুধু পুরোপুরি বিশ্বস্ত ব্যক্তিকে দিন।",
+            ),
+            permissions.filter((name) => !(name in permissionLabels)),
+        ],
+    ];
     const handelCheckBoxChange = (permissionName, checked) => {
         if (checked) {
             setData("permissions", [...data.permissions, permissionName]);
@@ -65,33 +87,43 @@ export default function Form({
                 <InputError message={errors.name} className="mt-2" />
             </div>
 
-            <div className="grid gap-2">
-                <Label htmlFor="permissions">Parmisstions</Label>
-                {permissions.map((permission) => (
-                    <Label
-                        key={permission}
-                        className="flex items-center space-x-2"
-                    >
-                        <Input
-                            id="permissions"
-                            type="checkbox"
-                            checked={data.permissions.includes(permission)}
-                            value={permission}
-                            onChange={(e) =>
-                                handelCheckBoxChange(
-                                    permission,
-                                    e.target.checked,
-                                )
-                            }
-                            className="form-checkbox h-5 w-5 text-blue-600 focus:ring-2"
-                        />
-                        <span className="text-gray-800 capitalize">
-                            {permission}
-                        </span>
-                    </Label>
-                ))}
-                <InputError message={errors.permissions} className="mt-2" />
-            </div>
+            {groups.map(([title, hint, names]) => (
+                <fieldset key={title} className="grid gap-3">
+                    <legend className="mb-1 font-semibold text-foreground">
+                        {title}
+                    </legend>
+                    <p className="text-sm text-muted-foreground">{hint}</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                        {names.map((permission) => (
+                            <label
+                                key={permission}
+                                className="flex items-start gap-2 rounded-md border p-3 text-sm text-foreground"
+                            >
+                                <input
+                                    type="checkbox"
+                                    className="mt-0.5 size-4 shrink-0 accent-primary"
+                                    checked={data.permissions.includes(
+                                        permission,
+                                    )}
+                                    onChange={(e) =>
+                                        handelCheckBoxChange(
+                                            permission,
+                                            e.target.checked,
+                                        )
+                                    }
+                                />
+                                {permissionLabels[permission]
+                                    ? t(
+                                          permissionLabels[permission].en,
+                                          permissionLabels[permission].bn,
+                                      )
+                                    : permission}
+                            </label>
+                        ))}
+                    </div>
+                </fieldset>
+            ))}
+            <InputError message={errors.permissions} />
         </MainForm>
     );
 }

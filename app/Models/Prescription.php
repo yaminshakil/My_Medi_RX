@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Observers\PrescriptionObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
+#[ObservedBy(PrescriptionObserver::class)]
 class Prescription extends Model
 {
     use HasFactory;
@@ -106,6 +109,16 @@ class Prescription extends Model
     public function latestPharmacyOrder()
     {
         return $this->hasOne(PharmacyPrescriptionOrder::class)->latestOfMany();
+    }
+
+    public function flags()
+    {
+        return $this->hasMany(PrescriptionFlag::class);
+    }
+
+    public function scans()
+    {
+        return $this->hasMany(PrescriptionScan::class);
     }
 
     public function qrCodes()

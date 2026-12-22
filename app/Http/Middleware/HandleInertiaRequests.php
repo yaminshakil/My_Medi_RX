@@ -2,7 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Announcement;
 use App\Models\Menu;
+use App\Services\Admin\AnnouncementDelivery;
+use App\Services\Admin\Staff;
 use App\Services\TranslationService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
@@ -48,6 +51,7 @@ class HandleInertiaRequests extends Middleware
         }
 
         if (Auth::check()) {
+            app(AnnouncementDelivery::class)->sendDueAfterResponse();
             $userRoles = auth()->user()->roles->pluck('id');
 
             $this->menus = Menu::whereHas('roles', function ($query) use ($userRoles) {
@@ -64,6 +68,19 @@ class HandleInertiaRequests extends Middleware
                     'roles'       => $format->roles,
                 ];
             });
+
+            $this->menus = $this->menus->concat(Staff::menus(auth()->user())
+                ->reject(fn (Menu $menu): bool => $this->menus->contains('href', $menu->slug))
+                ->map(fn (Menu $menu): array => [
+                    'id'          => $menu->id,
+                    'title'       => $menu->translated_name,
+                    'href'        => $menu->slug,
+                    'order_by'    => $menu->order_by,
+                    'menu_method' => $menu->menu_method,
+                    'icon'        => $menu->menu_icon,
+                    'submenu'     => [],
+                    'roles'       => [],
+                ]))->values();
         }
 
         return [
@@ -95,6 +112,7 @@ class HandleInertiaRequests extends Middleware
                 ],
             ],
             'menus'         => $this->menus,
+            'banners'       => fn () => $request->user() ? Announcement::bannersFor($request->user()) : [],
             'notifications' => fn () => [
                 'unread_count' => Auth::check()
                     ? Auth::user()->unreadNotifications()->count()

@@ -1,3 +1,4 @@
+import { useCan } from "@/lib/can";
 import { Badge } from "@/Components/ui/badge";
 import { Button } from "@/Components/ui/button";
 import { Card, CardContent } from "@/Components/ui/card";
@@ -68,6 +69,7 @@ export default function Index({
     stats,
     filters,
 }: PharmacyIndexProps) {
+    const canManage = useCan("users.menu");
     const [search, setSearch] = useState(filters.search);
 
     const visit = (next: Partial<typeof filters>) => {
@@ -104,19 +106,23 @@ export default function Index({
                             pharmacist credentials.
                         </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" asChild>
-                            <Link href={route("admin.pharmacies.analytics")}>
-                                <ChartNoAxesCombined className="size-4" />{" "}
-                                Analytics
-                            </Link>
-                        </Button>
-                        <Button asChild>
-                            <Link href={route("admin.pharmacies.create")}>
-                                <Plus className="size-4" /> Add pharmacy
-                            </Link>
-                        </Button>
-                    </div>
+                    {canManage && (
+                        <div className="flex flex-wrap gap-2">
+                            <Button variant="outline" asChild>
+                                <Link
+                                    href={route("admin.pharmacies.analytics")}
+                                >
+                                    <ChartNoAxesCombined className="size-4" />{" "}
+                                    Analytics
+                                </Link>
+                            </Button>
+                            <Button asChild>
+                                <Link href={route("admin.pharmacies.create")}>
+                                    <Plus className="size-4" /> Add pharmacy
+                                </Link>
+                            </Button>
+                        </div>
+                    )}
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

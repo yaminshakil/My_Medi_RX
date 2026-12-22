@@ -44,6 +44,15 @@ class AppointmentBookingRules
             $this->fail('chamber_id', 'This chamber does not belong to the selected doctor.');
         }
 
+        $doctor = $chamber->doctor;
+        $profile = $doctor?->doctor;
+        // An approved hospital answers for the doctors it registered itself.
+        $isUnchecked = $profile !== null && ! $profile->isApproved() && $profile->registered_by_hospital_id === null;
+
+        if ($isUnchecked || $doctor?->blockedMessage() !== null) {
+            $this->fail('doctor_id', 'This doctor cannot be booked right now.');
+        }
+
         $day = $this->day($chamber, CarbonImmutable::parse($booking['appointment_date']), $ignore);
         $time = $this->normaliseTime($booking['appointment_time'] ?? null);
 

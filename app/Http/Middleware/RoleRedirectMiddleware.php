@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Admin\Staff;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,7 +24,7 @@ class RoleRedirectMiddleware
         }
 
         // Check if user has one of the allowed roles
-        if (! $user->hasAnyRole($roles)) {
+        if (! $user->hasAnyRole($roles) && ! (in_array('Admin', $roles, true) && Staff::mayOpen($user, $request))) {
             return redirect()->route('dashboard')  // 👈 Redirect instead of 403
                 ->with('error', 'You are not authorized to access this page.');
         }

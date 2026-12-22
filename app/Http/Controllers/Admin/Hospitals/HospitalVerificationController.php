@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Hospital;
 use App\Models\HospitalVerificationDocument;
 use App\Notifications\HospitalReviewed;
+use App\Services\Admin\Staff;
 use App\Services\Hospitals\CurrentHospital;
 use App\Services\Hospitals\HospitalRegistration;
 use Illuminate\Http\RedirectResponse;
@@ -39,7 +40,7 @@ class HospitalVerificationController extends Controller
             'hospital'      => $hospital,
             'documentTypes' => config('hospital.document_types'),
             'requiredTypes' => config('hospital.required_document_types'),
-            'canReview'     => $request->user()->hasRole('Admin'),
+            'canReview'     => Staff::can($request->user(), 'staff.facilities.verify'),
         ]);
     }
 
@@ -194,7 +195,10 @@ class HospitalVerificationController extends Controller
     private function hospital(Request $request, string $uuid): Hospital
     {
         $hospital = Hospital::query()->where('uuid', $uuid)->firstOrFail();
-        $this->currentHospital->authorizeFor($request->user(), $hospital->id);
+
+        if (! Staff::can($request->user(), 'staff.facilities.verify')) {
+            $this->currentHospital->authorizeFor($request->user(), $hospital->id);
+        }
 
         return $hospital;
     }

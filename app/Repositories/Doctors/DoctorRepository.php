@@ -54,6 +54,9 @@ class DoctorRepository implements DoctorRepositoryInterface
             'featured'          => $data['featured'] ?? false,
         ]);
 
+        // The administrator who makes the account has checked the doctor.
+        $doctor->forceFill(['verification_status' => 'approved', 'verified_by' => auth()->id(), 'verified_at' => now()])->save();
+
         $user->syncRoles('Doctor');
         $user->specialties()->sync($data['specialization_ids']);
 

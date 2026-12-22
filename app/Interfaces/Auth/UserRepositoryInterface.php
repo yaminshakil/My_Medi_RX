@@ -10,7 +10,7 @@ interface UserRepositoryInterface
 {
     public function all(): Collection;
 
-    public function paginate($search, $perPage): LengthAwarePaginator;
+    public function paginate($search, $perPage, $role = null, ?string $status = null): LengthAwarePaginator;
 
     public function create(array $data): ?User;
 

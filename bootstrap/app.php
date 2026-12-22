@@ -3,16 +3,20 @@
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureActiveSubscription;
 use App\Http\Middleware\EnsureAdminApiRole;
+use App\Http\Middleware\EnsureDoctorIsApproved;
 use App\Http\Middleware\EnsureHospitalIsApproved;
 use App\Http\Middleware\EnsurePharmacyIsApproved;
 use App\Http\Middleware\EnsureProfileExists;
 use App\Http\Middleware\EnsureRecordsUnlocked;
+use App\Http\Middleware\EnsureSiteIsOpen;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\NotifyAdminsOfSuccessfulPost;
 use App\Http\Middleware\NotifyFirebaseOfSuccessfulApiPost;
+use App\Http\Middleware\RecordStaffActivity;
 use App\Http\Middleware\RoleRedirectMiddleware;
 use App\Http\Middleware\SetLocale;
+use App\Services\Admin\AuditTrail;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -33,7 +37,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(NotifyAdminsOfSuccessfulPost::class);
         $middleware->api(append: [
+            EnsureSiteIsOpen::class.':api',
             EnsureAccountIsActive::class.':api',
+            EnsureDoctorIsApproved::class.':api',
+            RecordStaffActivity::class,
             NotifyFirebaseOfSuccessfulApiPost::class,
         ]);
         $middleware->preventRequestForgery(except: [
@@ -62,13 +69,20 @@ return Application::configure(basePath: dirname(__DIR__))
             SetLocale::class,
             EnsureAccountIsActive::class,
             EnsureRecordsUnlocked::class,
+            RecordStaffActivity::class,
             HandleInertiaRequests::class,
+            EnsureSiteIsOpen::class,
+            EnsureDoctorIsApproved::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 
         //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->report(function (Throwable $error): void {
+            AuditTrail::error($error);
+        });
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

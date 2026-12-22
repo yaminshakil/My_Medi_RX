@@ -19,9 +19,9 @@ class UserService
         $this->userRepository = $userRepository;
     }
 
-    public function paginate($search, $perPage, $role = null): LengthAwarePaginator
+    public function paginate($search, $perPage, $role = null, ?string $status = null): LengthAwarePaginator
     {
-        return $this->userRepository->paginate($search, $perPage, $role);
+        return $this->userRepository->paginate($search, $perPage, $role, $status);
     }
 
     public function create(array $data): User

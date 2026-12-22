@@ -8,6 +8,7 @@ use App\Models\PharmacyDispense;
 use App\Models\PharmacyInventoryItem;
 use App\Models\PharmacyPrescriptionOrder;
 use App\Models\Prescription;
+use App\Models\PrescriptionScan;
 use App\Models\User;
 use App\Notifications\PharmacyNotice;
 use App\Services\Patients\PrescriptionImportService;
@@ -153,6 +154,8 @@ class PharmacyOperationsService
         if ($prescription === null) {
             throw new PharmacyOperationException('This QR code is not a valid prescription, or it has expired.', 422);
         }
+
+        PrescriptionScan::note($prescription->id, 'pharmacy', $owner);
 
         return $this->receiveAtCounter($pharmacy, $prescription);
     }

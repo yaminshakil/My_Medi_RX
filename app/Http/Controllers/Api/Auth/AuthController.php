@@ -11,6 +11,7 @@ use App\Notifications\UserRegisteredNotification;
 use App\Services\ApiResponseService;
 use App\Services\AuthService;
 use App\Services\Sms\SmsInterface;
+use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -117,10 +118,12 @@ class AuthController extends Controller
         }
 
         if (! Hash::check($request->password, $user->password)) {
+            event(new Failed('api', $user, []));
+
             return ApiResponseService::error('Invalid Login Credentials', [], Response::HTTP_UNAUTHORIZED);
         }
 
-        if ($user->status === 'suspended') {
+        if ($user->currentStatus() === 'suspended') {
             return ApiResponseService::error('Your account has been suspended. Please contact support', [], Response::HTTP_UNAUTHORIZED);
         }
 
@@ -164,7 +167,7 @@ class AuthController extends Controller
                 $user->markEmailAsVerified();
             }
 
-            if ($user->status === 'suspended') {
+            if ($user->currentStatus() === 'suspended') {
                 return ApiResponseService::error('Your account has been suspended. Please contact support', [], Response::HTTP_UNAUTHORIZED);
             }
 

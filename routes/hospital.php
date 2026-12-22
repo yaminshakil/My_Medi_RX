@@ -32,14 +32,14 @@ Route::prefix('admin')->middleware(['auth', 'verified', 'role.redirect:Admin,Hos
     Route::delete('/hospitals/{id}/delete', [HospitalController::class, 'destroy'])->name('hospital.delete');
 });
 
-Route::middleware(['auth', 'verified', 'role:Admin|Hospital'])->prefix('admin')->controller(HospitalVerificationController::class)->name('hospital.verification')->group(function () {
+Route::middleware(['auth', 'verified', 'role_or_permission:Admin|Hospital|staff.facilities.verify'])->prefix('admin')->controller(HospitalVerificationController::class)->name('hospital.verification')->group(function () {
     Route::get('hospitals/{uuid}/verification', 'show');
     Route::post('hospitals/{uuid}/verification/documents', 'uploadDocument')->name('.documents.store');
     Route::get('hospital-verification-documents/{document}/file', 'file')->name('.documents.file');
     Route::delete('hospital-verification-documents/{document}', 'destroyDocument')->name('.documents.destroy');
 
-    // Only an administrator decides.
-    Route::middleware('role:Admin')->group(function () {
+    // Only an administrator, or staff given this task, decides.
+    Route::middleware('role_or_permission:Admin|staff.facilities.verify')->group(function () {
         Route::post('hospital-verification-documents/{document}/approve', 'approveDocument')->name('.documents.approve');
         Route::post('hospital-verification-documents/{document}/reject', 'rejectDocument')->name('.documents.reject');
         Route::post('hospitals/{uuid}/verification/approve', 'approveHospital')->name('.approve');

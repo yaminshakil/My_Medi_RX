@@ -8,6 +8,7 @@ use App\Http\Controllers\Doctor\AttendanceController;
 use App\Http\Controllers\Doctor\ClinicalNoteController;
 use App\Http\Controllers\Doctor\DoctorReportController;
 use App\Http\Controllers\Doctor\SignatureController;
+use App\Http\Controllers\Doctor\VerificationController;
 use App\Http\Controllers\Profile\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,6 +16,13 @@ Route::middleware('web')->group(function () {
     Route::get('/doctor', function () {
         return redirect()->intended('/dashboard');
     });
+});
+
+Route::controller(VerificationController::class)->prefix('doctor/verification')->name('doctor.verification.')->middleware(['web', 'auth', 'verified', 'role.redirect:Doctor'])->group(function () {
+    Route::get('/', 'show')->name('show');
+    Route::post('documents', 'store')->middleware('throttle:20,1')->name('store');
+    Route::get('documents/{document}', 'file')->whereNumber('document')->name('file');
+    Route::delete('documents/{document}', 'destroy')->whereNumber('document')->name('destroy');
 });
 
 Route::prefix('admin/doctor')->middleware(['web', 'auth', 'role.redirect:Doctor'])->group(function () {

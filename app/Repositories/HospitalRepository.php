@@ -6,6 +6,7 @@ use App\Http\Resources\HospitalResource;
 use App\Interfaces\HospitalRepositoryInterface;
 use App\Models\Hospital;
 use App\Models\HospitalType;
+use App\Services\Admin\Staff;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
@@ -21,9 +22,9 @@ class HospitalRepository implements HospitalRepositoryInterface
         $hospitals = Hospital::query()
             ->with('hospitalType')
 
-            // Admin sees all; Hospital user sees only own hospital
+            // Admins, and staff who check facilities, see all; a hospital account sees only its own
             ->when(
-                ! $user->hasRole('Admin'),
+                ! Staff::can($user, 'staff.facilities.verify'),
                 fn ($query) => $query->where('created_by', $user->id)
             )
 

@@ -8,6 +8,8 @@ use App\Interfaces\Eprescriptions\DoctorChamberRepositoryInterface;
 use App\Models\Appointment;
 use App\Models\DoctorChamber;
 use App\Models\Hospital;
+use App\Models\Menu;
+use App\Services\Admin\Staff;
 use App\Services\Hospitals\HospitalDashboardService;
 use App\Services\Pharmacy\PharmacyAnalyticsService;
 use Illuminate\Database\Eloquent\Builder;
@@ -133,6 +135,11 @@ class DashboardController extends Controller
                 'live' => fn (): ?array => $hospital->isApproved() ? $this->hospitalDashboard->live($hospital) : null,
             ]);
         }
+
+        // Sub-admins, moderators, support agents, and accounts that have no role yet.
+        return Inertia::render('Dashboard/StaffDashboard', [
+            'tasks' => Staff::menus($user)->map(fn (Menu $menu): array => ['href' => $menu->slug, 'title' => $menu->translated_name, 'icon' => $menu->menu_icon])->values(),
+        ]);
     }
 
     /**

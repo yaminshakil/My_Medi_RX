@@ -45,12 +45,15 @@ class UserController extends Controller
             $role = $request->role;
         }
 
-        $users = $this->userService->paginate($search, $perPage, $role);
+        $status = in_array($request->input('status'), ['active', 'inactive', 'suspended'], true) ? $request->input('status') : null;
+
+        $users = $this->userService->paginate($search, $perPage, $role, $status);
 
         return Inertia::render('Admin/Users/index', [
             'users'   => $users,
             'roles'   => Role::select('id', 'name')->where('guard_name', 'web')->orderBy('name')->get(),
-            'filters' => $request->only(['search', 'per_page', 'role']),
+            'filters' => $request->only(['search', 'per_page', 'role', 'status']),
+            'can'     => $this->abilities($request->user()),
         ]);
     }
 
@@ -81,7 +84,7 @@ class UserController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(int $id, DoctorAnalyticsService $analytics): Response
+    public function show(Request $request, int $id, DoctorAnalyticsService $analytics): Response
     {
         $user = $this->userService->find($id);
         abort_if($user === null, 404);
@@ -91,9 +94,20 @@ class UserController extends Controller
         ]);
 
         return Inertia::render('Admin/Users/show', [
-            'user'            => $user,
-            'doctorAnalytics' => $user->hasRole('Doctor') ? $analytics->dashboard($user) : null,
+            'user'    => $user,
+            'can'     => $this->abilities($request->user()),
+            'account' => ['status' => $user->currentStatus(), 'reason' => $user->suspension_reason, 'until' => $user->suspended_until?->toIso8601String()],
+            // It names patients, so support staff do not see it.
+            'doctorAnalytics' => $user->hasRole('Doctor') && $request->user()->can('users.menu') ? $analytics->dashboard($user) : null,
         ]);
+    }
+
+    /**
+     * @return array{manage: bool, suspend: bool}
+     */
+    private function abilities(User $user): array
+    {
+        return ['manage' => $user->can('users.menu'), 'suspend' => $user->can('staff.users.suspend')];
     }
 
     public function exportDoctorAnalytics(int $id, string $format, DoctorReportExporter $exporter): HttpResponse|StreamedResponse
@@ -136,7 +150,11 @@ class UserController extends Controller
      */
     public function destroy($id)
     {
-        $user = $this->userService->delete($id);
+        if ((int) $id === auth()->id()) {
+            return back()->with('error', 'You cannot delete your own account here.');
+        }
+
+        $this->userService->delete($id);
 
         return redirect()->route('users.index')->with(['success' => 'User Deleted Successfully']);
     }

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Services\Auth\RoleService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Spatie\Permission\Models\Permission;
 
@@ -45,7 +47,8 @@ class RoleController extends Controller
     public function create()
     {
         return Inertia::render('Admin/Roles/create', [
-            'permissions' => Permission::pluck('name'),
+            'permissions'      => $this->permissionNames(),
+            'permissionLabels' => config('staff.permissions'),
         ]);
     }
 
@@ -55,8 +58,9 @@ class RoleController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name'        => 'required',
-            'permissions' => 'required',
+            'name'          => ['required', 'string', 'max:100', Rule::unique('roles', 'name')->where('guard_name', 'web')],
+            'permissions'   => ['required', 'array'],
+            'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('guard_name', 'web')],
         ]);
 
         $role = $this->roleService->create($data);
@@ -72,9 +76,10 @@ class RoleController extends Controller
         $role = $this->roleService->find($id);
 
         return Inertia::render('Admin/Roles/edit', [
-            'role'            => $role,
-            'rolePermissions' => $role->permissions->pluck('name'),
-            'permissions'     => Permission::pluck('name'),
+            'role'             => $role,
+            'rolePermissions'  => $role->permissions->pluck('name'),
+            'permissions'      => $this->permissionNames(),
+            'permissionLabels' => config('staff.permissions'),
         ]);
     }
 
@@ -84,11 +89,19 @@ class RoleController extends Controller
     public function update(Request $request, string $id)
     {
         $data = $request->validate([
-            'name'        => 'required',
-            'permissions' => 'required',
+            'name'          => ['required', 'string', 'max:100', Rule::unique('roles', 'name')->where('guard_name', 'web')->ignore($id)],
+            'permissions'   => ['required', 'array'],
+            'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('guard_name', 'web')],
         ]);
 
-        $role = $this->roleService->update($data, $id);
+        $role = $this->roleService->find($id);
+        abort_if($role === null, 404);
+
+        if (in_array($role->name, config('staff.core_roles'), true) && $data['name'] !== $role->name) {
+            return back()->withErrors(['name' => 'The site depends on this role, so its name cannot change.']);
+        }
+
+        $this->roleService->update($data, $id);
 
         return redirect()->route('roles.index')->with(['success' => 'Role Updated Successfully']);
     }
@@ -98,8 +111,27 @@ class RoleController extends Controller
      */
     public function destroy(string $id)
     {
-        $role = $this->roleService->delete($id);
+        $role = $this->roleService->find($id);
+        abort_if($role === null, 404);
+
+        if (in_array($role->name, config('staff.core_roles'), true)) {
+            return back()->with('error', 'The site depends on this role, so it cannot be deleted.');
+        }
+
+        if ($role->users()->exists()) {
+            return back()->with('error', 'Some accounts still have this role. Give them another role first.');
+        }
+
+        $this->roleService->delete($id);
 
         return redirect()->route('roles.index')->with(['success' => 'Role Deleted Successfully']);
+    }
+
+    /**
+     * @return Collection<int, string>
+     */
+    private function permissionNames(): Collection
+    {
+        return Permission::query()->where('guard_name', 'web')->orderBy('id')->pluck('name');
     }
 }

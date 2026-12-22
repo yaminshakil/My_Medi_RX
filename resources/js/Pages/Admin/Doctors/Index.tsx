@@ -1,8 +1,10 @@
+import { StatusTag } from "@/Components/admin/ui";
 import { ConfirmDialog } from "@/Components/ConfirmDialog";
 import PageHeader from "@/Components/PageHeader";
 import { Pagination } from "@/Components/pagination";
 import Table from "@/Components/Table";
 import AppLayout from "@/Layouts/app-layout";
+import { useText } from "@/lib/bilingual";
 import { useCan } from "@/lib/can";
 import { type BreadcrumbItem } from "@/types";
 import { Head, router, useForm, usePage } from "@inertiajs/react";
@@ -18,6 +20,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function Index({ doctors, canManage }) {
+    const { t, number } = useText();
     const { flash, filters } = usePage().props;
     const [showConfirm, setShowConfirm] = useState(false);
     const [doctor, setDoctor] = useState(false);
@@ -92,6 +95,24 @@ export default function Index({ doctors, canManage }) {
         { key: "#", label: "#", render: (item) => item.id },
         { key: "name", label: "Name" },
         { key: "email", label: "Email" },
+        { key: "registration_no", label: t("BMDC number", "BMDC নম্বর") },
+        { key: "specialization", label: t("Specialization", "বিশেষত্ব") },
+        { key: "qualification", label: t("Degrees", "ডিগ্রি") },
+        {
+            key: "chambers",
+            label: t("Chambers", "চেম্বার"),
+            render: (item) => number(item.chambers ?? 0),
+        },
+        {
+            key: "verification_status",
+            label: t("Approval", "অনুমোদন"),
+            render: (item) =>
+                item.verification_status ? (
+                    <StatusTag status={item.verification_status} />
+                ) : (
+                    "—"
+                ),
+        },
         {
             key: "featured",
             label: "Featured",

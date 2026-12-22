@@ -37,7 +37,7 @@ class DoctorPanelTest extends TestCase
         Notification::fake();
         Storage::fake('local');
         $this->doctor = $this->userWithRole('Doctor');
-        Doctor::query()->create(['user_id' => $this->doctor->id, 'registration_no' => 'A-12345']);
+        Doctor::query()->create(['user_id' => $this->doctor->id, 'registration_no' => 'A-12345'])->forceFill(['verification_status' => 'approved'])->save();
         $this->actingAs($this->doctor);
     }
 

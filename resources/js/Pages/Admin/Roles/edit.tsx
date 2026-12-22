@@ -15,7 +15,12 @@ type RoleForm = {
     permissions: [];
 };
 
-export default function Edit({ role, rolePermissions, permissions }) {
+export default function Edit({
+    role,
+    rolePermissions,
+    permissions,
+    permissionLabels,
+}) {
     const { data, setData, post, processing, errors } = useForm<
         Required<RoleForm>
     >({
@@ -45,6 +50,7 @@ export default function Edit({ role, rolePermissions, permissions }) {
                         handleSubmit={handleSubmit}
                         processing={processing}
                         permissions={permissions}
+                        permissionLabels={permissionLabels}
                         submitTitle="Update"
                         heading="Edit Role"
                     />

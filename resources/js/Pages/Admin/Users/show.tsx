@@ -1,3 +1,8 @@
+import {
+    AccountStatusPanel,
+    type Account,
+} from "@/Components/admin/AccountStatusPanel";
+import { StatusTag } from "@/Components/admin/ui";
 import { AdminPageHeader } from "@/Components/AdminPageHeader";
 import { Avatar, AvatarFallback, AvatarImage } from "@/Components/ui/avatar";
 import { Badge } from "@/Components/ui/badge";
@@ -108,6 +113,8 @@ interface DoctorAnalytics {
 
 interface ShowProps {
     user: UserData;
+    can: { manage: boolean; suspend: boolean };
+    account: Account;
     doctorAnalytics: DoctorAnalytics | null;
 }
 
@@ -207,7 +214,12 @@ function ExportLink({
     );
 }
 
-export default function Show({ user, doctorAnalytics }: ShowProps) {
+export default function Show({
+    user,
+    can,
+    account,
+    doctorAnalytics,
+}: ShowProps) {
     const isDoctor = user.roles.some(
         (role) => role.name.toLowerCase() === "doctor",
     );
@@ -226,16 +238,18 @@ export default function Show({ user, doctorAnalytics }: ShowProps) {
                             : "User profile and account details"
                     }
                     actions={
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() =>
-                                router.visit(route("users.edit", user.id))
-                            }
-                            className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
-                        >
-                            Edit User
-                        </Button>
+                        can.manage && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                    router.visit(route("users.edit", user.id))
+                                }
+                                className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                            >
+                                Edit User
+                            </Button>
+                        )
                     }
                 />
 
@@ -257,15 +271,13 @@ export default function Show({ user, doctorAnalytics }: ShowProps) {
                                         <h1 className="text-2xl font-bold">
                                             {user.name}
                                         </h1>
-                                        <Badge variant="secondary">
-                                            {user.status}
-                                        </Badge>
+                                        <StatusTag status={account.status} />
                                         {user.email_verified_at && (
                                             <Badge
                                                 variant="outline"
                                                 className="border-green-200 text-green-700"
                                             >
-                                                Verified
+                                                Email verified
                                             </Badge>
                                         )}
                                     </div>
@@ -313,6 +325,12 @@ export default function Show({ user, doctorAnalytics }: ShowProps) {
                         </div>
                     </CardContent>
                 </Card>
+
+                <AccountStatusPanel
+                    userId={user.id}
+                    account={account}
+                    canSuspend={can.suspend}
+                />
 
                 {isDoctor && user.doctor && (
                     <Card>

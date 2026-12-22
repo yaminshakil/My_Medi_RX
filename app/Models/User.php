@@ -39,6 +39,8 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
         'password',
         'status',
         'google_id',
+        'suspended_until',
+        'suspension_reason',
     ];
 
     protected function getDefaultGuardName(): string
@@ -87,6 +89,7 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password'          => 'hashed',
             'records_lock'      => 'boolean',
+            'suspended_until'   => 'datetime',
         ];
     }
 
@@ -155,7 +158,7 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
 
     public function getIsActiveAttribute(): bool
     {
-        return $this->status === 'active';
+        return $this->currentStatus() === 'active';
     }
 
     /**
@@ -163,11 +166,17 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
      */
     public function blockedMessage(): ?string
     {
-        return match ($this->status) {
+        return match ($this->currentStatus()) {
             'suspended' => __('auth.suspended'),
             'inactive'  => __('auth.inactive'),
             default     => null,
         };
+    }
+
+    /** A suspension with an end date is over once that date has passed. */
+    public function currentStatus(): string
+    {
+        return $this->status === 'suspended' && $this->suspended_until?->isPast() ? 'active' : ($this->status ?? 'active');
     }
 
     public function getIsPatientAttribute(): bool

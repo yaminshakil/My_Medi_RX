@@ -1,8 +1,14 @@
 <?php
 
+use App\Http\Controllers\Admin\AccountStatusController;
+use App\Http\Controllers\Admin\AnnouncementController;
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\Auth\PermissionController;
 use App\Http\Controllers\Admin\Auth\RoleController;
 use App\Http\Controllers\Admin\Auth\UserController;
+use App\Http\Controllers\Admin\ChatbotKnowledgeController;
+use App\Http\Controllers\Admin\DoctorVerificationController;
+use App\Http\Controllers\Admin\MaintenanceController;
 use App\Http\Controllers\Admin\Menu\MenuController;
 use App\Http\Controllers\Admin\Pediatric\PediatricDoseRuleController;
 use App\Http\Controllers\Admin\PharmacistController;
@@ -11,9 +17,12 @@ use App\Http\Controllers\Admin\PharmacyController;
 use App\Http\Controllers\Admin\PharmacyInventoryCsvController;
 use App\Http\Controllers\Admin\PharmacyInventoryItemController;
 use App\Http\Controllers\Admin\PharmacyLicenseController;
+use App\Http\Controllers\Admin\PlatformAnalyticsController;
+use App\Http\Controllers\Admin\PlatformReportController;
 use App\Http\Controllers\Admin\Pregnancy\PregnancyProfileController;
 use App\Http\Controllers\Admin\Pregnancy\PregnancyTipController;
 use App\Http\Controllers\Admin\Pregnancy\PregnancyWeeklyHighlightController;
+use App\Http\Controllers\Admin\PrescriptionMonitorController;
 use App\Http\Controllers\Admin\Review\AdminReviewController;
 use App\Http\Controllers\Admin\Vaccines\VaccineController;
 use Illuminate\Support\Facades\Route;
@@ -33,7 +42,8 @@ Route::prefix('admin')->middleware(['auth', 'verified', 'role.redirect:Admin,Doc
         ->where(['id' => '[0-9]+', 'format' => 'csv|pdf'])
         ->middleware('permission:users.menu')
         ->name('users.analytics.export');
-    Route::resource('users', UserController::class)->middleware('permission:users.menu');
+    Route::resource('users', UserController::class)->except(['index', 'show'])->middleware('permission:users.menu');
+    Route::resource('users', UserController::class)->only(['index', 'show'])->middleware('permission:users.menu|staff.users.view');
 
     Route::resource('roles', RoleController::class)->middleware('permission:roles.menu');
 
@@ -48,6 +58,61 @@ Route::prefix('admin')->middleware(['auth', 'verified', 'role.redirect:Admin,Doc
 
         return back();
     })->name('notifications.read');
+});
+
+// What an administrator can also hand to staff; see config/staff.php.
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(function () {
+    Route::patch('users/{id}/status', AccountStatusController::class)->whereNumber('id')
+        ->middleware('permission:staff.users.suspend')->name('users.status');
+
+    Route::controller(DoctorVerificationController::class)->prefix('doctor-verifications')->name('doctor-verifications.')
+        ->middleware('permission:staff.doctors.verify')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('documents/{document}', 'file')->whereNumber('document')->name('file');
+            Route::get('{doctor:id}', 'show')->whereNumber('doctor')->name('show');
+            Route::patch('{doctor:id}', 'update')->whereNumber('doctor')->name('update');
+        });
+
+    Route::controller(PrescriptionMonitorController::class)->prefix('prescription-monitor')->name('prescription-monitor.')
+        ->middleware('permission:staff.prescriptions.monitor')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('scan', 'scan')->middleware('throttle:6,1')->name('scan');
+            Route::get('{prescription:id}', 'show')->whereNumber('prescription')->withTrashed()->name('show');
+            Route::post('{prescription:id}/flags', 'flag')->whereNumber('prescription')->name('flag');
+            Route::patch('flags/{flag}', 'review')->whereNumber('flag')->name('review');
+        });
+
+    Route::resource('announcements', AnnouncementController::class)->only(['index', 'store', 'update', 'destroy'])
+        ->whereNumber('announcement')->middleware('permission:staff.announcements.manage');
+
+    Route::controller(ChatbotKnowledgeController::class)->prefix('chatbot-knowledge')->name('chatbot-knowledge.')
+        ->middleware('permission:staff.knowledge.manage')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('try', 'tryQuestion')->middleware('throttle:60,1')->name('try');
+            Route::put('behaviour', 'saveBehaviour')->name('behaviour');
+            Route::post('entries', 'storeEntry')->name('entries.store');
+            Route::put('entries/{entry}', 'updateEntry')->whereNumber('entry')->name('entries.update');
+            Route::delete('entries/{entry}', 'destroyEntry')->whereNumber('entry')->name('entries.destroy');
+            Route::post('rules', 'storeRule')->name('rules.store');
+            Route::put('rules/{rule}', 'updateRule')->whereNumber('rule')->name('rules.update');
+            Route::delete('rules/{rule}', 'destroyRule')->whereNumber('rule')->name('rules.destroy');
+        });
+
+    Route::get('analytics', PlatformAnalyticsController::class)->middleware('permission:staff.analytics.view')->name('analytics');
+
+    Route::controller(PlatformReportController::class)->prefix('platform-reports')->name('platform-reports.')
+        ->middleware('permission:staff.reports.export')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('{report}/{format}', 'download')->whereIn('format', ['csv', 'pdf'])->middleware('throttle:20,1')->name('download');
+        });
+
+    Route::get('system-logs', AuditLogController::class)->middleware('permission:staff.logs.view')->name('system-logs');
+
+    Route::controller(MaintenanceController::class)->prefix('maintenance')->name('maintenance.')
+        ->middleware('permission:staff.maintenance.manage')->group(function () {
+            Route::get('/', 'show')->name('show');
+            Route::put('/', 'update')->name('update');
+        });
 });
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified', 'role.redirect:Admin'])->scopeBindings()->group(function () {

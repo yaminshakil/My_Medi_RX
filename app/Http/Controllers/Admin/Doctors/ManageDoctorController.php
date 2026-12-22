@@ -31,13 +31,14 @@ class ManageDoctorController extends Controller
 
         $doctors = User::query();
 
-        $doctors->with('doctor');
+        $doctors->with(['doctor', 'specialties:id,name'])->withCount('chambers');
 
         if ($request->filled('search')) {
             $search = $request->search;
             $doctors->where(
                 fn ($query) => $query->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhereHas('doctor', fn ($query) => $query->where('registration_no', 'like', "%{$search}%"))
             );
         }
 
@@ -47,13 +48,18 @@ class ManageDoctorController extends Controller
             ->latest()->paginate($perPage)->withQueryString();
 
         $doctors->getCollection()->transform(fn ($user) => [
-            'id'         => $user->id,
-            'name'       => $user->name,
-            'email'      => $user->email,
-            'featured'   => $user?->doctor?->featured,
-            'active'     => $user?->doctor?->active,
-            'doctor'     => $user->doctor,
-            'created_at' => $user->created_at->format('d M Y'),
+            'id'                  => $user->id,
+            'name'                => $user->name,
+            'email'               => $user->email,
+            'registration_no'     => $user->doctor?->registration_no,
+            'specialization'      => $user->specialties->pluck('name')->implode(', ') ?: $user->doctor?->specialization,
+            'qualification'       => $user->doctor?->qualification,
+            'chambers'            => $user->chambers_count,
+            'verification_status' => $user->doctor?->verification_status,
+            'featured'            => $user?->doctor?->featured,
+            'active'              => $user?->doctor?->active,
+            'doctor'              => $user->doctor,
+            'created_at'          => $user->created_at->format('d M Y'),
         ]);
 
         return Inertia::render('Admin/Doctors/Index', [
@@ -81,6 +87,7 @@ class ManageDoctorController extends Controller
             'user:id,name,email,mobile,created_at',
             'user.profileImage',
             'user.specialties:id,name',
+            'user.chambers',
             'educations'  => fn (HasMany $query) => $query->orderByDesc('year')->orderByDesc('id'),
             'experiences' => fn (HasMany $query) => $query->orderByDesc('from_year')->orderByDesc('id'),
         ]);
