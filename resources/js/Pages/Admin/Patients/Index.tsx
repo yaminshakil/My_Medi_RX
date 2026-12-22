@@ -140,11 +140,22 @@ export default function Index(props) {
                     perPageItem={filters.per_page}
                     handlePerPageChange={handlePerPageChange}
                     handleSearch={handleSearch}
-                    placeholder={t("Search Patient ...", "রোগী খুঁজুন…")}
+                    placeholder={t(
+                        "Mobile, name or patient ID",
+                        "মোবাইল, নাম বা রোগীর আইডি",
+                    )}
                     handleReset={handleReset}
                     handleCreate={handleCreate}
                     canCreate={canCreate}
                 />
+                {!props.canAdd && !filters.search && (
+                    <p className="text-muted-foreground text-sm">
+                        {t(
+                            "These are your own patients. To find anyone else, search by mobile number, full patient ID or name.",
+                            "এখানে শুধু আপনার নিজের রোগীরা আছেন। অন্য কাউকে খুঁজতে মোবাইল নম্বর, পুরো রোগী আইডি বা নাম লিখুন।",
+                        )}
+                    </p>
+                )}
                 <div className="relative overflow-x-auto shadow-md sm:rounded-lg">
                     <div className="inline-block min-w-full">
                         <table className="w-full border text-left text-sm text-gray-500 rtl:text-right dark:text-gray-400">

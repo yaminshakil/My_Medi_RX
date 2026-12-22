@@ -9,7 +9,7 @@ class RoleRepository implements RoleRepositoryInterface
 {
     public function all($search, $perPage)
     {
-        $roles = Role::query();
+        $roles = Role::query()->where('guard_name', 'web');
 
         if ($search) {
             $roles->where(

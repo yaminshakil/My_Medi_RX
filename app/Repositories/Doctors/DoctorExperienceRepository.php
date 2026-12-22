@@ -12,9 +12,12 @@ class DoctorExperienceRepository implements DoctorExperienceRepositoryInterface
         return DoctorExperience::where('doctor_id', $doctorId)->get();
     }
 
-    public function find(int $id): ?DoctorExperience
+    /**
+     * Another doctor's entry is treated as not found.
+     */
+    public function findForDoctor(int $doctorId, int $id): DoctorExperience
     {
-        return DoctorExperience::find($id);
+        return DoctorExperience::query()->where('doctor_id', $doctorId)->findOrFail($id);
     }
 
     public function create(array $data): DoctorExperience
@@ -22,17 +25,13 @@ class DoctorExperienceRepository implements DoctorExperienceRepositoryInterface
         return DoctorExperience::create($data);
     }
 
-    public function update(int $id, array $data): bool
+    public function update(int $doctorId, int $id, array $data): bool
     {
-        $experience = $this->find($id);
-
-        return $experience ? $experience->update($data) : false;
+        return $this->findForDoctor($doctorId, $id)->update($data);
     }
 
-    public function delete(int $id): bool
+    public function delete(int $doctorId, int $id): bool
     {
-        $experience = $this->find($id);
-
-        return $experience ? $experience->delete() : false;
+        return (bool) $this->findForDoctor($doctorId, $id)->delete();
     }
 }

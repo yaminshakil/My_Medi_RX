@@ -44,7 +44,7 @@ class DoctorEducationController extends Controller
     {
         $request->validated();
 
-        $this->educationService->update($id, $request->only([
+        $this->educationService->update(Auth::user()->doctor->id, $id, $request->only([
             'degree', 'institute', 'year', 'country',
         ]));
 
@@ -53,7 +53,7 @@ class DoctorEducationController extends Controller
 
     public function destroy($id)
     {
-        $this->educationService->delete($id);
+        $this->educationService->delete(Auth::user()->doctor->id, $id);
 
         return redirect()->back()->with('success', 'Education deleted successfully.');
     }

@@ -7,6 +7,7 @@ use App\Http\Requests\Doctor\CreateEducationRequest;
 use App\Http\Requests\Doctor\UpdateEducationRequest;
 use App\Services\ApiResponseService;
 use App\Services\Doctors\DoctorEducationService;
+use Illuminate\Http\Request;
 
 class DoctorEducationController extends Controller
 {
@@ -32,7 +33,7 @@ class DoctorEducationController extends Controller
     {
         $request->validated();
 
-        $doctorId = $request->doctor_id;
+        $doctorId = $this->ownDoctorId($request);
 
         $doctorData = $this->educationService->createForDoctor($doctorId, $request->only([
             'degree', 'institute', 'year', 'country',
@@ -56,11 +57,11 @@ class DoctorEducationController extends Controller
     {
         $request->validated();
 
-        $doctorData = $this->educationService->update($id, $request->only([
+        $doctorData = $this->educationService->update($this->ownDoctorId($request), $id, $request->only([
             'degree', 'institute', 'year', 'country',
         ]));
 
-        $doctorData = $this->educationService->listByDoctor($request->doctor_id);
+        $doctorData = $this->educationService->listByDoctor($this->ownDoctorId($request));
 
         return ApiResponseService::success($doctorData, 'Education updated successfully.');
     }
@@ -68,10 +69,21 @@ class DoctorEducationController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
-        $doctorData = $this->educationService->delete($id);
+        $doctorData = $this->educationService->delete($this->ownDoctorId($request), $id);
 
         return ApiResponseService::success($doctorData, 'Education deleted successfully.');
+    }
+
+    /**
+     * Doctors only ever change their own profile, whatever doctor_id the request carries.
+     */
+    private function ownDoctorId(Request $request): int
+    {
+        $doctorId = $request->user()->doctor?->id;
+        abort_if($doctorId === null, 404, 'Please complete your doctor profile first.');
+
+        return $doctorId;
     }
 }

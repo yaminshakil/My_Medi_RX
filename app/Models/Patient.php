@@ -95,6 +95,18 @@ class Patient extends Model
             ->orWhere('patient_number', $term));
     }
 
+    /**
+     * Patients this doctor has an appointment with or has written a prescription for.
+     *
+     * @param  Builder<Patient>  $query
+     */
+    public function scopeTreatedBy(Builder $query, int $doctorUserId): void
+    {
+        $query->where(fn (Builder $query) => $query
+            ->whereIn('id', Appointment::query()->where('doctor_id', $doctorUserId)->select('patient_id'))
+            ->orWhereIn('id', Prescription::query()->where('doctor_id', $doctorUserId)->select('patient_id')));
+    }
+
     // Accessor: get age in years
     public function getAgeAttribute()
     {

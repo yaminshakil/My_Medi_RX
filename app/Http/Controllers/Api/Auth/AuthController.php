@@ -43,15 +43,8 @@ class AuthController extends Controller
                     'password'   => Hash::make($validated['password']),
                 ]);
 
-                // Assign role
-                $user->syncRoles($validated['registration_type']);
-
-                $role = Role::findByName(
-                    $validated['registration_type'],
-                    'api'
-                );
-
-                $user->syncRoles([$role]);
+                // The same role as on the website, so the account has its menu and permissions in both.
+                $user->syncRoles([Role::findByName($validated['registration_type'], 'web')]);
 
                 // Doctor registration
                 if ($validated['registration_type'] === 'Doctor') {

@@ -42,14 +42,14 @@ class DoctorExperienceController extends Controller
     {
         $data = $request->validated();
 
-        $this->experienceService->update($id, $data);
+        $this->experienceService->update(Auth::user()->doctor->id, $id, $data);
 
         return redirect()->back()->with('success', 'Experience updated successfully.');
     }
 
     public function destroy($id)
     {
-        $this->experienceService->delete($id);
+        $this->experienceService->delete(Auth::user()->doctor->id, $id);
 
         return redirect()->back()->with('success', 'Experience deleted successfully.');
     }

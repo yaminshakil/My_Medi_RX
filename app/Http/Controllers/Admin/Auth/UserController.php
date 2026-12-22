@@ -49,7 +49,7 @@ class UserController extends Controller
 
         return Inertia::render('Admin/Users/index', [
             'users'   => $users,
-            'roles'   => Role::select('id', 'name')->orderBy('name')->get(),
+            'roles'   => Role::select('id', 'name')->where('guard_name', 'web')->orderBy('name')->get(),
             'filters' => $request->only(['search', 'per_page', 'role']),
         ]);
     }
@@ -60,7 +60,7 @@ class UserController extends Controller
     public function create()
     {
         return Inertia::render('Admin/Users/create', [
-            'roles' => Role::all(),
+            'roles' => Role::query()->where('guard_name', 'web')->get(),
         ]);
     }
 
@@ -115,7 +115,7 @@ class UserController extends Controller
         return Inertia::render('Admin/Users/edit', [
             'user'      => $user,
             'userRoles' => $user->roles()->pluck('name'),
-            'roles'     => Role::all(),
+            'roles'     => Role::query()->where('guard_name', 'web')->get(),
         ]);
     }
 

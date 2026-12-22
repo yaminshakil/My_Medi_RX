@@ -73,7 +73,7 @@ class AppointmentController extends Controller
             ];
         });
 
-        $patients = Patient::all();
+        $patients = Patient::query()->treatedBy((int) $doctor_id)->orderBy('name')->get();
         $patients = $patients->map(function ($patient) {
             return [
                 'id'             => $patient->id,

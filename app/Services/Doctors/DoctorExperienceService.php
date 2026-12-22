@@ -25,13 +25,13 @@ class DoctorExperienceService
         return $this->experienceRepo->create($data);
     }
 
-    public function update(int $id, array $data)
+    public function update(int $doctorId, int $id, array $data)
     {
-        return $this->experienceRepo->update($id, $data);
+        return $this->experienceRepo->update($doctorId, $id, $data);
     }
 
-    public function delete(int $id)
+    public function delete(int $doctorId, int $id)
     {
-        return $this->experienceRepo->delete($id);
+        return $this->experienceRepo->delete($doctorId, $id);
     }
 }

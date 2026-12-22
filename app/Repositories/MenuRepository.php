@@ -33,7 +33,7 @@ class MenuRepository implements MenuRepositoryInterface
 
     public function getAllRoles()
     {
-        return Role::all();
+        return Role::query()->where('guard_name', 'web')->get();
     }
 
     public function create(array $data)

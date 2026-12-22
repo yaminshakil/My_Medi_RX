@@ -12,9 +12,12 @@ class DoctorEducationRepository implements DoctorEducationRepositoryInterface
         return DoctorEducation::where('doctor_id', $doctorId)->get();
     }
 
-    public function find(int $id): ?DoctorEducation
+    /**
+     * Another doctor's entry is treated as not found.
+     */
+    public function findForDoctor(int $doctorId, int $id): DoctorEducation
     {
-        return DoctorEducation::find($id);
+        return DoctorEducation::query()->where('doctor_id', $doctorId)->findOrFail($id);
     }
 
     public function create(array $data): DoctorEducation
@@ -22,17 +25,13 @@ class DoctorEducationRepository implements DoctorEducationRepositoryInterface
         return DoctorEducation::create($data);
     }
 
-    public function update(int $id, array $data): bool
+    public function update(int $doctorId, int $id, array $data): bool
     {
-        $education = $this->find($id);
-
-        return $education ? $education->update($data) : false;
+        return $this->findForDoctor($doctorId, $id)->update($data);
     }
 
-    public function delete(int $id): bool
+    public function delete(int $doctorId, int $id): bool
     {
-        $education = $this->find($id);
-
-        return $education ? $education->delete() : false;
+        return (bool) $this->findForDoctor($doctorId, $id)->delete();
     }
 }

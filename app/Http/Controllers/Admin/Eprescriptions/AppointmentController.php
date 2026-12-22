@@ -74,7 +74,7 @@ class AppointmentController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create($doctor_id, $chamber_id = null)
+    public function create($doctor_id = null, $chamber_id = null)
     {
         // If user is Doctor
         if ($this->user->hasRole('Doctor')) {
@@ -97,7 +97,7 @@ class AppointmentController extends Controller
             ];
         });
 
-        $patients = Patient::all();
+        $patients = Patient::query()->treatedBy((int) $doctor_id)->orderBy('name')->get();
         $patients = $patients->map(function ($patient) {
             return [
                 'id'             => $patient->id,

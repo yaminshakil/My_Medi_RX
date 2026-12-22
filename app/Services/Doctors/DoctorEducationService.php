@@ -25,18 +25,13 @@ class DoctorEducationService
         return $this->educationRepo->create($data);
     }
 
-    public function update(int $id, array $data)
+    public function update(int $doctorId, int $id, array $data)
     {
-        return $this->educationRepo->update($id, $data);
+        return $this->educationRepo->update($doctorId, $id, $data);
     }
 
-    public function delete(int $id)
+    public function delete(int $doctorId, int $id)
     {
-        return $this->educationRepo->delete($id);
-    }
-
-    public function find(int $id)
-    {
-        return $this->educationRepo->find($id);
+        return $this->educationRepo->delete($doctorId, $id);
     }
 }

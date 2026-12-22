@@ -32,6 +32,14 @@ class PatientRepository implements PatientRepositoryInterface
                 'profile_image',
             ]);
 
+        // A doctor browses their own patients. Anyone else must be looked up by mobile number, patient ID or name.
+        $viewer = Auth::user();
+        if ($viewer?->hasRole('Doctor') && ! $viewer->hasRole('Admin')) {
+            $patients->where(fn ($query) => $query
+                ->treatedBy($viewer->id)
+                ->when($search, fn ($query) => $query->orWhere(fn ($query) => $query->matching((string) $search))));
+        }
+
         if ($search) {
             $patients->where(
                 fn ($query) => $query->where('name', 'like', "%{$search}%")
