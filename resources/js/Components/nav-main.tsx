@@ -13,6 +13,8 @@ import {
     SidebarMenuSubItem,
     useSidebar,
 } from "@/Components/ui/sidebar";
+import { useText } from "@/lib/bilingual";
+import { useWord } from "@/lib/words";
 import { NavItemWithSubmenu } from "@/types";
 import { Link, usePage } from "@inertiajs/react";
 import * as LucideIcons from "lucide-react";
@@ -33,11 +35,17 @@ function MenuIcon({ name }: { name?: string }) {
 }
 
 /** One entry per menu item; a group holding a single page becomes that page. */
-function toEntries(items: NavItemWithSubmenu[]): MenuEntry[] {
+function toEntries(
+    items: NavItemWithSubmenu[],
+    word: (value: string) => string,
+): MenuEntry[] {
     return items
         .map((item) => {
-            const { title, href, icon } = item as unknown as MenuLink;
-            const links = (item.submenu ?? []) as unknown as MenuLink[];
+            const { href, icon } = item as unknown as MenuLink;
+            const title = word(item.title);
+            const links = ((item.submenu ?? []) as unknown as MenuLink[]).map(
+                (link) => ({ ...link, title: word(link.title) }),
+            );
 
             if (href) {
                 return { title, icon, links: [{ title, href, icon }] };
@@ -67,11 +75,13 @@ const linkClass =
 
 export function NavMain({ items = [] }: { items: NavItemWithSubmenu[] }) {
     const { url } = usePage();
+    const { t } = useText();
+    const word = useWord();
     const { state, isMobile, setOpen, setOpenMobile } = useSidebar();
     const [search, setSearch] = useState("");
     const currentLink = useRef<HTMLAnchorElement>(null);
 
-    const entries = toEntries(Array.isArray(items) ? items : []);
+    const entries = toEntries(Array.isArray(items) ? items : [], word);
     const current = findCurrent(entries, url);
     const iconsOnly = state === "collapsed" && !isMobile;
     const pages = entries.flatMap((entry) => entry.links);
@@ -113,15 +123,15 @@ export function NavMain({ items = [] }: { items: NavItemWithSubmenu[] }) {
                                 setSearch("");
                             }
                         }}
-                        aria-label="Search the menu"
-                        placeholder="Search menu"
+                        aria-label={t("Search the menu", "মেনুতে খুঁজুন")}
+                        placeholder={t("Search menu", "মেনুতে খুঁজুন")}
                         className="h-9 w-full rounded-md border border-white/30 bg-white/10 pr-9 pl-8 text-sm text-white outline-none placeholder:text-white/80 focus-visible:ring-2 focus-visible:ring-white/70 max-md:h-11 max-md:text-base"
                     />
                     {search && (
                         <button
                             type="button"
                             onClick={() => setSearch("")}
-                            aria-label="Clear search"
+                            aria-label={t("Clear search", "খোঁজা মুছুন")}
                             className="absolute top-1/2 right-1 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-white hover:bg-white/15"
                         >
                             <X aria-hidden className="size-4" />
@@ -226,7 +236,10 @@ export function NavMain({ items = [] }: { items: NavItemWithSubmenu[] }) {
 
             {term && shown.length === 0 && (
                 <p role="status" className="px-2 py-3 text-sm text-white">
-                    No menu item matches “{search.trim()}”.
+                    {t(
+                        `No menu item matches “${search.trim()}”.`,
+                        `“${search.trim()}” নামে মেনুতে কিছু নেই।`,
+                    )}
                 </p>
             )}
         </SidebarGroup>

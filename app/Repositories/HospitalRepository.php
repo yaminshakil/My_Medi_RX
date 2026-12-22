@@ -7,6 +7,7 @@ use App\Interfaces\HospitalRepositoryInterface;
 use App\Models\Hospital;
 use App\Models\HospitalType;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -72,7 +73,7 @@ class HospitalRepository implements HospitalRepositoryInterface
             $hospital->hospital_type_id = $data['hospital_type_id'];
             $hospital->address = $data['address'];
             $hospital->hospital_description = $data['hospital_description'] ?? null;
-            $hospital->email = $data['email'] ?? null;
+            $hospital->email = $data['hospital_email'] ?? $data['email'] ?? null;
             $hospital->mobile_number = $data['mobile_number'] ?? null;
             $hospital->emergency_contact = $data['emergency_contact'] ?? null;
             $hospital->phone_number = $data['phone_number'] ?? null;
@@ -90,6 +91,7 @@ class HospitalRepository implements HospitalRepositoryInterface
             $hospital->longitude = $data['longitude'] ?? null;
             $hospital->registration_no = $data['registration_no'] ?? null;
             $hospital->service_time = $data['service_time'] ?? null;
+            $hospital->organization_notice = $data['organization_notice'] ?? null;
             $hospital->sort_order = 0;
             $hospital->status = 0; // Set default status to inactive
             $hospital->verification_status = 'pending'; // Set default verification status to pending
@@ -100,47 +102,42 @@ class HospitalRepository implements HospitalRepositoryInterface
         return $hospital;
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
     public function updateHospital($data, $id)
     {
-        $hospital_logo = null;
-        if (! empty($data['hospital_logo']) && $data['hospital_logo'] instanceof UploadedFile) {
-            if ($data['prev_hospital_logo'] != null) {
-                Storage::disk('public')->delete($data['prev_hospital_logo']);
+        $hospital = Hospital::query()->findOrFail($id);
+
+        foreach (['hospital_logo', 'banner_url'] as $picture) {
+            $previous = $hospital->getRawOriginal($picture);
+
+            if (($data[$picture] ?? null) instanceof UploadedFile) {
+                $data[$picture] = $data[$picture]->store('hospitals', 'public');
+
+                if ($previous) {
+                    Storage::disk('public')->delete($previous);
+                }
+            } else {
+                unset($data[$picture]);
             }
-            $data['hospital_logo'] = $data['hospital_logo']->store('hospitals', 'public');
-        } else {
-            $data['hospital_logo'] = $data['prev_hospital_logo'];
         }
 
-        if (($data['banner_url'] != null) && $data['banner_url'] instanceof UploadedFile) {
-            if ($data['prev_banner_url'] != null) {
-                Storage::disk('public')->delete($data['prev_banner_url']);
-            }
-            $banner_url = $data['banner_url'];
-            $data['banner_url'] = $banner_url->store('hospitals', 'public');
-        } else {
-            $data['banner_url'] = $data['prev_banner_url'] ?? null;
+        if (array_key_exists('hospital_email', $data)) {
+            $data['email'] = $data['hospital_email'];
         }
 
-        $data['email'] = $data['hospital_email'] ?? null;
+        // Only an administrator decides where a hospital stands in the list.
+        if (! Auth::user()->hasRole('Admin')) {
+            unset($data['sort_order']);
+        }
 
-        unset($data['prev_hospital_logo']);
-        unset($data['prev_banner_url']);
-        unset($data['email']);
-        $data += ['updated_by' => Auth::user()->id];
-
-        return Hospital::where('id', $id)->update($data);
+        return $hospital->update([...Arr::only($data, $hospital->getFillable()), 'updated_by' => Auth::id()]);
     }
 
     public function deleteHospital($id)
     {
-        $hospital = Hospital::findOrFail($id);
-        // Delete the file from storage if an image path exists
-        if ($hospital->banner_url && Storage::disk('public')->exists($hospital->banner_url)) {
-            Storage::disk('public')->delete($hospital->banner_url);
-        }
-
-        return Hospital::destroy($id);
+        return Hospital::query()->findOrFail($id)->delete();
     }
 
     public function getAllHospitalType()

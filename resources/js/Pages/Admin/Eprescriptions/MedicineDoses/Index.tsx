@@ -12,6 +12,7 @@ import { type BreadcrumbItem } from "@/types";
 import { Head, router, useForm, usePage } from "@inertiajs/react";
 import { FormEventHandler, useEffect, useState } from "react";
 import { ToastContainer, toast } from "react-toastify";
+import { useText } from "@/lib/bilingual";
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -21,6 +22,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function Index() {
+    const { t } = useText();
     const { doses, flash, filters } = usePage().props;
     const [showForm, setShowForm] = useState(false);
     const [editingDose, setEditingDose] = useState(null);
@@ -133,17 +135,17 @@ export default function Index() {
 
     const columns = [
         { key: "#", label: "#", render: (item) => item.id },
-        { key: "name", label: "Name" },
-        { key: "description", label: "Description" },
+        { key: "name", label: t("Name", "নাম") },
+        { key: "description", label: t("Description", "বিবরণ") },
         {
             key: "active",
-            label: "Status",
+            label: t("Status", "অবস্থা"),
             className: "text-center",
             render: (item) => (
                 <span
                     className={`badge ${item.active ? "badge--success" : "badge--warning"}`}
                 >
-                    {item.active ? "Active" : "Inactive"}
+                    {item.active ? t("Active", "চালু") : t("Inactive", "বন্ধ")}
                 </span>
             ),
         },
@@ -155,7 +157,7 @@ export default function Index() {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Drug Doses" />
+            <Head title={t("Drug Doses", "ওষুধের ডোজ")} />
             <ToastContainer />
             <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
                 {/* Header */}
@@ -164,7 +166,7 @@ export default function Index() {
                     perPageItem={filters.per_page}
                     handlePerPageChange={handlePerPageChange}
                     handleSearch={handleSearch}
-                    placeholder="Search Doses ..."
+                    placeholder={t("Search Doses ...", "ডোজ খুঁজুন…")}
                     handleReset={handleReset}
                     handleCreate={handleCreate}
                     canCreate={canCreate}
@@ -195,12 +197,16 @@ export default function Index() {
                     onCancel={handleDoseCancel}
                     isOpen={showForm}
                     onClose={() => setShowForm(false)}
-                    title={editingDose ? "Edit Dose" : "Add Dose"}
+                    title={
+                        editingDose
+                            ? t("Edit Dose", "ডোজ সম্পাদনা")
+                            : t("Add Dose", "ডোজ যোগ করুন")
+                    }
                 >
                     <div className="space-y-4">
                         <div>
                             <Label className="block text-sm font-medium">
-                                Name
+                                {t("Name", "নাম")}
                             </Label>
                             <Input
                                 type="text"
@@ -219,7 +225,7 @@ export default function Index() {
 
                         <div>
                             <Label className="block text-sm font-medium">
-                                Description
+                                {t("Description", "বিবরণ")}
                             </Label>
                             <Textarea
                                 className="mt-1 w-full rounded border px-3 py-2 text-sm"
@@ -242,7 +248,7 @@ export default function Index() {
                                 }
                             />
                             <Label htmlFor="active" className="text-sm">
-                                Active
+                                {t("Active", "চালু")}
                             </Label>
                         </div>
                     </div>
@@ -251,8 +257,11 @@ export default function Index() {
                 {confirmDelete && (
                     <ConfirmDialog
                         isOpen={!!confirmDelete}
-                        title="Delete Dose"
-                        message={`Are you sure you want to delete <b>${confirmDelete.name}</b>?`}
+                        title={t("Delete Dose", "ডোজ মুছুন")}
+                        message={t(
+                            `Are you sure you want to delete <b>${confirmDelete.name}</b>?`,
+                            `<b>${confirmDelete.name}</b> মুছতে চান?`,
+                        )}
                         onConfirm={() => handleConfirmDelete(confirmDelete.id)}
                         onCancel={() => setConfirmDelete(null)}
                     />

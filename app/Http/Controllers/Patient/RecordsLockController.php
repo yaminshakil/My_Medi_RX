@@ -41,13 +41,7 @@ class RecordsLockController extends Controller
 
     public function challenge(Request $request): JsonResponse
     {
-        return response()->json([
-            'challenge'   => $this->passkeys->challenge($request->session()),
-            'site'        => ['id' => $this->passkeys->siteId(), 'name' => config('app.name')],
-            'user'        => ['id' => hash('sha256', 'passkey|'.$request->user()->uuid), 'name' => $request->user()->email],
-            'algorithms'  => PasskeyService::ALGORITHMS,
-            'credentials' => $request->user()->passkeys()->pluck('credential_id'),
-        ]);
+        return response()->json($this->passkeys->options($request->session(), $request->user()));
     }
 
     /**

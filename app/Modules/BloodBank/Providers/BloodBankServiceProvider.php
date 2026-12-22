@@ -40,8 +40,8 @@ class BloodBankServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../Database/migrations');
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
 
-        // Who may use the module: a hospital owner or an application administrator.
-        Gate::define('manage-blood-bank', fn (User $user): bool => $user->hospital()->exists() || $user->hasRole('Admin'));
+        // Who may use the module: an approved hospital or an application administrator.
+        Gate::define('manage-blood-bank', fn (User $user): bool => $user->hasRole('Admin') || ($user->hospital?->isApproved() ?? false));
 
         // Private channel for live stock updates. Skipped when broadcasting is not configured at all.
         if (config('broadcasting.default')) {

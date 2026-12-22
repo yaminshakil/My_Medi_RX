@@ -24,9 +24,10 @@ class QueueWalkInRequest extends FormRequest
         return [
             'hospital_id' => ['nullable', 'integer'],
             'chamber_id'  => ['required', 'integer', 'exists:doctor_chambers,id'],
-            'patient_id'  => ['required', 'integer', 'exists:patients,id'],
-            'priority'    => ['nullable', 'in:'.QueueToken::PRIORITY_NORMAL.','.QueueToken::PRIORITY_URGENT],
-            'notes'       => ['nullable', 'string', 'max:255'],
+            // The uuid cannot be guessed, so only a patient found by the search can be added.
+            'patient_id' => ['required', 'uuid', 'exists:patients,uuid'],
+            'priority'   => ['nullable', 'in:'.QueueToken::PRIORITY_NORMAL.','.QueueToken::PRIORITY_URGENT],
+            'notes'      => ['nullable', 'string', 'max:255'],
         ];
     }
 

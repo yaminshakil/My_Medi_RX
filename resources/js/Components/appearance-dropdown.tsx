@@ -6,6 +6,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/Components/ui/dropdown-menu";
+import { useText } from "@/lib/bilingual";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { HTMLAttributes } from "react";
 
@@ -14,6 +15,7 @@ export default function AppearanceToggleDropdown({
     ...props
 }: HTMLAttributes<HTMLDivElement>) {
     const { appearance, updateAppearance } = useAppearance();
+    const { t } = useText();
 
     const getCurrentIcon = () => {
         switch (appearance) {
@@ -36,7 +38,9 @@ export default function AppearanceToggleDropdown({
                         className="h-9 w-9 rounded-md"
                     >
                         {getCurrentIcon()}
-                        <span className="sr-only">Change theme</span>
+                        <span className="sr-only">
+                            {t("Change theme", "থিম বদলান")}
+                        </span>
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
@@ -50,7 +54,7 @@ export default function AppearanceToggleDropdown({
                     >
                         <span className="flex items-center gap-2">
                             <Sun className="h-5 w-5" />
-                            Light
+                            {t("Light", "উজ্জ্বল")}
                         </span>
                     </DropdownMenuItem>
                     <DropdownMenuItem
@@ -61,7 +65,7 @@ export default function AppearanceToggleDropdown({
                     >
                         <span className="flex items-center gap-2">
                             <Moon className="h-5 w-5" />
-                            Dark
+                            {t("Dark", "অন্ধকার")}
                         </span>
                     </DropdownMenuItem>
                     <DropdownMenuItem
@@ -74,7 +78,7 @@ export default function AppearanceToggleDropdown({
                     >
                         <span className="flex items-center gap-2">
                             <Monitor className="h-5 w-5" />
-                            System
+                            {t("System", "ডিভাইসের মতো")}
                         </span>
                     </DropdownMenuItem>
                 </DropdownMenuContent>

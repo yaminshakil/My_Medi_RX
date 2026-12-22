@@ -4,6 +4,8 @@ namespace App\Modules\BloodBank\Http\Requests;
 
 use App\Modules\BloodBank\Enums\BloodComponent;
 use App\Modules\BloodBank\Enums\BloodGroup;
+use App\Modules\BloodBank\Models\StorageUnit;
+use App\Rules\VisibleRecord;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -29,7 +31,7 @@ class StoreBloodBagRequest extends FormRequest
             'storage_unit_id' => [
                 'required',
                 'integer',
-                Rule::exists('bb_storage_units', 'id')->where('is_active', true),
+                new VisibleRecord(StorageUnit::class, ['is_active' => true]),
             ],
             'quarantine' => ['boolean'],
         ];

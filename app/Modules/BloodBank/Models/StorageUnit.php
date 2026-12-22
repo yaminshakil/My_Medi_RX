@@ -3,12 +3,15 @@
 namespace App\Modules\BloodBank\Models;
 
 use App\Models\Hospital as ApplicationHospital;
+use App\Modules\BloodBank\Models\Concerns\BelongsToOwnHospital;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class StorageUnit extends Model
 {
+    use BelongsToOwnHospital;
+
     protected $table = 'bb_storage_units';
 
     protected $fillable = [

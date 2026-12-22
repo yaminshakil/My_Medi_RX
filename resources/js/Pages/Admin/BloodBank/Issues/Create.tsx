@@ -101,6 +101,13 @@ export default function Create({
                         </Btn>
                     </div>
 
+                    {patients.length === 0 && !patient && (
+                        <p className="mt-2 text-sm text-muted-foreground">
+                            {filters.patient_search
+                                ? "Nobody found. Someone who has not visited this hospital before needs an appointment or a queue number first."
+                                : "Search for a patient who has visited this hospital."}
+                        </p>
+                    )}
                     {patients.length > 0 && (
                         <ul className="mt-3 divide-y divide-slate-100 rounded-md ring-1 ring-slate-200">
                             {patients.map((p) => (

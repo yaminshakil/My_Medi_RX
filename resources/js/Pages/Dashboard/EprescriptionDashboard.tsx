@@ -22,6 +22,7 @@ import "chartjs-adapter-date-fns";
 import { CalendarDays, Pill, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { Bar, Line } from "react-chartjs-2";
+import { useText } from "@/lib/bilingual";
 
 ChartJS.register(
     CategoryScale,
@@ -72,19 +73,32 @@ export const goptions = {
 };
 
 export default function EprescriptionDashboard(props) {
+    const { t } = useText();
     const [open, setOpen] = useState(false);
 
     const medicinecolumns = [
         { field: "id", headerName: "ID", sortable: true, width: 20 },
-        { field: "brand_name", headerName: "Name", width: 150 },
-        { field: "company_name", headerName: "Company Name", width: 300 },
-        { field: "total_used", headerName: "Total Used", width: 100 },
+        { field: "brand_name", headerName: t("Name", "নাম"), width: 150 },
+        {
+            field: "company_name",
+            headerName: t("Company Name", "কোম্পানির নাম"),
+            width: 300,
+        },
+        {
+            field: "total_used",
+            headerName: t("Total Used", "মোট ব্যবহার"),
+            width: 100,
+        },
     ];
 
     const columns = [
         { field: "id", headerName: "ID", sortable: true, width: 20 },
-        { field: "company_name", headerName: "Company Name", width: 450 },
-        { field: "total_used", headerName: "Total", width: 100 },
+        {
+            field: "company_name",
+            headerName: t("Company Name", "কোম্পানির নাম"),
+            width: 450,
+        },
+        { field: "total_used", headerName: t("Total", "মোট"), width: 100 },
     ];
 
     const handleCreatePrescription = (e) => {
@@ -104,7 +118,7 @@ export default function EprescriptionDashboard(props) {
         labels,
         datasets: [
             {
-                label: "Total Prescriptions",
+                label: t("Total Prescriptions", "মোট প্রেসক্রিপশন"),
                 data: totalprescribs,
                 borderColor: "rgb(255, 99, 132)",
                 backgroundColor: "rgba(255, 99, 132, 0.5)",
@@ -117,7 +131,7 @@ export default function EprescriptionDashboard(props) {
         labels,
         datasets: [
             {
-                label: "Total Prescriptions",
+                label: t("Total Prescriptions", "মোট প্রেসক্রিপশন"),
                 data: totalprescribs,
                 backgroundColor: "rgba(255, 99, 132, 0.5)",
             },
@@ -129,7 +143,10 @@ export default function EprescriptionDashboard(props) {
             ?.dailyPrescriptionlabels,
         datasets: [
             {
-                label: "Prescription Last 30 Days",
+                label: t(
+                    "Prescription Last 30 Days",
+                    "গত ৩০ দিনের প্রেসক্রিপশন",
+                ),
                 data: props?.eprescriptions?.dailyPrescriptionformattedData
                     ?.dailyPrescriptiondataset,
                 borderColor: "rgb(75, 192, 192)",
@@ -167,14 +184,14 @@ export default function EprescriptionDashboard(props) {
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: "Dashboard",
+            title: t("Dashboard", "ড্যাশবোর্ড"),
             href: "/dashboard",
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Dashboard" />
+            <Head title={t("Dashboard", "ড্যাশবোর্ড")} />
             <section className="mx-auto w-full max-w-[1600px] p-4 sm:p-6">
                 <div className="flex flex-col md:flex-row md:justify-end md:space-x-4">
                     <div className="mb-4 md:mb-0">
@@ -182,7 +199,7 @@ export default function EprescriptionDashboard(props) {
                             className="w-full text-white md:w-auto"
                             onClick={(e) => handleCreatePrescription(e)}
                         >
-                            + Create Prescription
+                            {t("+ Create Prescription", "+ নতুন প্রেসক্রিপশন")}
                         </Button>
                     </div>
 
@@ -191,7 +208,7 @@ export default function EprescriptionDashboard(props) {
                             className="w-full text-white md:w-auto"
                             onClick={() => setOpen(!open)}
                         >
-                            Switch Chamber
+                            {t("Switch Chamber", "চেম্বার বদলান")}
                             <svg
                                 className="-mr-1 ml-2 h-5 w-5"
                                 fill="none"
@@ -233,37 +250,43 @@ export default function EprescriptionDashboard(props) {
                 </div>
                 <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
                     <StatCard
-                        label="Medicines"
+                        label={t("Medicines", "ওষুধ")}
                         value={props?.eprescriptions?.totalmedicine}
                         icon={Pill}
                         tone="brand"
                     />
                     <StatCard
-                        label="Patients"
+                        label={t("Patients", "রোগী")}
                         value={props?.eprescriptions?.totalpatients}
                         icon={UsersRound}
                         tone="teal"
                     />
                     <StatCard
-                        label="Total Prescriptions"
+                        label={t("Total Prescriptions", "মোট প্রেসক্রিপশন")}
                         value={props?.eprescriptions?.totalprescription}
                         icon={Pill}
                         tone="brand"
                     />
                     <StatCard
-                        label="Today's Prescriptions"
+                        label={t("Today's Prescriptions", "আজকের প্রেসক্রিপশন")}
                         value={props?.eprescriptions?.todaytotalprescription}
                         icon={Pill}
                         tone="amber"
                     />
                     <StatCard
-                        label="Today's New Prescriptions"
+                        label={t(
+                            "Today's New Prescriptions",
+                            "আজকের নতুন প্রেসক্রিপশন",
+                        )}
                         value={props?.eprescriptions?.todaynewprescriptions}
                         icon={Pill}
                         tone="amber"
                     />
                     <StatCard
-                        label="Today's Old Prescriptions"
+                        label={t(
+                            "Today's Old Prescriptions",
+                            "আজকের পুরোনো রোগীর প্রেসক্রিপশন",
+                        )}
                         value={props?.eprescriptions?.todayoldprescriptions}
                         icon={Pill}
                         tone="amber"
@@ -271,7 +294,7 @@ export default function EprescriptionDashboard(props) {
                 </div>
                 <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <StatCard
-                        label="Total Appointments"
+                        label={t("Total Appointments", "মোট অ্যাপয়েন্টমেন্ট")}
                         value={
                             props?.eprescriptions?.appointments
                                 ?.totalappointments
@@ -280,7 +303,10 @@ export default function EprescriptionDashboard(props) {
                         tone="violet"
                     />
                     <StatCard
-                        label="Today's Appointments"
+                        label={t(
+                            "Today's Appointments",
+                            "আজকের অ্যাপয়েন্টমেন্ট",
+                        )}
                         value={
                             props?.eprescriptions?.appointments
                                 ?.todaysappointments
@@ -289,7 +315,10 @@ export default function EprescriptionDashboard(props) {
                         tone="violet"
                     />
                     <StatCard
-                        label="Today's Online Appointments"
+                        label={t(
+                            "Today's Online Appointments",
+                            "আজকের অনলাইন অ্যাপয়েন্টমেন্ট",
+                        )}
                         value={
                             props?.eprescriptions?.appointments
                                 ?.todayonlineappointments
@@ -298,7 +327,10 @@ export default function EprescriptionDashboard(props) {
                         tone="violet"
                     />
                     <StatCard
-                        label="Today's Chamber Appointments"
+                        label={t(
+                            "Today's Chamber Appointments",
+                            "আজকের চেম্বার অ্যাপয়েন্টমেন্ট",
+                        )}
                         value={
                             props?.eprescriptions?.appointments
                                 ?.todayofflineappointments
@@ -326,7 +358,10 @@ export default function EprescriptionDashboard(props) {
                 <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
                     <div className="w-full rounded-xl border border-border bg-card p-4 text-card-foreground shadow-[var(--shadow-card)] sm:p-5">
                         <h2 className="mb-3 text-base font-semibold text-foreground">
-                            Top Ten Medicines
+                            {t(
+                                "Top Ten Medicines",
+                                "সবচেয়ে বেশি দেওয়া দশটি ওষুধ",
+                            )}
                         </h2>
                         <Box sx={{ height: 470, width: "100%" }}>
                             <DataGrid
@@ -335,14 +370,14 @@ export default function EprescriptionDashboard(props) {
                                 rows={props?.eprescriptions?.toptenmedicines}
                                 columns={medicinecolumns}
                                 pageSize={10}
-                                rowsPerPageOptions={[5]}
+                                hideFooter
                                 bulkActionButtons={false}
                             />
                         </Box>
                     </div>
                     <div className="w-full rounded-xl border border-border bg-card p-4 text-card-foreground shadow-[var(--shadow-card)] sm:p-5">
                         <h2 className="mb-3 text-base font-semibold text-foreground">
-                            Top Ten Companies
+                            {t("Top Ten Companies", "শীর্ষ দশ কোম্পানি")}
                         </h2>
                         <Box sx={{ height: 470, width: "100%" }}>
                             <DataGrid
@@ -351,7 +386,7 @@ export default function EprescriptionDashboard(props) {
                                 rows={props?.eprescriptions?.toptencompanies}
                                 columns={columns}
                                 pageSize={10}
-                                rowsPerPageOptions={[5]}
+                                hideFooter
                                 bulkActionButtons={false}
                             />
                         </Box>

@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\Eprescriptions\MedicineDurationController;
 use App\Http\Controllers\Admin\Eprescriptions\PrescriptionController;
 use App\Http\Controllers\Admin\Eprescriptions\VitalController;
 use App\Http\Controllers\Api\V1\Prescriptions\PrescriptionVerificationController;
+use App\Http\Controllers\Doctor\NewPatientController;
 use App\Http\Controllers\Eprescriptions\AppointmentSlotController;
 use Illuminate\Support\Facades\Route;
 
@@ -37,6 +38,8 @@ Route::prefix('admin')->middleware(['web', 'auth', 'profile.exists', 'role.redir
     Route::get('eprescriptions/create', [PrescriptionController::class, 'saveAndNewPrescription'])->name('prescriptions.saveandnew');
     Route::post('eprescriptions/saveandnew/create', [PrescriptionController::class, 'saveAndNewPrescriptionCreate'])->name('prescriptions.saveandnew.store');
     Route::post('eprescriptions/appointment/create/{patient_id}', [PrescriptionController::class, 'quickAppointment'])->name('prescriptions.saveandnew.quickAppointment');
+    Route::post('eprescriptions/new-patient', NewPatientController::class)->middleware('throttle:30,1')->name('prescriptions.new-patient');
+    Route::get('/eprescription/{uuid}/summary', [PrescriptionController::class, 'summary'])->name('eprescription.summary');
     Route::get('eprescriptions/get-patients', [PrescriptionController::class, 'searchPatients'])
         ->name('prescriptions.patients');
 

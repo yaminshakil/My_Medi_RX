@@ -17,6 +17,7 @@ import { type BreadcrumbItem } from "@/types";
 import { Head, router, useForm, usePage } from "@inertiajs/react";
 import { FormEventHandler, useEffect, useState } from "react";
 import { ToastContainer, toast } from "react-toastify";
+import { useText } from "@/lib/bilingual";
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -26,6 +27,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function Index() {
+    const { t } = useText();
     const { manufacturers, flash, filters } = usePage().props;
     const [open, setOpen] = useState(false);
     const [editing, setEditing] = useState(null);
@@ -124,18 +126,20 @@ export default function Index() {
         { key: "#", label: "#", render: (item) => item.id },
         {
             key: "company_name",
-            label: "Company Name",
+            label: t("Company Name", "কোম্পানির নাম"),
             render: (item) => item.company_name,
         },
         {
             key: "is_active",
-            label: "Status",
+            label: t("Status", "অবস্থা"),
             className: "text-center",
             render: (item) => (
                 <span
                     className={`badge ${item.is_active ? "badge--success" : "badge--warning"}`}
                 >
-                    {item.is_active ? "Active" : "Inactive"}
+                    {item.is_active
+                        ? t("Active", "চালু")
+                        : t("Inactive", "বন্ধ")}
                 </span>
             ),
         },
@@ -147,7 +151,7 @@ export default function Index() {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Drug Manufacturers" />
+            <Head title={t("Drug Manufacturers", "ওষুধ প্রস্তুতকারক")} />
             <ToastContainer />
             <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
                 {/* Header */}
@@ -156,7 +160,10 @@ export default function Index() {
                     perPageItem={filters.per_page}
                     handlePerPageChange={handlePerPageChange}
                     handleSearch={handleSearch}
-                    placeholder="Search Company Name ..."
+                    placeholder={t(
+                        "Search Company Name ...",
+                        "কোম্পানি খুঁজুন…",
+                    )}
                     handleReset={handleReset}
                     handleCreate={handleCreate}
                     canCreate={canCreate}
@@ -187,8 +194,14 @@ export default function Index() {
                         <DialogHeader>
                             <DialogTitle>
                                 {editing
-                                    ? "Edit Manufacturer"
-                                    : "Add Manufacturer"}
+                                    ? t(
+                                          "Edit Manufacturer",
+                                          "প্রস্তুতকারক সম্পাদনা",
+                                      )
+                                    : t(
+                                          "Add Manufacturer",
+                                          "প্রস্তুতকারক যোগ করুন",
+                                      )}
                             </DialogTitle>
                         </DialogHeader>
                         <form
@@ -198,7 +211,7 @@ export default function Index() {
                         >
                             <div>
                                 <Label className="mb-1 block text-sm">
-                                    Company Name
+                                    {t("Company Name", "কোম্পানির নাম")}
                                 </Label>
                                 <Input
                                     type="text"
@@ -231,7 +244,7 @@ export default function Index() {
                                     }
                                 />
                                 <Label htmlFor="active" className="text-sm">
-                                    Active
+                                    {t("Active", "চালু")}
                                 </Label>
                             </div>
                             <div className="flex justify-start space-x-2">
@@ -242,13 +255,15 @@ export default function Index() {
                                         setEditing(null);
                                     }}
                                 >
-                                    Cancel
+                                    {t("Cancel", "বাতিল")}
                                 </Button>
                                 <Button
                                     type="submit"
                                     disabled={form.processing}
                                 >
-                                    {editing ? "Update" : "Create"}
+                                    {editing
+                                        ? t("Update", "হালনাগাদ করুন")
+                                        : t("Create", "তৈরি করুন")}
                                 </Button>
                             </div>
                         </form>
@@ -258,8 +273,11 @@ export default function Index() {
             {confirmDelete && (
                 <ConfirmDialog
                     isOpen={!!confirmDelete}
-                    title="Delete Manufacturer"
-                    message={`Are you sure you want to delete <b>${confirmDelete.company_name}</b>?`}
+                    title={t("Delete Manufacturer", "প্রস্তুতকারক মুছুন")}
+                    message={t(
+                        `Are you sure you want to delete <b>${confirmDelete.company_name}</b>?`,
+                        `<b>${confirmDelete.company_name}</b> মুছতে চান?`,
+                    )}
                     onConfirm={() => handleConfirmDelete(confirmDelete.id)}
                     onCancel={() => setConfirmDelete(null)}
                 />

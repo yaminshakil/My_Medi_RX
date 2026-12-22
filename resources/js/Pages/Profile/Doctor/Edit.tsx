@@ -1,12 +1,16 @@
-import { ConfirmDialog } from '@/Components/ConfirmDialog';
-import AppLayout from '@/Layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
-import { ToastContainer, toast } from 'react-toastify';
-import From from './Form';
+import { ConfirmDialog } from "@/Components/ConfirmDialog";
+import SignaturePanel from "@/Components/doctor/signature-panel";
+import AppLayout from "@/Layouts/app-layout";
+import { type BreadcrumbItem } from "@/types";
+import { Head, router, useForm, usePage } from "@inertiajs/react";
+import { useEffect, useState } from "react";
+import { ToastContainer, toast } from "react-toastify";
+import From from "./Form";
+import { useText } from "@/lib/bilingual";
 
-const breadcrumbs: BreadcrumbItem[] = [{ title: 'Edit Profile', href: '/doctor/profile' }];
+const breadcrumbs: BreadcrumbItem[] = [
+    { title: "Edit Profile", href: "/doctor/profile" },
+];
 
 type DoctorForm = {
     profile_image?: File | null;
@@ -18,29 +22,31 @@ type DoctorForm = {
     designation?: string;
     qualification?: string;
     registration_no: string;
-    experience_years?: number | '';
+    experience_years?: number | "";
     bio?: string;
     active: boolean;
 };
 
 export default function Edit() {
-    const { doctor, specialties, flash } = usePage().props;
+    const { t } = useText();
+    const { doctor, specialties, flash, signature } = usePage().props;
     const [showConfirm, setShowConfirm] = useState(false);
 
-    const selectedSpecialties = doctor?.user?.specialties?.map((s) => s.id) || [];
+    const selectedSpecialties =
+        doctor?.user?.specialties?.map((s) => s.id) || [];
 
     const { data, setData, post, errors, processing } = useForm<DoctorForm>({
-        phone: doctor.phone || '',
-        gender: doctor.gender || '',
-        dob: doctor.dob || '',
-        specialization: doctor.specialization || '',
-        working_institute: doctor.working_institute || '',
-        designation: doctor.designation || '',
-        qualification: doctor.qualification || '',
-        registration_no: doctor.registration_no || '',
-        experience_years: doctor.experience_years || '',
-        bio: doctor.bio || '',
-        social: doctor.social || { facebook: '', linkedin: '', twitter: '' },
+        phone: doctor.phone || "",
+        gender: doctor.gender || "",
+        dob: doctor.dob || "",
+        specialization: doctor.specialization || "",
+        working_institute: doctor.working_institute || "",
+        designation: doctor.designation || "",
+        qualification: doctor.qualification || "",
+        registration_no: doctor.registration_no || "",
+        experience_years: doctor.experience_years || "",
+        bio: doctor.bio || "",
+        social: doctor.social || { facebook: "", linkedin: "", twitter: "" },
         profile_image: null,
         active: doctor.active || boolean,
         specialization_ids: selectedSpecialties, // pre-fill selected specialties
@@ -48,7 +54,7 @@ export default function Edit() {
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        post(route('doctor.profile.update'));
+        post(route("doctor.profile.update"));
     };
 
     useEffect(() => {
@@ -61,7 +67,7 @@ export default function Edit() {
     }, [flash]);
 
     const handleConfirm = () => {
-        router.delete(route('doctors.destroy', doctor), {
+        router.delete(route("doctors.destroy", doctor), {
             preserveScroll: true,
             onSuccess: () => {
                 setShowConfirm(false);
@@ -74,7 +80,7 @@ export default function Edit() {
     };
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Edit Profile" />
+            <Head title={t("Edit Profile", "প্রোফাইল সম্পাদনা")} />
             <ToastContainer />
             <div className="flex h-full flex-1 flex-col items-center gap-4 overflow-x-auto rounded-xl p-4">
                 <From
@@ -89,10 +95,14 @@ export default function Edit() {
                     submitTitle="Update"
                     specialties={specialties}
                 />
+                <SignaturePanel signature={signature} />
             </div>
             <ConfirmDialog
-                title="Delete Profile"
-                message="Are you sure you want to delete Your Profile?"
+                title={t("Delete Profile", "প্রোফাইল মুছুন")}
+                message={t(
+                    "Are you sure you want to delete Your Profile?",
+                    "আপনার প্রোফাইল মুছতে চান?",
+                )}
                 onConfirm={handleConfirm}
                 onCancel={handleCancel}
                 isOpen={showConfirm}

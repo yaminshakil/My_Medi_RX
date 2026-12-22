@@ -6,6 +6,7 @@ import { type BreadcrumbItem } from "@/types";
 
 import AppLayout from "@/Layouts/app-layout";
 import SettingsLayout from "@/Layouts/settings/layout";
+import { useText } from "@/lib/bilingual";
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -15,15 +16,19 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function Appearance() {
+    const { t } = useText();
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Appearance settings" />
+            <Head title={t("Appearance settings", "থিম সেটিংস")} />
 
             <SettingsLayout>
                 <div className="space-y-6">
                     <HeadingSmall
-                        title="Appearance settings"
-                        description="Update your account's appearance settings"
+                        title={t("Appearance settings", "থিম সেটিংস")}
+                        description={t(
+                            "Update your account's appearance settings",
+                            "অ্যাপ দেখতে কেমন হবে তা বদলান",
+                        )}
                     />
                     <AppearanceTabs />
                 </div>

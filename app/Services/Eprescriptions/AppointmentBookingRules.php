@@ -164,6 +164,7 @@ class AppointmentBookingRules
         return [
             'doctorName'   => $this->doctorName($doctorId),
             'date'         => $date,
+            'ended'        => $chamber->ended_at !== null,
             'fullDayLeave' => $leaves->contains(fn (DoctorLeave $leave): bool => $leave->start_time === null),
             'partLeaves'   => $leaves
                 ->filter(fn (DoctorLeave $leave): bool => $leave->start_time !== null)
@@ -184,6 +185,10 @@ class AppointmentBookingRules
     private function dayViolation(array $day): ?array
     {
         $date = $day['date'];
+
+        if ($day['ended']) {
+            return $this->violation('chamber_id', 'ended', "{$day['doctorName']} no longer sees patients at this hospital.");
+        }
 
         if ($day['fullDayLeave']) {
             return $this->violation('appointment_date', 'leave', "{$day['doctorName']} is on leave on {$date->format('j M Y')}. Please choose another day.");
@@ -307,6 +312,19 @@ class AppointmentBookingRules
             ])
             ->sortBy('from')
             ->values();
+    }
+
+    /**
+     * When the doctor works at the chamber on a day: the duty roster or weekly
+     * hours when the hospital keeps them, else the chamber's visiting hours.
+     *
+     * @return Collection<int, array{from: string, to: string}>
+     */
+    public function hoursOn(DoctorChamber $chamber, CarbonImmutable $date): Collection
+    {
+        $windows = $chamber->hospital_id === null ? null : $this->workingWindows($chamber->hospital_id, (int) $chamber->doctor_id, $date);
+
+        return $windows ?? $this->chamberSessions($chamber, $date);
     }
 
     /**

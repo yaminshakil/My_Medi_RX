@@ -4,19 +4,21 @@ namespace App\Http\Controllers\Api\Hospitals;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Hospital\HospitalStoreRequest;
+use App\Http\Resources\HospitalResource;
 use App\Interfaces\HospitalRepositoryInterface;
+use App\Models\Hospital;
 use App\Models\Setting;
 use App\Services\ApiResponseService;
+use App\Services\Hospitals\CurrentHospital;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class HospitalController extends Controller
 {
-    private $hospitalRepository;
-
-    public function __construct(HospitalRepositoryInterface $hospitalRepository)
-    {
-        $this->hospitalRepository = $hospitalRepository;
-    }
+    public function __construct(
+        private readonly HospitalRepositoryInterface $hospitalRepository,
+        private readonly CurrentHospital $currentHospital,
+    ) {}
 
     /**
      * Display a listing of the resource.
@@ -39,8 +41,9 @@ class HospitalController extends Controller
      */
     public function store(HospitalStoreRequest $request)
     {
-        $data = $request->validated();
-        $hospital = $this->hospitalRepository->createHospital($data);
+        abort_if($request->user()->hospital !== null, 409, 'Your account already has a hospital.');
+
+        $hospital = $this->hospitalRepository->createHospital($request->validated());
 
         return ApiResponseService::success($hospital, 'Hospital created successfully!');
     }
@@ -60,11 +63,11 @@ class HospitalController extends Controller
      */
     public function update(HospitalStoreRequest $request, string $id)
     {
-        $hospital = $this->hospitalRepository->getHospitalById($id);
-        $data = $request->validated();
-        $this->hospitalRepository->updateHospital($hospital, $data);
+        $hospital = $this->findHospital($id);
+        $this->currentHospital->authorizeFor($request->user(), $hospital->id);
+        $this->hospitalRepository->updateHospital($request->validated(), $hospital->id);
 
-        return ApiResponseService::success($hospital, 'Hospital updated successfully!');
+        return ApiResponseService::success(new HospitalResource($hospital->fresh()), 'Hospital updated successfully!');
     }
 
     /**
@@ -72,10 +75,15 @@ class HospitalController extends Controller
      */
     public function destroy(string $id)
     {
-        $hospital = $this->hospitalRepository->getHospitalById($id);
-        $this->hospitalRepository->deleteHospital($hospital);
+        $this->hospitalRepository->deleteHospital($this->findHospital($id)->id);
 
         return ApiResponseService::success(null, 'Hospital deleted successfully!');
+    }
+
+    /** The app may send the public uuid or the numeric id. */
+    private function findHospital(string $id): Hospital
+    {
+        return Hospital::query()->where(Str::isUuid($id) ? 'uuid' : 'id', $id)->firstOrFail();
     }
 
     /**

@@ -1,17 +1,27 @@
+import { useText } from "@/lib/bilingual";
+
 export default function GynaeHistoryForm({ data, setData }) {
+    const { t } = useText();
     return (
         <form className="space-y-4">
             <fieldset className="mb-4 border border-solid border-gray-300 p-3">
-                <legend>Add patient's gynaecological history</legend>
+                <legend>
+                    {t(
+                        "Add patient's gynaecological history",
+                        "রোগীর স্ত্রীরোগ সংক্রান্ত ইতিহাস লিখুন",
+                    )}
+                </legend>
 
                 {/* Marriage Details */}
                 <div className="mb-4">
                     <h4 className="mb-2 font-semibold text-lime-700">
-                        Marriage Details
+                        {t("Marriage Details", "বিবাহের তথ্য")}
                     </h4>
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block">Marital Status</label>
+                            <label className="block">
+                                {t("Marital Status", "বৈবাহিক অবস্থা")}
+                            </label>
                             <select
                                 value={
                                     data?.gynae_history?.marital_status || ""
@@ -24,15 +34,27 @@ export default function GynaeHistoryForm({ data, setData }) {
                                 }
                                 className="focus:ring-opacity-50 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200"
                             >
-                                <option value="">Select</option>
-                                <option value="Married">Married</option>
-                                <option value="Unmarried">Unmarried</option>
-                                <option value="Widow">Widow</option>
-                                <option value="Divorced">Divorced</option>
+                                <option value="">
+                                    {t("Select", "বেছে নিন")}
+                                </option>
+                                <option value="Married">
+                                    {t("Married", "বিবাহিত")}
+                                </option>
+                                <option value="Unmarried">
+                                    {t("Unmarried", "অবিবাহিত")}
+                                </option>
+                                <option value="Widow">
+                                    {t("Widow", "বিধবা")}
+                                </option>
+                                <option value="Divorced">
+                                    {t("Divorced", "তালাকপ্রাপ্ত")}
+                                </option>
                             </select>
                         </div>
                         <div>
-                            <label className="block">Marriage Duration</label>
+                            <label className="block">
+                                {t("Marriage Duration", "বিবাহিত জীবন")}
+                            </label>
                             <input
                                 type="text"
                                 value={
@@ -45,11 +67,13 @@ export default function GynaeHistoryForm({ data, setData }) {
                                     })
                                 }
                                 className="focus:ring-opacity-50 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200"
-                                placeholder="e.g. 5 years"
+                                placeholder={t("e.g. 5 years", "যেমন ৫ বছর")}
                             />
                         </div>
                         <div>
-                            <label className="block">Consanguinity</label>
+                            <label className="block">
+                                {t("Consanguinity", "রক্তের সম্পর্কে বিবাহ")}
+                            </label>
                             <select
                                 value={data?.gynae_history?.consanguinity || ""}
                                 onChange={(e) =>
@@ -60,9 +84,11 @@ export default function GynaeHistoryForm({ data, setData }) {
                                 }
                                 className="focus:ring-opacity-50 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200"
                             >
-                                <option value="">Select</option>
-                                <option value="Yes">Yes</option>
-                                <option value="No">No</option>
+                                <option value="">
+                                    {t("Select", "বেছে নিন")}
+                                </option>
+                                <option value="Yes">{t("Yes", "হ্যাঁ")}</option>
+                                <option value="No">{t("No", "না")}</option>
                             </select>
                         </div>
                     </div>
@@ -71,11 +97,13 @@ export default function GynaeHistoryForm({ data, setData }) {
                 {/* Menstrual History */}
                 <div className="mb-4">
                     <h4 className="mb-2 font-semibold text-lime-700">
-                        Menstrual History
+                        {t("Menstrual History", "মাসিকের ইতিহাস")}
                     </h4>
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block">Menarche Age</label>
+                            <label className="block">
+                                {t("Menarche Age", "প্রথম মাসিকের বয়স")}
+                            </label>
                             <input
                                 type="text"
                                 value={data?.gynae_history?.menarche_age || ""}
@@ -90,7 +118,10 @@ export default function GynaeHistoryForm({ data, setData }) {
                         </div>
                         <div>
                             <label className="block">
-                                Last Menstrual Period (LMP)
+                                {t(
+                                    "Last Menstrual Period (LMP)",
+                                    "শেষ মাসিকের তারিখ",
+                                )}
                             </label>
                             <input
                                 type="date"
@@ -105,7 +136,9 @@ export default function GynaeHistoryForm({ data, setData }) {
                             />
                         </div>
                         <div>
-                            <label className="block">Cycle</label>
+                            <label className="block">
+                                {t("Cycle", "চক্র")}
+                            </label>
                             <input
                                 type="text"
                                 value={data?.gynae_history?.cycle || ""}
@@ -116,11 +149,13 @@ export default function GynaeHistoryForm({ data, setData }) {
                                     })
                                 }
                                 className="focus:ring-opacity-50 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200"
-                                placeholder="e.g. 28 days"
+                                placeholder={t("e.g. 28 days", "যেমন ২৮ দিন")}
                             />
                         </div>
                         <div>
-                            <label className="block">Flow</label>
+                            <label className="block">
+                                {t("Flow", "রক্তস্রাব")}
+                            </label>
                             <input
                                 type="text"
                                 value={data?.gynae_history?.flow || ""}
@@ -131,7 +166,10 @@ export default function GynaeHistoryForm({ data, setData }) {
                                     })
                                 }
                                 className="focus:ring-opacity-50 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200"
-                                placeholder="Normal/Heavy"
+                                placeholder={t(
+                                    "Normal/Heavy",
+                                    "স্বাভাবিক/বেশি",
+                                )}
                             />
                         </div>
                         <div className="flex items-center">
@@ -148,7 +186,9 @@ export default function GynaeHistoryForm({ data, setData }) {
                                 }
                                 className="mr-2"
                             />
-                            <label className="block">Dysmenorrhea</label>
+                            <label className="block">
+                                {t("Dysmenorrhea", "মাসিকে ব্যথা")}
+                            </label>
                         </div>
                         <div className="flex items-center">
                             <input
@@ -165,7 +205,12 @@ export default function GynaeHistoryForm({ data, setData }) {
                                 }
                                 className="mr-2"
                             />
-                            <label className="block">Contraceptive Use</label>
+                            <label className="block">
+                                {t(
+                                    "Contraceptive Use",
+                                    "জন্মনিয়ন্ত্রণ ব্যবহার",
+                                )}
+                            </label>
                         </div>
                     </div>
                 </div>
@@ -173,11 +218,13 @@ export default function GynaeHistoryForm({ data, setData }) {
                 {/* Obstetrical History */}
                 <div className="mb-4">
                     <h4 className="mb-2 font-semibold text-lime-700">
-                        Obstetrical History
+                        {t("Obstetrical History", "গর্ভধারণের ইতিহাস")}
                     </h4>
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block">Gravida</label>
+                            <label className="block">
+                                {t("Gravida", "মোট গর্ভধারণ")}
+                            </label>
                             <input
                                 type="number"
                                 value={data?.gynae_history?.gravida || ""}
@@ -191,7 +238,9 @@ export default function GynaeHistoryForm({ data, setData }) {
                             />
                         </div>
                         <div>
-                            <label className="block">Para</label>
+                            <label className="block">
+                                {t("Para", "মোট প্রসব")}
+                            </label>
                             <input
                                 type="number"
                                 value={data?.gynae_history?.para || ""}
@@ -205,7 +254,9 @@ export default function GynaeHistoryForm({ data, setData }) {
                             />
                         </div>
                         <div>
-                            <label className="block">Abortion</label>
+                            <label className="block">
+                                {t("Abortion", "গর্ভপাত")}
+                            </label>
                             <input
                                 type="number"
                                 value={data?.gynae_history?.abortion || ""}
@@ -219,7 +270,9 @@ export default function GynaeHistoryForm({ data, setData }) {
                             />
                         </div>
                         <div>
-                            <label className="block">Living Children</label>
+                            <label className="block">
+                                {t("Living Children", "জীবিত সন্তান")}
+                            </label>
                             <input
                                 type="number"
                                 value={
@@ -240,11 +293,13 @@ export default function GynaeHistoryForm({ data, setData }) {
                 {/* Current Pregnancy */}
                 <div>
                     <h3 className="mb-2 text-lg font-semibold text-lime-700">
-                        Current Pregnancy
+                        {t("Current Pregnancy", "বর্তমান গর্ভাবস্থা")}
                     </h3>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="text-sm font-medium">EDD</label>
+                            <label className="text-sm font-medium">
+                                {t("EDD", "প্রসবের সম্ভাব্য তারিখ")}
+                            </label>
                             <input
                                 type="date"
                                 value={data?.gynae_history?.edd || ""}
@@ -259,7 +314,7 @@ export default function GynaeHistoryForm({ data, setData }) {
                         </div>
                         <div>
                             <label className="text-sm font-medium">
-                                Antenatal Checkups
+                                {t("Antenatal Checkups", "গর্ভকালীন চেকআপ")}
                             </label>
                             <select
                                 value={data?.gynae_history?.anc || ""}
@@ -271,9 +326,15 @@ export default function GynaeHistoryForm({ data, setData }) {
                                 }
                                 className="w-full rounded border p-2"
                             >
-                                <option value="">Select</option>
-                                <option value="Regular">Regular</option>
-                                <option value="Irregular">Irregular</option>
+                                <option value="">
+                                    {t("Select", "বেছে নিন")}
+                                </option>
+                                <option value="Regular">
+                                    {t("Regular", "নিয়মিত")}
+                                </option>
+                                <option value="Irregular">
+                                    {t("Irregular", "অনিয়মিত")}
+                                </option>
                             </select>
                         </div>
                     </div>
@@ -281,7 +342,9 @@ export default function GynaeHistoryForm({ data, setData }) {
 
                 {/* Other History */}
                 <div className="mt-4">
-                    <label className="block">Other Notes</label>
+                    <label className="block">
+                        {t("Other Notes", "অন্যান্য নোট")}
+                    </label>
                     <textarea
                         value={data?.gynae_history?.other_history || ""}
                         onChange={(e) =>

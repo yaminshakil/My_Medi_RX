@@ -33,6 +33,7 @@ class DoctorChamber extends Model
     ];
 
     protected $casts = [
+        'ended_at'  => 'datetime',
         'schedules' => 'array', // automatically cast JSON <-> array
     ];
 

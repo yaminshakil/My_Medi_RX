@@ -1,136 +1,291 @@
+import NewPatientForm, {
+    type FoundPatient,
+} from "@/Components/doctor/new-patient-form";
+import { Panel } from "@/Components/patient/ui";
 import { Button } from "@/Components/ui/button";
+import { useText } from "@/lib/bilingual";
+import { useWord } from "@/lib/words";
 import { Link } from "@inertiajs/react";
-import { Card, Select } from "antd";
-import dayjs from "dayjs";
-import { Repeat } from "lucide-react";
+import { Select } from "antd";
+import axios from "axios";
+import { CalendarPlus, Repeat, UserPlus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
-const { Option } = Select;
+export type Vital = Record<string, string | number | null> & { id: number };
 
-function searchHint(search: string, searching: boolean): string {
-    if (search.trim().length < 3) {
-        return "Type the patient's mobile number, for example 01712345678.";
-    }
+export type SelectedPatient = FoundPatient & {
+    mobile: string | null;
+    gender: string | null;
+    age: { y: number | null; m: number | null } | null;
+    vital: Vital | null;
+    prescriptions: { id: number }[];
+    appointment: {
+        id: number;
+        appointment_number: string;
+        appointmentdatetime: string;
+    } | null;
+};
 
-    return searching
-        ? "Searching…"
-        : "No patient found. Check the number, or ask the patient to register and complete their profile with it.";
-}
+const MINIMUM = 3;
 
-export default function PatientAndAppointmentHeader({
-    patients,
-    data,
-    selectPatient,
-    patientSearch,
-    setPatientSearch,
-    searchingPatients,
-    selectedPatient,
-    quickAppointment,
+/** Finds the patient by mobile number, name or Patient ID, or registers a new one. */
+export default function PatientPicker({
+    patient,
+    onSelect,
+    onAddAppointment,
+    addingAppointment,
+    isFollowUp,
+}: {
+    patient: SelectedPatient | null;
+    onSelect: (patient: SelectedPatient | null) => void;
+    onAddAppointment: () => void;
+    addingAppointment: boolean;
+    /** A follow-up is for the patient of the earlier prescription, so the patient stays. */
+    isFollowUp: boolean;
 }) {
+    const { t, dateTime } = useText();
+    const word = useWord();
+    const [search, setSearch] = useState("");
+    const [found, setFound] = useState<SelectedPatient[]>([]);
+    const [searching, setSearching] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const [registering, setRegistering] = useState<string | null>(null);
+    // Leaving the search field empties it, but a new patient's details start from what was typed.
+    const typed = useRef("");
+    const term = search.trim();
+
+    // Look the patient up on the server a moment after typing stops.
+    useEffect(() => {
+        // Never offer someone who does not match what is typed now.
+        setFound([]);
+        setFailed(false);
+
+        if (term.length < MINIMUM) {
+            setSearching(false);
+
+            return;
+        }
+
+        const request = new AbortController();
+        setSearching(true);
+        const timer = setTimeout(() => {
+            axios
+                .get<SelectedPatient[]>(route("prescriptions.patients"), {
+                    params: { search: term },
+                    signal: request.signal,
+                })
+                .then(({ data }) => {
+                    setFound(data);
+                    setSearching(false);
+                })
+                .catch((error) => {
+                    if (!axios.isCancel(error)) {
+                        setSearching(false);
+                        setFailed(true);
+                    }
+                });
+        }, 300);
+
+        return () => {
+            clearTimeout(timer);
+            request.abort();
+        };
+    }, [term]);
+
+    const hint =
+        term.length < MINIMUM
+            ? t(
+                  "Type a mobile number, name or Patient ID.",
+                  "মোবাইল নম্বর, নাম বা রোগীর আইডি লিখুন।",
+              )
+            : searching
+              ? t("Searching…", "খোঁজা হচ্ছে…")
+              : failed
+                ? t(
+                      "The search did not work. Try again.",
+                      "খোঁজা যায়নি। আবার চেষ্টা করুন।",
+                  )
+                : t("No patient found.", "রোগী পাওয়া যায়নি।");
     // While searching only matches are offered; otherwise the chosen patient.
-    const options =
-        patientSearch || !selectedPatient ? patients : [selectedPatient];
+    const options = term || !patient ? found : [patient];
 
     return (
-        <header className="flex h-auto flex-col items-center justify-between border-b bg-white px-6 py-3 align-middle shadow md:h-40 md:flex-row">
-            <div className="flex flex-col items-center space-x-2 text-sm md:flex-row">
-                <div className="flex-1 text-left">
-                    <label htmlFor="patient" className="text-lg font-bold">
-                        Find patient
-                    </label>
-                    <Select
-                        id="patient"
-                        allowClear
-                        showSearch
-                        style={{ width: "100%", minWidth: 280 }}
-                        placeholder="Enter mobile number"
-                        value={data.patient_id || undefined}
-                        onChange={selectPatient}
-                        searchValue={patientSearch}
-                        onSearch={setPatientSearch}
-                        loading={searchingPatients}
-                        filterOption={false}
-                        notFoundContent={
-                            <p
-                                role="status"
-                                className="py-1 whitespace-normal text-foreground"
-                            >
-                                {searchHint(patientSearch, searchingPatients)}
-                            </p>
-                        }
-                    >
-                        {options.map((p) => (
-                            <Option
-                                key={p.id}
-                                value={p.id}
-                                name={p.name}
-                                mobile={p.mobile}
-                            >
-                                {p.mobile} · {p.name}
-                            </Option>
-                        ))}
-                    </Select>
-                </div>
-            </div>
-            {selectedPatient?.prescriptions.length > 0 &&
-                selectedPatient?.appointment?.id && (
-                    <div className="mt-4">
-                        <Link
-                            href={route("prescriptions.followup", {
-                                id: selectedPatient?.prescriptions[0]?.id,
-                                appointment_id:
-                                    selectedPatient?.appointment?.id,
-                            })}
-                            className="flex gap-2 rounded-lg bg-[var(--btn-base-color)] px-4 py-2 text-white hover:bg-[var(--btn-base-hover-color)]"
-                            target="_blank"
+        <Panel>
+            {!isFollowUp && (
+                <div className="flex flex-wrap items-end gap-3">
+                    <div className="grid min-w-0 flex-1 basis-64 gap-1.5">
+                        <label
+                            htmlFor="patient"
+                            className="font-semibold text-foreground"
                         >
-                            <Repeat /> Followup Patient
-                        </Link>
-                    </div>
-                )}
-            <div className="flex items-center space-x-2 text-sm">
-                {selectedPatient?.appointment ? (
-                    <div className="text-left">
-                        <label className="text-lg font-bold">
-                            Selected Appointment
+                            {t("Find patient", "রোগী খুঁজুন")}
                         </label>
+                        <Select
+                            id="patient"
+                            allowClear
+                            showSearch
+                            className="!h-10 w-full"
+                            placeholder={t(
+                                "Mobile number, name or Patient ID",
+                                "মোবাইল নম্বর, নাম বা রোগীর আইডি",
+                            )}
+                            value={patient?.id}
+                            onChange={(id: number | undefined) => {
+                                setSearch("");
+                                typed.current = "";
+                                onSelect(
+                                    found.find((one) => one.id === id) ?? null,
+                                );
+                            }}
+                            searchValue={search}
+                            onSearch={(value) => {
+                                setSearch(value);
 
-                        <Card
-                            className="mt-4"
-                            title={dayjs(
-                                `${selectedPatient?.appointment?.appointmentdatetime}`,
-                                "YYYY-MM-DD HH:mm",
-                            ).format("YYYY-MM-DD")}
-                            size="small"
-                        >
-                            <p>
-                                <strong>Appointment No:</strong>{" "}
-                                {
-                                    selectedPatient?.appointment
-                                        ?.appointment_number
+                                if (value) {
+                                    typed.current = value;
                                 }
-                            </p>
-                            <p>
-                                <strong>Appointment Time:</strong>{" "}
-                                {dayjs(
-                                    `${selectedPatient?.appointment?.appointmentdatetime}`,
-                                    "YYYY-MM-DD HH:mm",
-                                ).format("hh:mm:ss A")}
-                            </p>
-                        </Card>
+                            }}
+                            loading={searching}
+                            filterOption={false}
+                            notFoundContent={
+                                <div className="py-1 whitespace-normal text-foreground">
+                                    <p role="status">{hint}</p>
+                                    {term.length >= MINIMUM &&
+                                        !searching &&
+                                        !failed && (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                className="mt-2"
+                                                onMouseDown={(event) =>
+                                                    event.preventDefault()
+                                                }
+                                                onClick={() =>
+                                                    setRegistering(term)
+                                                }
+                                            >
+                                                {t(
+                                                    "Register this patient",
+                                                    "এই রোগীকে নিবন্ধন করুন",
+                                                )}
+                                            </Button>
+                                        )}
+                                </div>
+                            }
+                            options={options.map((one) => ({
+                                value: one.id,
+                                label: `${one.mobile ?? ""} · ${one.name} · ${one.patient_number}`,
+                            }))}
+                        />
                     </div>
-                ) : (
-                    <div>
-                        {selectedPatient && (
-                            <Button
-                                onClick={(e) => quickAppointment(e)}
-                                type="button"
-                            >
-                                + Add Quick Appointment
-                            </Button>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setRegistering(typed.current)}
+                    >
+                        <UserPlus className="size-4" aria-hidden="true" />
+                        {t("New patient", "নতুন রোগী")}
+                    </Button>
+                </div>
+            )}
+
+            {registering !== null && (
+                <div className="mt-4">
+                    <NewPatientForm
+                        typed={registering}
+                        onCancel={() => setRegistering(null)}
+                        onReady={(registered) => {
+                            setRegistering(null);
+                            setSearch("");
+                            onSelect(registered as SelectedPatient);
+                        }}
+                    />
+                </div>
+            )}
+
+            {patient && registering === null && (
+                <div
+                    className={
+                        isFollowUp
+                            ? "flex flex-wrap items-center justify-between gap-4"
+                            : "mt-4 flex flex-wrap items-center justify-between gap-4 border-t pt-4"
+                    }
+                >
+                    <div className="text-sm">
+                        <Link
+                            href={route("patients.show", patient.id)}
+                            className="text-base font-semibold text-foreground underline-offset-2 hover:underline"
+                        >
+                            {patient.name}
+                        </Link>
+                        <p className="text-muted-foreground">
+                            {[
+                                patient.patient_number,
+                                patient.age?.y != null &&
+                                    t(
+                                        `${patient.age.y} years`,
+                                        `${patient.age.y} বছর`,
+                                    ),
+                                word(patient.gender),
+                                patient.mobile,
+                            ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 text-sm">
+                        {patient.appointment ? (
+                            <p className="text-muted-foreground">
+                                {t("Appointment", "অ্যাপয়েন্টমেন্ট")}{" "}
+                                <span className="text-foreground">
+                                    {patient.appointment.appointment_number}
+                                </span>
+                                {patient.appointment.appointmentdatetime &&
+                                    ` · ${dateTime(`${patient.appointment.appointmentdatetime.replace(" ", "T").slice(0, 16)}:00+06:00`)}`}
+                            </p>
+                        ) : (
+                            !isFollowUp && (
+                                <Button
+                                    type="button"
+                                    disabled={addingAppointment}
+                                    onClick={onAddAppointment}
+                                >
+                                    <CalendarPlus
+                                        className="size-4"
+                                        aria-hidden="true"
+                                    />
+                                    {t(
+                                        "Add appointment now",
+                                        "এখনই অ্যাপয়েন্টমেন্ট দিন",
+                                    )}
+                                </Button>
+                            )
                         )}
+                        {!isFollowUp &&
+                            patient.prescriptions[0] &&
+                            patient.appointment && (
+                                <Button variant="outline" asChild>
+                                    <Link
+                                        href={route("prescriptions.followup", {
+                                            id: patient.prescriptions[0].id,
+                                            appointment_id:
+                                                patient.appointment.id,
+                                        })}
+                                    >
+                                        <Repeat
+                                            className="size-4"
+                                            aria-hidden="true"
+                                        />
+                                        {t(
+                                            "Continue last prescription",
+                                            "আগের প্রেসক্রিপশন থেকে শুরু",
+                                        )}
+                                    </Link>
+                                </Button>
+                            )}
                     </div>
-                )}
-            </div>
-        </header>
+                </div>
+            )}
+        </Panel>
     );
 }

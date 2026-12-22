@@ -211,6 +211,6 @@ Route::middleware('auth:api')
             ->controller(MenstrualCycleController::class)
             ->group(function () {
                 Route::get('/status', 'status')->name('status');
-                Route::post('/log', 'log')->name('log');
+                Route::post('/log', [MenstrualCycleController::class, 'log'])->name('log');
             });
     });

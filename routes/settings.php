@@ -3,6 +3,7 @@
 use App\Http\Controllers\Settings\EmailTemplate\EmailTemplateController;
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\SignInDeviceController;
 use App\Http\Controllers\Settings\SystemSettngsController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -16,6 +17,13 @@ Route::prefix('admin')->middleware('auth')->group(function () {
 
     Route::get('settings/password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('settings/password', [PasswordController::class, 'update'])->name('password.update');
+
+    Route::controller(SignInDeviceController::class)->prefix('settings/devices')->name('devices.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('throttle:6,1')->name('store');
+        Route::post('/challenge', 'challenge')->middleware('throttle:20,1')->name('challenge');
+        Route::delete('/{passkey}', 'destroy')->whereNumber('passkey')->middleware('throttle:6,1')->name('destroy');
+    });
 
     Route::get('settings/appearance', function () {
         return Inertia::render('settings/appearance');

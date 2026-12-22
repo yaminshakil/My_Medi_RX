@@ -33,7 +33,11 @@ class Prescription extends Model
         'header_right',
         'footer_info',
         'chamber_logo',
+        'signature_path',
+        'language',
     ];
+
+    protected $hidden = ['signature_path'];
 
     protected $casts = [
         'followup_date'  => 'date',
@@ -55,6 +59,18 @@ class Prescription extends Model
                 $prescription->uuid = (string) Str::uuid();
             }
         });
+    }
+
+    /**
+     * The PDF maker cannot draw Bangla, so such a prescription uses the print page.
+     */
+    public function hasBangla(): bool
+    {
+        return $this->language === 'bn' || preg_match('/\p{Bengali}/u', (string) json_encode([
+            $this->patient?->name, $this->doctor?->name, $this->header_left, $this->header_right, $this->footer_info,
+            $this->symptoms, $this->onexaminations, $this->investigations, $this->diagnosis, $this->instructions, $this->follow_up_advice,
+            $this->medications->map->only(['type', 'strength', 'dosage', 'duration', 'advice', 'meal_time']),
+        ], JSON_UNESCAPED_UNICODE)) === 1;
     }
 
     public function patient()

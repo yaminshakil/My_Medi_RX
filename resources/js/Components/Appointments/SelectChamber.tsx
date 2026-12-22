@@ -1,5 +1,6 @@
 import { Button } from "@/Components/ui/button";
 import { Card } from "antd";
+import { useText } from "@/lib/bilingual";
 
 export default function SelectChamber({
     data,
@@ -8,9 +9,12 @@ export default function SelectChamber({
     selectedChamber,
     setSelectedChamber,
 }) {
+    const { t } = useText();
     return (
         <div className="mb-6">
-            <h3 className="mb-2 text-lg font-semibold">Select Chamber</h3>
+            <h3 className="mb-2 text-lg font-semibold">
+                {t("Select Chamber", "চেম্বার বেছে নিন")}
+            </h3>
             <div className="flex flex-wrap gap-3">
                 {chambers.map((ch) => (
                     <Button
@@ -37,7 +41,11 @@ export default function SelectChamber({
                 ))}
             </div>
             {selectedChamber && (
-                <Card className="mt-4" title="Address" size="small">
+                <Card
+                    className="mt-4"
+                    title={t("Address", "ঠিকানা")}
+                    size="small"
+                >
                     <p>{selectedChamber.address}</p>
                 </Card>
             )}

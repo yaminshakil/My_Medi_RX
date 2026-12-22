@@ -37,6 +37,7 @@ class PatientRepository implements PatientRepositoryInterface
                 fn ($query) => $query->where('name', 'like', "%{$search}%")
                     ->orWhere('patient_number', 'like', "%{$search}%")
                     ->orWhere('phone', 'like', "%{$search}%")
+                    ->orWhere(fn ($query) => $query->matching((string) $search))
                     ->orWhere('address', 'like', "%{$search}%")
                     ->orWhere('city', 'like', "%{$search}%")
             );

@@ -1,30 +1,43 @@
-// GynaeHistorySidebar.jsx
 import { X } from "lucide-react";
+import { useText } from "@/lib/bilingual";
+import { useWord } from "@/lib/words";
 
 export default function GynaeHistorySidebar({ gynaeHistory, setGynaeHistory }) {
+    const { t } = useText();
+    const word = useWord();
     if (!gynaeHistory) return null;
 
     const fields = [
-        { label: "Marital Status", key: "marital_status" },
-        { label: "Marriage Duration", key: "marriage_duration" },
-        { label: "Consanguinity", key: "consanguinity" },
-        { label: "Menarche Age", key: "menarche_age" },
-        { label: "LMP", key: "lmp" },
-        { label: "Cycle", key: "cycle" },
-        { label: "Flow", key: "flow" },
-        { label: "Dysmenorrhea", key: "dysmenorrhea", isBoolean: true },
+        { label: t("Marital Status", "বৈবাহিক অবস্থা"), key: "marital_status" },
         {
-            label: "Contraceptive Use",
+            label: t("Marriage Duration", "বিবাহিত জীবন"),
+            key: "marriage_duration",
+        },
+        {
+            label: t("Consanguinity", "রক্তের সম্পর্কে বিবাহ"),
+            key: "consanguinity",
+        },
+        { label: t("Menarche Age", "প্রথম মাসিকের বয়স"), key: "menarche_age" },
+        { label: t("LMP", "শেষ মাসিক"), key: "lmp" },
+        { label: t("Cycle", "চক্র"), key: "cycle" },
+        { label: t("Flow", "রক্তস্রাব"), key: "flow" },
+        {
+            label: t("Dysmenorrhea", "মাসিকে ব্যথা"),
+            key: "dysmenorrhea",
+            isBoolean: true,
+        },
+        {
+            label: t("Contraceptive Use", "জন্মনিয়ন্ত্রণ ব্যবহার"),
             key: "contraceptive_use",
             isBoolean: true,
         },
-        { label: "Gravida", key: "gravida" },
-        { label: "Para", key: "para" },
-        { label: "Abortion", key: "abortion" },
-        { label: "Living Children", key: "living_children" },
-        { label: "EDD", key: "edd" },
-        { label: "Antenatal Checkup", key: "anc" },
-        { label: "Other History", key: "other_history" },
+        { label: t("Gravida", "মোট গর্ভধারণ"), key: "gravida" },
+        { label: t("Para", "মোট প্রসব"), key: "para" },
+        { label: t("Abortion", "গর্ভপাত"), key: "abortion" },
+        { label: t("Living Children", "জীবিত সন্তান"), key: "living_children" },
+        { label: t("EDD", "প্রসবের সম্ভাব্য তারিখ"), key: "edd" },
+        { label: t("Antenatal Checkup", "গর্ভকালীন চেকআপ"), key: "anc" },
+        { label: t("Other History", "অন্যান্য ইতিহাস"), key: "other_history" },
     ];
 
     const nonEmptyFields = fields.filter((field) => {
@@ -34,7 +47,11 @@ export default function GynaeHistorySidebar({ gynaeHistory, setGynaeHistory }) {
     });
 
     if (nonEmptyFields.length === 0)
-        return <p className="text-gray-500">No history recorded.</p>;
+        return (
+            <p className="text-sm text-muted-foreground">
+                {t("No history recorded.", "কোনো ইতিহাস লেখা নেই।")}
+            </p>
+        );
 
     const handleRemove = (key, isBoolean = false) => {
         if (!setGynaeHistory) return;
@@ -47,7 +64,9 @@ export default function GynaeHistorySidebar({ gynaeHistory, setGynaeHistory }) {
     return (
         <ul className="ml-0 space-y-2 text-sm">
             {nonEmptyFields.map((field, idx) => {
-                const value = field.isBoolean ? "Yes" : gynaeHistory[field.key];
+                const value = field.isBoolean
+                    ? word("Yes")
+                    : word(String(gynaeHistory[field.key]));
                 return (
                     <li
                         key={idx}

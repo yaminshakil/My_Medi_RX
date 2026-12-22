@@ -1,9 +1,11 @@
 import { Card, Select } from "antd";
 import { useEffect, useState } from "react";
+import { useText } from "@/lib/bilingual";
 
 const { Option } = Select;
 
 const PatientSearchSelect = ({ patients, data, setData }) => {
+    const { t } = useText();
     const [patientId, setPatientId] = useState(undefined);
 
     useEffect(() => {
@@ -18,12 +20,17 @@ const PatientSearchSelect = ({ patients, data, setData }) => {
 
     return (
         <div>
-            <label className="text-lg font-bold">Select Patient</label>
+            <label className="text-lg font-bold">
+                {t("Select Patient", "রোগী বেছে নিন")}
+            </label>
             <Select
                 allowClear
                 showSearch
                 style={{ width: "100%" }}
-                placeholder="Search by name or mobile"
+                placeholder={t(
+                    "Search by name or mobile",
+                    "নাম বা মোবাইল দিয়ে খুঁজুন",
+                )}
                 value={patientId}
                 onChange={(value) => {
                     setPatientId(value);
@@ -62,19 +69,23 @@ const PatientSearchSelect = ({ patients, data, setData }) => {
                     size="small"
                 >
                     <p>
-                        <strong>ID:</strong> {selectedPatient.patient_number}
+                        <strong>{t("ID:", "আইডি:")}</strong>{" "}
+                        {selectedPatient.patient_number}
                     </p>
                     <p>
-                        <strong>Mobile:</strong> {selectedPatient.mobile}
+                        <strong>{t("Mobile:", "মোবাইল:")}</strong>{" "}
+                        {selectedPatient.mobile}
                     </p>
                     <p>
-                        <strong>Email:</strong> {selectedPatient.email}
+                        <strong>{t("Email:", "ইমেইল:")}</strong>{" "}
+                        {selectedPatient.email}
                     </p>
                     <p>
-                        <strong>Gender:</strong> {selectedPatient.gender}
+                        <strong>{t("Gender:", "লিঙ্গ:")}</strong>{" "}
+                        {selectedPatient.gender}
                     </p>
                     <p>
-                        <strong>Blood Group:</strong>{" "}
+                        <strong>{t("Blood Group:", "রক্তের গ্রুপ:")}</strong>{" "}
                         {selectedPatient.blood_group}
                     </p>
                 </Card>

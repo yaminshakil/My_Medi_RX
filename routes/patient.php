@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\Admin\MenstrualCycle\MenstrualCycleLogController;
 use App\Http\Controllers\Admin\MenstrualCycle\MenstrualCycleProfileController;
+use App\Http\Controllers\Admin\Patients\PatientAdherenceController;
 use App\Http\Controllers\Admin\Patients\PatientController;
 use App\Http\Controllers\Admin\Patients\PatientProfileController;
+use App\Http\Controllers\Admin\Patients\PatientReportController;
 use App\Http\Controllers\Admin\Vaccination\VaccinationController;
 use App\Http\Controllers\Admin\Vaccination\VaccinationScheduleController;
 use App\Http\Controllers\Api\V1\AiAssistant\AiAssistantController;
@@ -19,6 +21,8 @@ use App\Http\Controllers\Api\V1\Patient\MedicationScheduleController;
 use App\Http\Controllers\Api\V1\Patient\PatientBackupController;
 use App\Http\Controllers\Api\V1\Patient\PatientDashboardController;
 use App\Http\Controllers\Patient\DoseResponseController;
+use App\Http\Controllers\Patient\FamilyAccessController;
+use App\Http\Controllers\Patient\PatientActivationController;
 use App\Http\Controllers\Patient\PatientCareController;
 use App\Http\Controllers\Patient\RecordsLockController;
 use App\Http\Controllers\Profile\ProfileController;
@@ -48,6 +52,15 @@ Route::prefix('admin')->middleware(['web', 'auth', 'profile.exists', 'role.redir
 
 Route::prefix('admin')->middleware(['web', 'auth', 'profile.exists', 'role.redirect:Admin,Doctor,Assistant'])->group(function () {
     Route::resource('patients', PatientController::class)->except(['create', 'store']);
+    Route::controller(PatientAdherenceController::class)->prefix('patients/{patient}/adherence')->whereNumber('patient')->name('patients.adherence.')->group(function () {
+        Route::get('/', 'summary')->name('summary');
+        Route::get('/streaks', 'streaks')->name('streaks');
+        Route::get('/month', 'month')->name('month');
+        Route::get('/day', 'day')->name('day');
+    });
+    Route::get('patients/{patient}/reports', [PatientReportController::class, 'index'])->whereNumber('patient')->name('patients.reports.index');
+    Route::post('patients/{patient}/reports', [PatientReportController::class, 'store'])->whereNumber('patient')->name('patients.reports.store');
+    Route::get('patient-reports/{document}', [PatientReportController::class, 'show'])->whereNumber('document')->name('patients.reports.show');
 });
 
 Route::prefix('admin/menstrual-cycle')
@@ -160,6 +173,14 @@ Route::middleware(['auth', 'verified', 'role.redirect:Patient'])
             Route::get('/records', 'records')->name('records');
         });
 
+        Route::controller(FamilyAccessController::class)->prefix('family')->group(function () {
+            Route::get('/', 'index')->name('family');
+            Route::post('/', 'store')->middleware('throttle:5,1')->name('family.store');
+            Route::get('/{caregiver}', 'show')->whereNumber('caregiver')->name('family.show');
+            Route::post('/{caregiver}/accept', 'accept')->whereNumber('caregiver')->name('family.accept');
+            Route::delete('/{caregiver}', 'destroy')->whereNumber('caregiver')->name('family.destroy');
+        });
+
         Route::prefix('data')->name('data.')->group(function () {
             Route::get('/medicines', [MedicationController::class, 'dashboard'])->name('medicines.dashboard');
             Route::get('/medicines/all', [MedicationController::class, 'index'])->name('medicines.index');
@@ -209,6 +230,12 @@ Route::middleware(['auth', 'verified', 'role.redirect:Patient'])
             });
         });
     });
+
+// The private link a doctor gives to a patient registered during a visit.
+Route::middleware(['signed', 'throttle:20,1'])->controller(PatientActivationController::class)->group(function () {
+    Route::get('/patient-account/{patient:uuid}', 'show')->name('patient-account.show');
+    Route::post('/patient-account/{patient:uuid}', 'store')->name('patient-account.store');
+});
 
 // Fingerprint, face or password lock on health records.
 Route::middleware(['auth', 'verified', 'role.redirect:Patient'])

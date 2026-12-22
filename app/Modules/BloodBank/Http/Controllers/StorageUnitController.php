@@ -23,7 +23,7 @@ class StorageUnitController extends Controller
             ->select('id', 'hospital_name')
             ->orderBy('hospital_name');
 
-        if (! $request->user()->is_admin) {
+        if (! $request->user()->hasRole('Admin')) {
             $hospitalQuery->whereKey($request->user()->hospital?->id ?? 0);
         }
 

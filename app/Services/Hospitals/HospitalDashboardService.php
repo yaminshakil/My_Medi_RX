@@ -5,6 +5,7 @@ namespace App\Services\Hospitals;
 use App\Enums\QueueTokenStatus;
 use App\Models\Appointment;
 use App\Models\DischargeSummary;
+use App\Models\DoctorChamber;
 use App\Models\DoctorLeave;
 use App\Models\DoctorRoster;
 use App\Models\Hospital;
@@ -12,7 +13,9 @@ use App\Models\PatientDocument;
 use App\Models\Prescription;
 use App\Models\QueueToken;
 use App\Models\User;
+use App\Services\Eprescriptions\AppointmentBookingRules;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -25,7 +28,7 @@ class HospitalDashboardService
 
     public const FEED_DAYS = 7;
 
-    public function __construct(private HospitalPatients $hospitalPatients) {}
+    public function __construct(private HospitalPatients $hospitalPatients, private AppointmentBookingRules $bookingRules) {}
 
     /**
      * @return array{metrics: array<string, int>, onDuty: list<array<string, mixed>>, activity: list<array<string, mixed>>, updatedAt: string}
@@ -83,7 +86,7 @@ class HospitalDashboardService
      *
      * @return list<array<string, mixed>>
      */
-    private function onDuty(Hospital $hospital, CarbonImmutable $now): array
+    public function onDuty(Hospital $hospital, CarbonImmutable $now): array
     {
         $today = $now->toDateString();
         $time = $now->format('H:i:s');
@@ -101,6 +104,13 @@ class HospitalDashboardService
                 || ($leave->start_time <= $time && $leave->end_time >= $time))
             ->keyBy('doctor_id');
 
+        $stateOf = fn (int $doctorId, string $from, string $to): string => match (true) {
+            $onLeaveNow->has($doctorId)   => 'on_leave',
+            $from <= $time && $to > $time => 'on_duty',
+            $from > $time                 => 'later',
+            default                       => 'finished',
+        };
+
         $shifts = DoctorRoster::query()
             ->where('hospital_id', $hospital->id)
             ->whereDate('roster_date', $today)
@@ -108,14 +118,7 @@ class HospitalDashboardService
             ->with(['doctor:id,name,first_name,last_name', 'department:id,name'])
             ->orderBy('start_time')
             ->get()
-            ->map(function (DoctorRoster $shift) use ($time, $onLeaveNow): array {
-                $state = match (true) {
-                    $onLeaveNow->has($shift->doctor_id)                     => 'on_leave',
-                    $shift->start_time <= $time && $shift->end_time > $time => 'on_duty',
-                    $shift->start_time > $time                              => 'later',
-                    default                                                 => 'finished',
-                };
-
+            ->map(function (DoctorRoster $shift) use ($stateOf): array {
                 return [
                     'doctorId'   => $shift->doctor_id,
                     'doctor'     => $this->personName($shift->doctor),
@@ -123,9 +126,29 @@ class HospitalDashboardService
                     'room'       => $shift->room_label,
                     'from'       => substr($shift->start_time, 0, 5),
                     'to'         => substr($shift->end_time, 0, 5),
-                    'state'      => $state,
+                    'state'      => $stateOf($shift->doctor_id, $shift->start_time, $shift->end_time),
                 ];
             });
+
+        // Doctors without a rostered shift today still work their weekly or visiting hours.
+        $visiting = $hospital->chambers()
+            ->whereNull('ended_at')
+            ->whereNotIn('doctor_id', $shifts->pluck('doctorId'))
+            ->with(['doctor:id,name,first_name,last_name', 'doctor.departments' => fn ($query) => $query->where('departments.hospital_id', $hospital->id)])
+            ->get()
+            ->unique('doctor_id')
+            ->flatMap(fn (DoctorChamber $chamber): Collection => $this->bookingRules->hoursOn($chamber, $now)
+                ->map(fn (array $hours): array => [
+                    'doctorId'   => $chamber->doctor_id,
+                    'doctor'     => $this->personName($chamber->doctor),
+                    'department' => $chamber->doctor?->departments->first()?->name,
+                    'room'       => $chamber->doctor?->departments->first()?->pivot->room_number,
+                    'from'       => $hours['from'],
+                    'to'         => $hours['to'],
+                    'state'      => $stateOf($chamber->doctor_id, $hours['from'].':00', $hours['to'].':00'),
+                ]));
+
+        $shifts = $shifts->concat($visiting);
 
         $leaveRows = $leaves
             ->reject(fn (DoctorLeave $leave): bool => $shifts->contains('doctorId', $leave->doctor_id))

@@ -10,12 +10,16 @@ import dayjs from "dayjs";
 import { Edit, Trash2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { ToastContainer, toast } from "react-toastify";
+import { useText } from "@/lib/bilingual";
+import { useWord } from "@/lib/words";
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: "Patients", href: "/patients" },
 ];
 
 export default function Index(props) {
+    const { t } = useText();
+    const word = useWord();
     const { flash, filters } = usePage().props;
     const [expanded, setExpanded] = useState({});
     const [showConfirm, setShowConfirm] = useState(false);
@@ -127,7 +131,7 @@ export default function Index(props) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="All Patients" />
+            <Head title={t("All Patients", "সব রোগী")} />
             <ToastContainer />
             <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
                 {/* Header */}
@@ -136,7 +140,7 @@ export default function Index(props) {
                     perPageItem={filters.per_page}
                     handlePerPageChange={handlePerPageChange}
                     handleSearch={handleSearch}
-                    placeholder="Search Patient ..."
+                    placeholder={t("Search Patient ...", "রোগী খুঁজুন…")}
                     handleReset={handleReset}
                     handleCreate={handleCreate}
                     canCreate={canCreate}
@@ -162,7 +166,9 @@ export default function Index(props) {
                                         >
                                             <div className="flex items-center space-x-1">
                                                 <span className="capitalize">
-                                                    {field.replace("_", " ")}
+                                                    {word(
+                                                        field.replace("_", " "),
+                                                    )}
                                                 </span>
                                                 <span>
                                                     {renderSortIcon(field)}
@@ -172,7 +178,7 @@ export default function Index(props) {
                                     ))}
 
                                     <th className="px-4 py-3 text-center">
-                                        Actions
+                                        {t("Actions", "কাজ")}
                                     </th>
                                 </tr>
                             </thead>
@@ -180,13 +186,7 @@ export default function Index(props) {
                                 {props.patients?.data?.length > 0 ? (
                                     props.patients.data.map((patient) => (
                                         <React.Fragment key={patient.id}>
-                                            <tr
-                                                onLoad={() => {
-                                                    toggleExpand(patient.id);
-                                                    alert(patient.id);
-                                                }}
-                                                className="border border-gray-200 bg-white hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-600"
-                                            >
+                                            <tr className="border border-gray-200 bg-white hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-600">
                                                 <td className="border p-4">
                                                     {patient.patient_number}
                                                 </td>
@@ -206,7 +206,7 @@ export default function Index(props) {
                                                     {patient.phone}
                                                 </td>
                                                 <td className="border p-4">
-                                                    {patient.gender}
+                                                    {word(patient.gender)}
                                                 </td>
                                                 <td className="border p-4">
                                                     {patient.address}
@@ -219,6 +219,22 @@ export default function Index(props) {
                                                 </td>
                                                 <td className="border p-4 text-center align-middle">
                                                     <div className="flex items-center justify-center gap-2">
+                                                        <Button
+                                                            variant="outline"
+                                                            onClick={() =>
+                                                                router.get(
+                                                                    route(
+                                                                        "patients.show",
+                                                                        patient.id,
+                                                                    ),
+                                                                )
+                                                            }
+                                                        >
+                                                            {t(
+                                                                "Record",
+                                                                "রেকর্ড",
+                                                            )}
+                                                        </Button>
                                                         {canEdit && (
                                                             <Button
                                                                 onClick={() =>
@@ -232,7 +248,10 @@ export default function Index(props) {
                                                                 className="inline-flex cursor-pointer items-center text-white"
                                                             >
                                                                 <Edit className="mr-1 h-4 w-4" />{" "}
-                                                                Edit
+                                                                {t(
+                                                                    "Edit",
+                                                                    "সম্পাদনা",
+                                                                )}
                                                             </Button>
                                                         )}
                                                         {canDelete && (
@@ -249,7 +268,10 @@ export default function Index(props) {
                                                                 }}
                                                             >
                                                                 <Trash2 className="mr-1 h-4 w-4" />{" "}
-                                                                Delete
+                                                                {t(
+                                                                    "Delete",
+                                                                    "মুছুন",
+                                                                )}
                                                             </Button>
                                                         )}
                                                     </div>
@@ -264,7 +286,10 @@ export default function Index(props) {
                                                         <div className="grid grid-cols-2 gap-4">
                                                             <div>
                                                                 <h2 className="mb-2 font-bold">
-                                                                    Prescriptions
+                                                                    {t(
+                                                                        "Prescriptions",
+                                                                        "প্রেসক্রিপশন",
+                                                                    )}
                                                                 </h2>
                                                                 {patient
                                                                     ?.prescriptions
@@ -300,7 +325,10 @@ export default function Index(props) {
                                                                                         )}{" "}
                                                                                         -{" "}
                                                                                         {p.diagnosis ||
-                                                                                            "No diagnosis"}
+                                                                                            t(
+                                                                                                "No diagnosis",
+                                                                                                "রোগ নির্ণয় নেই",
+                                                                                            )}
                                                                                     </a>
                                                                                 </li>
                                                                             ),
@@ -308,15 +336,20 @@ export default function Index(props) {
                                                                     </ul>
                                                                 ) : (
                                                                     <p className="text-gray-500">
-                                                                        No
-                                                                        prescriptions
+                                                                        {t(
+                                                                            "No prescriptions",
+                                                                            "প্রেসক্রিপশন নেই",
+                                                                        )}
                                                                     </p>
                                                                 )}
                                                             </div>
 
                                                             <div>
                                                                 <h2 className="mb-2 font-bold">
-                                                                    Vitals
+                                                                    {t(
+                                                                        "Vitals",
+                                                                        "শারীরিক মাপ",
+                                                                    )}
                                                                 </h2>
                                                                 {patient?.vitals
                                                                     .length >
@@ -334,21 +367,30 @@ export default function Index(props) {
                                                                                 >
                                                                                     {v.blood_pressure && (
                                                                                         <li>
-                                                                                            BP:{" "}
+                                                                                            {t(
+                                                                                                "BP:",
+                                                                                                "রক্তচাপ:",
+                                                                                            )}{" "}
                                                                                             {v.blood_pressure ||
                                                                                                 " "}
                                                                                         </li>
                                                                                     )}
                                                                                     {v.heart_rate && (
                                                                                         <li>
-                                                                                            HR:{" "}
+                                                                                            {t(
+                                                                                                "HR:",
+                                                                                                "হৃদস্পন্দন:",
+                                                                                            )}{" "}
                                                                                             {v.heart_rate ||
                                                                                                 " "}
                                                                                         </li>
                                                                                     )}
                                                                                     {v.temperature && (
                                                                                         <li>
-                                                                                            Temp:{" "}
+                                                                                            {t(
+                                                                                                "Temp:",
+                                                                                                "তাপমাত্রা:",
+                                                                                            )}{" "}
                                                                                             {v.temperature ||
                                                                                                 " "}
                                                                                         </li>
@@ -362,21 +404,30 @@ export default function Index(props) {
                                                                                     )}
                                                                                     {v.respiratory_rate && (
                                                                                         <li>
-                                                                                            RR:{" "}
+                                                                                            {t(
+                                                                                                "RR:",
+                                                                                                "শ্বাসের হার:",
+                                                                                            )}{" "}
                                                                                             {v.respiratory_rate ||
                                                                                                 " "}
                                                                                         </li>
                                                                                     )}
                                                                                     {v.weight && (
                                                                                         <li>
-                                                                                            Wt:{" "}
+                                                                                            {t(
+                                                                                                "Wt:",
+                                                                                                "ওজন:",
+                                                                                            )}{" "}
                                                                                             {v.weight ||
                                                                                                 " "}
                                                                                         </li>
                                                                                     )}
                                                                                     {v.height && (
                                                                                         <li>
-                                                                                            Ht:{" "}
+                                                                                            {t(
+                                                                                                "Ht:",
+                                                                                                "উচ্চতা:",
+                                                                                            )}{" "}
                                                                                             {v.height ||
                                                                                                 " "}
                                                                                         </li>
@@ -390,7 +441,10 @@ export default function Index(props) {
                                                                                     )}
                                                                                     {v.notes && (
                                                                                         <li>
-                                                                                            Notes:{" "}
+                                                                                            {t(
+                                                                                                "Notes:",
+                                                                                                "নোট:",
+                                                                                            )}{" "}
                                                                                             {v.notes ||
                                                                                                 " "}
                                                                                         </li>
@@ -401,9 +455,10 @@ export default function Index(props) {
                                                                     </ul>
                                                                 ) : (
                                                                     <p className="text-gray-500">
-                                                                        No
-                                                                        vitals
-                                                                        recorded
+                                                                        {t(
+                                                                            "No vitals recorded",
+                                                                            "কোনো মাপ লেখা নেই",
+                                                                        )}
                                                                     </p>
                                                                 )}
                                                             </div>
@@ -424,7 +479,10 @@ export default function Index(props) {
                                                                 );
                                                             }}
                                                         >
-                                                            View Details
+                                                            {t(
+                                                                "View Details",
+                                                                "বিস্তারিত দেখুন",
+                                                            )}
                                                         </Button>
                                                     </td>
                                                 </tr>
@@ -437,7 +495,10 @@ export default function Index(props) {
                                             className="p-4 text-center"
                                             colSpan="8"
                                         >
-                                            No Patients found.
+                                            {t(
+                                                "No Patients found.",
+                                                "কোনো রোগী পাওয়া যায়নি।",
+                                            )}
                                         </td>
                                     </tr>
                                 )}
@@ -450,8 +511,11 @@ export default function Index(props) {
                 </div>
             </div>
             <ConfirmDialog
-                title="Delete Patient"
-                message="Are you sure you want to delete this Patient?"
+                title={t("Delete Patient", "রোগী মুছুন")}
+                message={t(
+                    "Are you sure you want to delete this Patient?",
+                    "এই রোগীর তথ্য মুছতে চান?",
+                )}
                 onConfirm={handleConfirm}
                 onCancel={handleCancel}
                 isOpen={showConfirm}

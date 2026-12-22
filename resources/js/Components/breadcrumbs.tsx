@@ -6,6 +6,7 @@ import {
     BreadcrumbPage,
     BreadcrumbSeparator,
 } from "@/Components/ui/breadcrumb";
+import { useWord } from "@/lib/words";
 import { type BreadcrumbItem as BreadcrumbItemType } from "@/types";
 import { Link } from "@inertiajs/react";
 import { Fragment } from "react";
@@ -15,6 +16,8 @@ export function Breadcrumbs({
 }: {
     breadcrumbs: BreadcrumbItemType[];
 }) {
+    const word = useWord();
+
     return (
         <>
             {breadcrumbs.length > 0 && (
@@ -27,12 +30,12 @@ export function Breadcrumbs({
                                     <BreadcrumbItem>
                                         {isLast ? (
                                             <BreadcrumbPage>
-                                                {item.title}
+                                                {word(item.title)}
                                             </BreadcrumbPage>
                                         ) : (
                                             <BreadcrumbLink asChild>
                                                 <Link href={item.href}>
-                                                    {item.title}
+                                                    {word(item.title)}
                                                 </Link>
                                             </BreadcrumbLink>
                                         )}

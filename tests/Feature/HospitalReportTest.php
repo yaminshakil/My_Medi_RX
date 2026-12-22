@@ -82,12 +82,11 @@ class HospitalReportTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_hospital_account_without_a_hospital_gets_an_empty_report(): void
+    public function test_hospital_account_without_a_hospital_is_asked_to_register_one(): void
     {
         $this->actingAs($this->userWithRole('Hospital'))
             ->get('/admin/hospital-reports')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('report', null));
+            ->assertRedirect(route('hospital.create'));
     }
 
     public function test_admin_can_report_on_any_hospital(): void
@@ -221,7 +220,7 @@ class HospitalReportTest extends TestCase
 
     public function test_rejects_an_end_date_before_the_start_date(): void
     {
-        $owner = $this->userWithRole('Hospital');
+        $owner = $this->userWithRole('Admin');
 
         $this->actingAs($owner)
             ->from('/admin/hospital-reports')
@@ -232,7 +231,7 @@ class HospitalReportTest extends TestCase
 
     public function test_rejects_a_range_longer_than_366_days(): void
     {
-        $owner = $this->userWithRole('Hospital');
+        $owner = $this->userWithRole('Admin');
 
         $this->actingAs($owner)
             ->from('/admin/hospital-reports')

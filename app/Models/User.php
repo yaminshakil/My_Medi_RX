@@ -107,9 +107,14 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
         });
 
         /**
-         * Automatically set the `name` when first_name or last_name changes
+         * Automatically set the `name` when first_name or last_name changes,
+         * and the other way round for forms that only ask for one full name.
          */
         static::saving(function ($user) {
+            if ($user->name && $user->isDirty('name') && ! $user->isDirty(['first_name', 'last_name'])) {
+                [$user->first_name, $user->last_name] = [...explode(' ', trim($user->name), 2), ''];
+            }
+
             if ($user->first_name || $user->last_name) {
                 $user->name = trim($user->first_name.' '.$user->last_name);
             }

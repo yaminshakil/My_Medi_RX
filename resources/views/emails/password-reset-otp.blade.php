@@ -9,7 +9,7 @@
         <div style="background-color: #ffffff; border-radius: 8px; padding: 30px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
             <h2 style="color: #2c3e50; margin-top: 0;">Password Reset OTP Code</h2>
             <a href="#">
-                <img style="display:block; line-height:0px; font-size:0px; border:0px;" src="{{ asset('storage/'.$appSettings['logo']) }}" width="220" alt="img">
+                <img style="display:block; line-height:0px; font-size:0px; border:0px;" src="{{ asset(empty($appSettings['logo']) ? 'default/logo.png' : 'storage/'.$appSettings['logo']) }}" width="220" alt="Medi Rx">
             </a>
             <p>Hello,</p>
 
@@ -25,7 +25,7 @@
                 <strong>Important:</strong> This code will expire in <strong>10 minutes</strong>.
             </p>
 
-            <p>Please enter this code in the Auscultation World app to verify your identity and reset your password.</p>
+            <p>Please enter this code in the Medi Rx app to verify your identity and reset your password.</p>
 
             <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #dee2e6;">
                 <p style="color: #6c757d; font-size: 14px; margin-bottom: 5px;">

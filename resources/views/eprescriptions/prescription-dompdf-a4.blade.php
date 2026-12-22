@@ -461,6 +461,9 @@
 
     {{-- Signature --}}
     <div class="signature-area">
+        @if (! empty($signature))
+            <img src="{{ $signature }}" alt="Signature" style="height: 45px; max-width: 170px;"><br>
+        @endif
         <div class="signature-line">
             <strong>{{ $prescription->doctor?->name ?? '-' }}</strong><br>
             <span class="small">Doctor's signature</span>

@@ -11,6 +11,7 @@ import { Input } from "@/Components/ui/input";
 import { Label } from "@/Components/ui/label";
 import AppLayout from "@/Layouts/app-layout";
 import SettingsLayout from "@/Layouts/settings/layout";
+import { useText } from "@/lib/bilingual";
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -23,6 +24,7 @@ type ProfileForm = {
     first_name: string;
     last_name: string;
     email: string;
+    mobile: string;
 };
 
 export default function Profile({
@@ -32,6 +34,7 @@ export default function Profile({
     mustVerifyEmail: boolean;
     status?: string;
 }) {
+    const { t } = useText();
     const { auth } = usePage<SharedData>().props;
 
     const { data, setData, patch, errors, processing, recentlySuccessful } =
@@ -39,6 +42,7 @@ export default function Profile({
             first_name: String(auth.user.first_name ?? ""),
             last_name: String(auth.user.last_name ?? ""),
             email: auth.user.email,
+            mobile: String(auth.user.mobile ?? ""),
         });
 
     const submit: FormEventHandler = (e) => {
@@ -51,18 +55,23 @@ export default function Profile({
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Profile settings" />
+            <Head title={t("Profile settings", "প্রোফাইল সেটিংস")} />
 
             <SettingsLayout>
                 <div className="space-y-6">
                     <HeadingSmall
-                        title="Profile information"
-                        description="Update your name and email address"
+                        title={t("Profile information", "প্রোফাইলের তথ্য")}
+                        description={t(
+                            "Update your name, email address and mobile number",
+                            "আপনার নাম, ইমেইল ও মোবাইল নম্বর বদলান",
+                        )}
                     />
 
                     <form onSubmit={submit} className="space-y-6">
                         <div className="grid gap-2">
-                            <Label htmlFor="first_name">First name</Label>
+                            <Label htmlFor="first_name">
+                                {t("First name", "নামের প্রথম অংশ")}
+                            </Label>
 
                             <Input
                                 id="first_name"
@@ -73,7 +82,7 @@ export default function Profile({
                                 }
                                 required
                                 autoComplete="given-name"
-                                placeholder="First name"
+                                placeholder={t("First name", "নামের প্রথম অংশ")}
                             />
 
                             <InputError
@@ -83,7 +92,9 @@ export default function Profile({
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="last_name">Last name</Label>
+                            <Label htmlFor="last_name">
+                                {t("Last name", "নামের শেষ অংশ")}
+                            </Label>
 
                             <Input
                                 id="last_name"
@@ -94,7 +105,7 @@ export default function Profile({
                                 }
                                 required
                                 autoComplete="family-name"
-                                placeholder="Last name"
+                                placeholder={t("Last name", "নামের শেষ অংশ")}
                             />
 
                             <InputError
@@ -104,7 +115,9 @@ export default function Profile({
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="email">Email address</Label>
+                            <Label htmlFor="email">
+                                {t("Email address", "ইমেইল ঠিকানা")}
+                            </Label>
 
                             <Input
                                 id="email"
@@ -116,7 +129,7 @@ export default function Profile({
                                 }
                                 required
                                 autoComplete="email"
-                                placeholder="Email address"
+                                placeholder={t("Email address", "ইমেইল ঠিকানা")}
                             />
 
                             <InputError
@@ -125,33 +138,71 @@ export default function Profile({
                             />
                         </div>
 
+                        <div className="grid gap-2">
+                            <Label htmlFor="mobile">
+                                {t("Mobile number", "মোবাইল নম্বর")}
+                            </Label>
+
+                            <Input
+                                id="mobile"
+                                type="tel"
+                                className="mt-1 block w-full"
+                                value={data.mobile}
+                                onChange={(e) =>
+                                    setData("mobile", e.target.value)
+                                }
+                                autoComplete="tel"
+                                placeholder="01712345678"
+                            />
+                            <p className="text-sm text-muted-foreground">
+                                {t(
+                                    "You can sign in with this number instead of your email.",
+                                    "ইমেইলের বদলে এই নম্বর দিয়ে সাইন ইন করতে পারবেন।",
+                                )}
+                            </p>
+
+                            <InputError
+                                className="mt-2"
+                                message={errors.mobile}
+                            />
+                        </div>
+
                         {mustVerifyEmail &&
                             auth.user.email_verified_at === null && (
                                 <div>
                                     <p className="-mt-4 text-sm text-muted-foreground">
-                                        Your email address is unverified.{" "}
+                                        {t(
+                                            "Your email address is unverified.",
+                                            "আপনার ইমেইল যাচাই হয়নি।",
+                                        )}{" "}
                                         <Link
                                             href={route("verification.send")}
                                             method="post"
                                             as="button"
                                             className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
                                         >
-                                            Click here to resend the
-                                            verification email.
+                                            {t(
+                                                "Click here to resend the verification email.",
+                                                "যাচাইয়ের ইমেইল আবার পাঠাতে এখানে চাপুন।",
+                                            )}
                                         </Link>
                                     </p>
 
                                     {status === "verification-link-sent" && (
                                         <div className="mt-2 text-sm font-medium text-green-600">
-                                            A new verification link has been
-                                            sent to your email address.
+                                            {t(
+                                                "A new verification link has been sent to your email address.",
+                                                "আপনার ইমেইলে নতুন যাচাই লিংক পাঠানো হয়েছে।",
+                                            )}
                                         </div>
                                     )}
                                 </div>
                             )}
 
                         <div className="flex items-center gap-4">
-                            <Button disabled={processing}>Save</Button>
+                            <Button disabled={processing}>
+                                {t("Save", "সংরক্ষণ করুন")}
+                            </Button>
 
                             <Transition
                                 show={recentlySuccessful}
@@ -161,7 +212,7 @@ export default function Profile({
                                 leaveTo="opacity-0"
                             >
                                 <p className="text-sm text-neutral-600">
-                                    Saved
+                                    {t("Saved", "সংরক্ষণ হয়েছে")}
                                 </p>
                             </Transition>
                         </div>

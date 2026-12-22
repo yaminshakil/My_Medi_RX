@@ -1,5 +1,7 @@
+import { useWord } from "@/lib/words";
 import { Button } from "@/Components/ui/button";
 import { Trash2 } from "lucide-react";
+import { useText } from "@/lib/bilingual";
 const days = [
     { value: 6, label: "Saturday" },
     { value: 0, label: "Sunday" },
@@ -17,6 +19,8 @@ export default function ScheduleRow({
     handleChange,
     removeRow,
 }) {
+    const { t } = useText();
+    const word = useWord();
     return (
         <div className="grid grid-cols-1 gap-4 rounded border p-3 md:grid-cols-5">
             {/* Day */}
@@ -26,10 +30,10 @@ export default function ScheduleRow({
                     onChange={(e) => handleChange(index, "day", e.target.value)}
                     className="w-full rounded border px-2 py-1"
                 >
-                    <option value="">Select Day</option>
+                    <option value="">{t("Select Day", "দিন বেছে নিন")}</option>
                     {days.map((d) => (
-                        <option key={d} value={d.value}>
-                            {d.label}
+                        <option key={d.value} value={d.value}>
+                            {word(d.label)}
                         </option>
                     ))}
                 </select>
@@ -95,7 +99,7 @@ export default function ScheduleRow({
                     className="w-full border px-3 py-1"
                 >
                     <Trash2 className="mr-1 h-4 w-4" />
-                    Remove
+                    {t("Remove", "সরান")}
                 </Button>
             </div>
         </div>

@@ -37,6 +37,17 @@ class NearExpiryNotification extends Notification implements ShouldQueue
 
     public function toArray(object $notifiable): array
     {
-        return ['expired' => $this->expiredCount, 'expiring' => $this->lines];
+        $expired = $this->expiredCount > 0 ? "{$this->expiredCount} unit(s) expired and left stock. " : '';
+
+        return [
+            'type'        => 'blood_near_expiry',
+            'title'       => 'Blood units nearing expiry',
+            'message'     => trim($expired.implode('; ', $this->lines)),
+            'icon'        => 'droplet',
+            'colorHex'    => '#E53935',
+            'actionRoute' => route('blood-bank.bags.index', ['expiry' => 'expiring'], false),
+            'expired'     => $this->expiredCount,
+            'expiring'    => $this->lines,
+        ];
     }
 }

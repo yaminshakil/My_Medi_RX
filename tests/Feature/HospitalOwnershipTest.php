@@ -199,17 +199,11 @@ class HospitalOwnershipTest extends TestCase
 
     public function test_an_account_without_a_hospital_sees_nothing(): void
     {
-        Department::factory()->for($this->otherHospital)->create();
-        [$department, $doctor] = $this->staffedDepartment($this->otherHospital);
-        $this->roster($this->otherHospital, $department, $doctor);
         $unlinked = $this->userWithRole('Hospital');
 
-        $this->actingAs($unlinked)
-            ->get('/admin/departments')
-            ->assertInertia(fn (Assert $page) => $page->has('items.data', 0)->has('hospitals', 0));
-        $this->actingAs($unlinked)
-            ->get('/admin/doctor-roster')
-            ->assertInertia(fn (Assert $page) => $page->has('rosters.data', 0)->has('hospitals', 0));
+        $this->actingAs($unlinked)->get('/admin/departments')->assertRedirect(route('hospital.create'));
+        $this->actingAs($unlinked)->get('/admin/doctor-roster')->assertRedirect(route('hospital.create'));
+        $this->actingAs($unlinked)->getJson("/admin/api/hospitals/{$this->otherHospital->id}/departments")->assertForbidden();
     }
 
     public function test_platform_admins_can_manage_any_hospital(): void

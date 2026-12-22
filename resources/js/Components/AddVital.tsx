@@ -2,8 +2,12 @@ import { Input } from "@/Components/ui/input";
 import { Label } from "@/Components/ui/label";
 import { Textarea } from "@/Components/ui/textarea";
 import React, { useEffect, useState } from "react";
+import { useText } from "@/lib/bilingual";
+import { useWord } from "@/lib/words";
 
 export default function AddVital({ vitalData, setVitalData, onHandleChange }) {
+    const { t } = useText();
+    const word = useWord();
     const [category, setCategory] = useState("");
     useEffect(() => {
         if (!vitalData.weight || !vitalData.height) return;
@@ -37,7 +41,7 @@ export default function AddVital({ vitalData, setVitalData, onHandleChange }) {
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                     <div className="min-w-0">
                         <Label htmlFor="blood_pressure" className="block">
-                            Blood Pressure
+                            {t("Blood Pressure", "রক্তচাপ")}
                         </Label>
                         <Input
                             id="blood_pressure"
@@ -49,7 +53,7 @@ export default function AddVital({ vitalData, setVitalData, onHandleChange }) {
                     </div>
                     <div className="min-w-0">
                         <Label htmlFor="heart_rate" className="block">
-                            Heart Rate
+                            {t("Heart Rate", "হৃদস্পন্দন")}
                         </Label>
                         <Input
                             id="heart_rate"
@@ -64,7 +68,7 @@ export default function AddVital({ vitalData, setVitalData, onHandleChange }) {
                 <div className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-2">
                     <div className="min-w-0">
                         <Label htmlFor="temperature" className="block">
-                            Temperature
+                            {t("Temperature", "তাপমাত্রা")}
                         </Label>
                         <Input
                             id="temperature"
@@ -78,7 +82,7 @@ export default function AddVital({ vitalData, setVitalData, onHandleChange }) {
                     </div>
                     <div className="min-w-0">
                         <Label htmlFor="respiratory_rate" className="block">
-                            Respiratory Rate
+                            {t("Respiratory Rate", "শ্বাসের হার")}
                         </Label>
                         <Input
                             id="respiratory_rate"
@@ -93,7 +97,7 @@ export default function AddVital({ vitalData, setVitalData, onHandleChange }) {
                 </div>
                 <div className="mt-4">
                     <Label htmlFor="oxygen_saturation" className="block">
-                        Oxygen Saturation
+                        {t("Oxygen Saturation", "রক্তে অক্সিজেন")}
                     </Label>
                     <Input
                         id="oxygen_saturation"
@@ -108,7 +112,7 @@ export default function AddVital({ vitalData, setVitalData, onHandleChange }) {
                 <div className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-2">
                     <div className="min-w-0">
                         <Label htmlFor="weight" className="block">
-                            Weight
+                            {t("Weight", "ওজন")}
                         </Label>
                         <Input
                             id="weight"
@@ -120,7 +124,7 @@ export default function AddVital({ vitalData, setVitalData, onHandleChange }) {
                     </div>
                     <div className="min-w-0">
                         <Label htmlFor="height" className="block">
-                            Height
+                            {t("Height", "উচ্চতা")}
                         </Label>
                         <Input
                             id="height"
@@ -134,7 +138,7 @@ export default function AddVital({ vitalData, setVitalData, onHandleChange }) {
                 </div>
                 <div className="mt-4">
                     <Label htmlFor="bmi" className="block">
-                        BMI
+                        {t("BMI", "বিএমআই")}
                     </Label>
                     <Input
                         id="bmi"
@@ -146,12 +150,12 @@ export default function AddVital({ vitalData, setVitalData, onHandleChange }) {
                         className="w-full border p-2"
                     />
                     <p className="text-md text-gray-700">
-                        Category: {category}
+                        {t("Category:", "ধরন:")} {word(category)}
                     </p>
                 </div>
                 <div className="mt-4">
                     <Label htmlFor="notes" className="block">
-                        Notes
+                        {t("Notes", "নোট")}
                     </Label>
                     <Textarea
                         id="notes"

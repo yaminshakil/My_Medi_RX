@@ -6,13 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Eprescription\CreateEprescriptionRequest;
 use App\Models\Patient;
 use App\Models\Prescription;
+use App\Models\PrescriptionMedicine;
+use App\Services\Doctors\SignatureService;
 use App\Services\Eprescriptions\AppointmentService;
+use App\Services\Eprescriptions\PrescriptionQrService;
 use App\Services\Eprescriptions\PrescriptionService;
+use App\Services\Patients\PatientActivationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class PrescriptionController extends Controller
 {
@@ -55,9 +60,7 @@ class PrescriptionController extends Controller
     {
         abort_if($this->user->hasRole('Patient'), 403);
 
-        $data = $this->prescriptionService->saveAndNewPrescription();
-
-        return Inertia::render('Admin/Eprescriptions/Prescriptions/Create', $data);
+        return $this->saveAndNewPrescription();
     }
 
     public function store(CreateEprescriptionRequest $request)
@@ -67,16 +70,14 @@ class PrescriptionController extends Controller
         $data = $request->validated();
         $prescription = $this->prescriptionService->store($data);
 
-        return redirect()->route('patients.index')->with('prescription_id', $prescription->uuid);
+        return redirect()->route('eprescription.summary', $prescription->uuid);
     }
 
     public function edit($id)
     {
         abort_if($this->user->hasRole('Patient'), 403);
 
-        return Inertia::render('Admin/Eprescriptions/Prescriptions/EditPrescription', [
-            'prescription' => $this->prescriptionService->find($id),
-        ]);
+        return $this->startFrom((int) $id);
     }
 
     public function destroy($id)
@@ -88,28 +89,89 @@ class PrescriptionController extends Controller
         return redirect()->route('prescriptions.index')->with('success', 'Prescription deleted.');
     }
 
-    public function downloadPdf($uuid)
+    /**
+     * What was just issued, with the code the patient scans to add it to their account.
+     */
+    public function summary(string $uuid, PrescriptionQrService $qrCodes, PatientActivationService $activation): Response
+    {
+        $prescription = Prescription::with(['patient', 'doctor:id,name', 'medications.medicine:id,brand_name,generic_name'])
+            ->where('uuid', $uuid)->firstOrFail();
+        $patient = $prescription->patient;
+
+        return Inertia::render('Admin/Eprescriptions/Prescriptions/Summary', [
+            'prescription' => [
+                'uuid'             => $prescription->uuid,
+                'number'           => $prescription->prescription_number,
+                'status'           => $prescription->status,
+                'issued_at'        => $prescription->created_at->toIso8601String(),
+                'followup_date'    => $prescription->followup_date?->toDateString(),
+                'diagnosis'        => $prescription->diagnosis,
+                'instructions'     => $prescription->instructions,
+                'follow_up_advice' => $prescription->follow_up_advice,
+                'investigations'   => collect($prescription->investigations)->pluck('name')->filter()->values(),
+                'doctor'           => $prescription->doctor?->name,
+                'isSigned'         => $prescription->signature_path !== null,
+                'medicines'        => $prescription->medications->map(fn (PrescriptionMedicine $medicine): array => [
+                    'id'        => $medicine->id,
+                    'name'      => $medicine->medicine?->brand_name,
+                    'generic'   => $medicine->medicine?->generic_name,
+                    'type'      => $medicine->type,
+                    'strength'  => $medicine->strength,
+                    'dosage'    => $medicine->dosage,
+                    'meal_time' => $medicine->meal_time,
+                    'duration'  => $medicine->duration,
+                    'advice'    => $medicine->advice,
+                ]),
+            ],
+            'patient' => [
+                'id'     => $patient?->id,
+                'name'   => $patient?->name,
+                'number' => $patient?->patient_number,
+            ],
+            'qr'         => $prescription->status === 'issued' ? $qrCodes->generate($prescription)['qr_code'] : null,
+            'invitation' => $patient ? $activation->invitation($patient) : null,
+        ]);
+    }
+
+    public function downloadPdf($uuid, PrescriptionQrService $qrCodes, SignatureService $signatures)
     {
         // Load prescription with related patient, doctor, etc.
         $prescription = Prescription::with(['patient', 'doctor', 'vitals', 'medications', 'medications.medicines'])
             ->where('uuid', $uuid)->firstOrFail();
-        Gate::authorize('access', [Patient::class, $prescription->patient]);
+        Gate::authorize('viewPrescription', [Patient::class, $prescription]);
 
-        return view('eprescriptions.pdf', compact('prescription'));
+        return view('eprescriptions.pdf', [
+            'prescription' => $prescription,
+            'signature'    => $signatures->image($prescription->signature_path),
+            'qrCode'       => $prescription->status === 'issued' ? $qrCodes->generate($prescription)['qr_code'] : null,
+        ]);
     }
 
-    public function getAllMedicine()
+    public function getAllMedicine(Request $request)
     {
-        $data = $this->prescriptionService->getAllMedicine();
+        $input = $request->validate(['search' => ['nullable', 'string', 'max:100']]);
+        $data = $this->prescriptionService->getAllMedicine($input['search'] ?? null);
 
         return $data;
     }
 
     public function followup($id, $appointment_id)
     {
-        return Inertia::render('Admin/Eprescriptions/Prescriptions/EditPrescription', [
-            'prescription'   => $this->prescriptionService->find($id),
-            'appointment_id' => $appointment_id,
+        return $this->startFrom((int) $id, (int) $appointment_id);
+    }
+
+    /**
+     * A new prescription filled in from an earlier one, which itself stays as it was.
+     */
+    private function startFrom(int $id, ?int $appointmentId = null): Response
+    {
+        $previous = $this->prescriptionService->find($id)['data'];
+
+        return Inertia::render('Admin/Eprescriptions/Prescriptions/Create', [
+            ...$this->prescriptionService->saveAndNewPrescription(),
+            'previous'       => $previous,
+            'patient'        => $this->prescriptionService->searchPatients(null, $previous->patient_id)->first(),
+            'appointment_id' => $appointmentId,
         ]);
     }
 
@@ -126,7 +188,7 @@ class PrescriptionController extends Controller
 
         $prescription = $this->prescriptionService->store($data);
 
-        return redirect()->route('prescriptions.saveandnew')->with('uuid', $prescription->uuid)->with('is_followup', $prescription->is_followup);
+        return redirect()->route('eprescription.summary', $prescription->uuid);
     }
 
     /**

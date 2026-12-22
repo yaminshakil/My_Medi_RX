@@ -1,16 +1,19 @@
-import React from "react";
-import { useForm } from "@inertiajs/react";
+import InputError from "@/Components/input-error";
+import { Field, fieldClass } from "@/Components/patient/ui";
 import { Button } from "@/Components/ui/button";
-
-interface Props {
-    hospitalUuid: string;
-    documentTypes: Record<string, string>;
-}
+import { useText } from "@/lib/bilingual";
+import { useForm } from "@inertiajs/react";
+import { Upload } from "lucide-react";
+import { type FormEvent } from "react";
 
 export default function VerificationDocumentUpload({
     hospitalUuid,
     documentTypes,
-}: Props) {
+}: {
+    hospitalUuid: string;
+    documentTypes: Record<string, string>;
+}) {
+    const { t } = useText();
     const { data, setData, post, processing, errors, reset } = useForm({
         document_type: "",
         document_title: "",
@@ -20,97 +23,95 @@ export default function VerificationDocumentUpload({
         expires_at: "",
     });
 
-    const submit = (e: React.FormEvent) => {
-        e.preventDefault();
+    const submit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const form = event.currentTarget;
 
         post(route("hospital.verification.documents.store", hospitalUuid), {
             forceFormData: true,
             preserveScroll: true,
-            onSuccess: () => reset(),
+            onSuccess: () => {
+                reset();
+                // The browser keeps the chosen file until the form itself is cleared.
+                form.reset();
+            },
         });
     };
 
+    const input = (
+        name: "document_title" | "document_number" | "issued_at" | "expires_at",
+        label: string,
+        type = "text",
+    ) => (
+        <Field label={label}>
+            <input
+                type={type}
+                className={fieldClass}
+                value={data[name]}
+                onChange={(event) => setData(name, event.target.value)}
+                aria-invalid={!!errors[name]}
+            />
+            <InputError message={errors[name]} />
+        </Field>
+    );
+
     return (
-        <form onSubmit={submit} className="space-y-4">
-            <div>
-                <label className="text-sm font-medium">Document Type</label>
-
-                <select
-                    value={data.document_type}
-                    onChange={(e) => setData("document_type", e.target.value)}
-                    className="mt-1 w-full rounded-md border p-2"
-                >
-                    <option value="">Select document</option>
-
-                    {Object.entries(documentTypes).map(([value, label]) => (
-                        <option key={value} value={value}>
-                            {label}
-                        </option>
-                    ))}
-                </select>
-
-                {errors.document_type && (
-                    <p className="text-sm text-destructive">
-                        {errors.document_type}
-                    </p>
-                )}
-            </div>
-
-            <div>
-                <label className="text-sm font-medium">Document Number</label>
-
-                <input
-                    value={data.document_number}
-                    onChange={(e) => setData("document_number", e.target.value)}
-                    className="mt-1 w-full rounded-md border p-2"
-                />
-            </div>
-
-            <div>
-                <label className="text-sm font-medium">Document</label>
-
-                <input
-                    type="file"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    onChange={(e) =>
-                        setData("document", e.target.files?.[0] ?? null)
-                    }
-                    className="mt-1 w-full"
-                />
-
-                {errors.document && (
-                    <p className="text-sm text-destructive">
-                        {errors.document}
-                    </p>
-                )}
-            </div>
-
+        <form onSubmit={submit} className="space-y-4" noValidate>
             <div className="grid gap-4 md:grid-cols-2">
-                <div>
-                    <label className="text-sm font-medium">Issued Date</label>
-
+                <Field label={`${t("Document", "নথি")} *`}>
+                    <select
+                        className={fieldClass}
+                        value={data.document_type}
+                        onChange={(event) =>
+                            setData("document_type", event.target.value)
+                        }
+                        aria-invalid={!!errors.document_type}
+                    >
+                        <option value="">
+                            {t("Choose the document", "নথি বেছে নিন")}
+                        </option>
+                        {Object.entries(documentTypes).map(([value, label]) => (
+                            <option key={value} value={value}>
+                                {label}
+                            </option>
+                        ))}
+                    </select>
+                    <InputError message={errors.document_type} />
+                </Field>
+                <Field
+                    label={`${t("File", "ফাইল")} *`}
+                    hint={t(
+                        "PDF, JPG or PNG, up to 10 MB.",
+                        "PDF, JPG বা PNG, সর্বোচ্চ ১০ এমবি।",
+                    )}
+                >
                     <input
-                        type="date"
-                        value={data.issued_at}
-                        onChange={(e) => setData("issued_at", e.target.value)}
-                        className="mt-1 w-full rounded-md border p-2"
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        className={fieldClass}
+                        onChange={(event) =>
+                            setData("document", event.target.files?.[0] ?? null)
+                        }
+                        aria-invalid={!!errors.document}
                     />
-                </div>
-
-                <div>
-                    <label className="text-sm font-medium">Expiry Date</label>
-
-                    <input
-                        type="date"
-                        value={data.expires_at}
-                        onChange={(e) => setData("expires_at", e.target.value)}
-                        className="mt-1 w-full rounded-md border p-2"
-                    />
-                </div>
+                    <InputError message={errors.document} />
+                </Field>
+                {input(
+                    "document_number",
+                    t("Licence number", "লাইসেন্স নম্বর"),
+                )}
+                {input(
+                    "document_title",
+                    t("Title (optional)", "শিরোনাম (ঐচ্ছিক)"),
+                )}
+                {input("issued_at", t("Issued on", "ইস্যুর তারিখ"), "date")}
+                {input("expires_at", t("Valid until", "মেয়াদ শেষ"), "date")}
             </div>
-
             <Button type="submit" disabled={processing}>
-                {processing ? "Uploading..." : "Upload Document"}
+                <Upload />
+                {processing
+                    ? t("Uploading…", "আপলোড হচ্ছে…")
+                    : t("Upload document", "নথি আপলোড করুন")}
             </Button>
         </form>
     );

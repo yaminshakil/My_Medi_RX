@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Patient;
 use App\Models\Prescription;
 use App\Models\PrescriptionQrCode;
+use App\Services\Doctors\SignatureService;
 use App\Services\Eprescriptions\PrescriptionQrService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -82,7 +83,7 @@ class PrescriptionVerificationController extends Controller
     /**
      * Generate and display prescription PDF.
      */
-    public function pdf(string $token): Response
+    public function pdf(string $token, SignatureService $signatures): Response
     {
         $qr = PrescriptionQrCode::where('token', $token)
             ->first();
@@ -93,16 +94,20 @@ class PrescriptionVerificationController extends Controller
 
         $prescription = $qr->prescription;
 
-        // Load your actual prescription relationships here.
         $prescription->load([
             'patient',
             'doctor',
             'vitals', 'medications', 'medications.medicines',
         ]);
+        $signature = $signatures->image($prescription->signature_path);
+
+        if ($prescription->hasBangla()) {
+            return response()->view('eprescriptions.pdf', ['prescription' => $prescription, 'signature' => $signature, 'qrCode' => $qr->qr_code]);
+        }
 
         $pdf = Pdf::loadView(
             'eprescriptions.prescription-dompdf-a4',
-            compact('prescription')
+            ['prescription' => $prescription, 'signature' => $signature, 'qrCodeImage' => $qr->qr_code]
         )->setPaper('a4', 'portrait');
 
         return $pdf->stream(

@@ -17,7 +17,7 @@ class StorageUnitRequest extends FormRequest
             return false;
         }
 
-        return $user->is_admin
+        return $user->hasRole('Admin')
             || ! $this->has('hospital_id')
             || (int) $this->input('hospital_id') === (int) $user->hospital?->id;
     }

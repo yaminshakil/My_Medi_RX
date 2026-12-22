@@ -8,6 +8,7 @@ import { type BreadcrumbItem } from "@/types";
 import { Head, router, useForm, usePage } from "@inertiajs/react";
 import { FormEventHandler, useEffect, useState } from "react";
 import { ToastContainer, toast } from "react-toastify";
+import { useText } from "@/lib/bilingual";
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -17,6 +18,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function Index() {
+    const { t } = useText();
     const { medicines, flash, filters } = usePage().props;
     const [showConfirm, setShowConfirm] = useState(false);
     const [medicine, setMedicine] = useState([]);
@@ -89,10 +91,10 @@ export default function Index() {
 
     const columns = [
         { key: "#", label: "#", render: (item) => item.id },
-        { key: "brand_name", label: "Brand Name" },
-        { key: "generic_name", label: "Generic Name" },
-        { key: "strength", label: "Strength" },
-        { key: "type", label: "Type" },
+        { key: "brand_name", label: t("Brand Name", "ব্র্যান্ড নাম") },
+        { key: "generic_name", label: t("Generic Name", "জেনেরিক নাম") },
+        { key: "strength", label: t("Strength", "মাত্রা") },
+        { key: "type", label: t("Type", "ধরন") },
     ];
 
     const handleCreate = () => {
@@ -101,7 +103,7 @@ export default function Index() {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Medicines" />
+            <Head title={t("Medicines", "ওষুধ")} />
             <ToastContainer />
             <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
                 {/* Header */}
@@ -110,7 +112,7 @@ export default function Index() {
                     perPageItem={filters.per_page}
                     handlePerPageChange={handlePerPageChange}
                     handleSearch={handleSearch}
-                    placeholder="Search Medicine ..."
+                    placeholder={t("Search Medicine ...", "ওষুধ খুঁজুন…")}
                     handleReset={handleReset}
                     handleCreate={handleCreate}
                     canCreate={canCreate}
@@ -134,8 +136,11 @@ export default function Index() {
                     </div>
                 </div>
                 <ConfirmDialog
-                    title="Delete Medicine"
-                    message={`Are you sure you want to delete <b>${medicine.brand_name}</b>?`}
+                    title={t("Delete Medicine", "ওষুধ মুছুন")}
+                    message={t(
+                        `Are you sure you want to delete <b>${medicine.brand_name}</b>?`,
+                        `<b>${medicine.brand_name}</b> মুছতে চান?`,
+                    )}
                     onConfirm={handleConfirm}
                     onCancel={handleCancel}
                     isOpen={showConfirm}

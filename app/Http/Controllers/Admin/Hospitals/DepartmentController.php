@@ -8,6 +8,7 @@ use App\Http\Requests\Hospital\DepartmentUpdateRequest;
 use App\Models\Department;
 use App\Models\Hospital;
 use App\Models\User;
+use App\Services\Hospitals\HospitalDoctors;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -103,11 +104,12 @@ class DepartmentController extends Controller
             'doctors' => fn ($query) => $query->orderBy('name'),
         ]);
 
-        $availableDoctors = User::query()
-            ->select('id', 'name', 'email')
-            ->whereHas('roles', fn ($q) => $q->where('name', 'Doctor'))
+        // Only the hospital's own doctors; others join by BMDC number on the doctors page.
+        $availableDoctors = app(HospitalDoctors::class)->query($department->hospital)
+            ->select('id', 'name')
             ->whereDoesntHave('departments', fn ($q) => $q->where('departments.id', $department->id))
-            ->orderBy('name')->limit(500)->get();
+            ->orderBy('name')
+            ->get();
 
         return Inertia::render('Admin/Departments/Show', [
             'department'       => $department,

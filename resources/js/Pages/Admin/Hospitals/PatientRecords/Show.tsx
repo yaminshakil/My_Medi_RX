@@ -21,6 +21,7 @@ import { Input } from "@/Components/ui/input";
 import { Label } from "@/Components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/Components/ui/tabs";
 import { Textarea } from "@/Components/ui/textarea";
+import { MedicineList } from "@/Components/hospital/medicine-list";
 import AppLayout from "@/Layouts/app-layout";
 import { Head, Link, router, useForm } from "@inertiajs/react";
 import {
@@ -87,6 +88,21 @@ type PrescriptionRow = {
     date: string | null;
     doctor: string | null;
     diagnosis: string | null;
+    medicines: { name: string; how: string }[];
+};
+
+type TransfusionRow = {
+    id: number;
+    number: string;
+    issued_at: string;
+    bag: string | null;
+    group: string | null;
+    component: string | null;
+    volume: number | null;
+    physician: string | null;
+    indication: string | null;
+    completed: boolean;
+    reaction: string | null;
 };
 
 type Props = {
@@ -96,6 +112,7 @@ type Props = {
     documents: DocumentRow[];
     summaries: SummaryRow[];
     prescriptions: PrescriptionRow[];
+    transfusions: TransfusionRow[];
     categories: { value: string; label: string }[];
     maxUploadMb: number;
     history: MedicalHistory;
@@ -123,6 +140,7 @@ export default function PatientRecordShow({
     documents,
     summaries,
     prescriptions,
+    transfusions,
     categories,
     maxUploadMb,
     history,
@@ -224,6 +242,9 @@ export default function PatientRecordShow({
                         </TabsTrigger>
                         <TabsTrigger value="prescriptions">
                             Prescriptions ({prescriptions.length})
+                        </TabsTrigger>
+                        <TabsTrigger value="transfusions">
+                            Blood given ({transfusions.length})
                         </TabsTrigger>
                     </TabsList>
 
@@ -412,6 +433,11 @@ export default function PatientRecordShow({
                                                         .filter(Boolean)
                                                         .join(" · ")}
                                                 </p>
+                                                <MedicineList
+                                                    medicines={
+                                                        prescription.medicines
+                                                    }
+                                                />
                                             </div>
                                             <Button
                                                 asChild
@@ -436,6 +462,63 @@ export default function PatientRecordShow({
                                                     View
                                                 </a>
                                             </Button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </Panel>
+                    </TabsContent>
+
+                    <TabsContent value="transfusions">
+                        <Panel
+                            title="Blood given at this hospital"
+                            bodyClassName="p-0"
+                        >
+                            {transfusions.length === 0 ? (
+                                <p className="px-5 py-8 text-center text-sm text-muted-foreground">
+                                    No blood has been issued to this patient
+                                    here.
+                                </p>
+                            ) : (
+                                <ul className="divide-y divide-border">
+                                    {transfusions.map((issue) => (
+                                        <li
+                                            key={issue.id}
+                                            className="px-5 py-3 text-sm text-muted-foreground"
+                                        >
+                                            <p className="font-medium text-foreground">
+                                                {[
+                                                    issue.group,
+                                                    issue.component,
+                                                    issue.volume &&
+                                                        `${issue.volume} ml`,
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(" · ")}
+                                            </p>
+                                            <p>
+                                                {[
+                                                    formatDate(issue.issued_at),
+                                                    issue.physician &&
+                                                        `Attending: ${issue.physician}`,
+                                                    issue.bag &&
+                                                        `Bag ${issue.bag}`,
+                                                    issue.number,
+                                                    issue.completed
+                                                        ? "Transfusion completed"
+                                                        : "Not marked as completed",
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(" · ")}
+                                            </p>
+                                            {issue.indication && (
+                                                <p>{issue.indication}</p>
+                                            )}
+                                            {issue.reaction && (
+                                                <p className="font-medium text-rose-700 dark:text-rose-300">
+                                                    Reaction: {issue.reaction}
+                                                </p>
+                                            )}
                                         </li>
                                     ))}
                                 </ul>

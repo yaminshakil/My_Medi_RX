@@ -9,6 +9,8 @@ import { Head, router, useForm, usePage } from "@inertiajs/react";
 import { Printer } from "lucide-react";
 import { FormEventHandler, useState } from "react";
 import PrescriptionQrCode from "@/Components/prescription-qr-code";
+import { useText } from "@/lib/bilingual";
+import { useWord } from "@/lib/words";
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -18,6 +20,8 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function PatientIndex(props) {
+    const { t } = useText();
+    const word = useWord();
     const { filters } = usePage().props;
     const [prescription, setPrescription] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
@@ -76,25 +80,25 @@ export default function PatientIndex(props) {
     const columns = [
         {
             key: "prescription_number",
-            label: "Prescription No",
+            label: t("Prescription No", "প্রেসক্রিপশন নম্বর"),
             render: (item) => item.prescription_number,
         },
         {
             key: "doctor",
-            label: "Doctor",
+            label: t("Doctor", "ডাক্তার"),
             render: (item) => (
                 <div>
                     {item.doctor?.name || "—"}
                     <div>
-                        <strong>Mobile: </strong>
+                        <strong>{t("Mobile:", "মোবাইল:")} </strong>
                         {item.doctor.doctor.phone}
                     </div>
                     <div>
-                        <strong>Designation: </strong>
+                        <strong>{t("Designation:", "পদবি:")} </strong>
                         {item.doctor.doctor.designation}
                     </div>
                     <div>
-                        <strong>Specialization: </strong>
+                        <strong>{t("Specialization:", "বিশেষজ্ঞতা:")} </strong>
                         {item.doctor.doctor.specialization}
                     </div>
                 </div>
@@ -102,18 +106,18 @@ export default function PatientIndex(props) {
         },
         {
             key: "date",
-            label: "Date",
+            label: t("Date", "তারিখ"),
             render: (item) => item.created_at || "—",
         },
         {
             key: "status",
-            label: "Status",
+            label: t("Status", "অবস্থা"),
             className: "text-center",
             render: (item) => (
                 <span
                     className={`badge ${item.status ? "badge--success" : "badge--warning"}`}
                 >
-                    {item.status}
+                    {word(item.status)}
                 </span>
             ),
         },
@@ -140,14 +144,17 @@ export default function PatientIndex(props) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Prescriptions" />
+            <Head title={t("Prescriptions", "প্রেসক্রিপশন")} />
             <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
                 <PageHeader
                     data={data}
                     perPageItem={filters.per_page}
                     handlePerPageChange={handlePerPageChange}
                     handleSearch={handleSearch}
-                    placeholder="Search By Patient ..."
+                    placeholder={t(
+                        "Search By Patient ...",
+                        "রোগী দিয়ে খুঁজুন…",
+                    )}
                     handleReset={handleReset}
                     handleCreate={null}
                     canCreate={null}
@@ -175,8 +182,11 @@ export default function PatientIndex(props) {
                 </div>
             </div>
             <ConfirmDialog
-                title="Delete Prescription"
-                message="Are you sure you want to delete this Prescription?"
+                title={t("Delete Prescription", "প্রেসক্রিপশন মুছুন")}
+                message={t(
+                    "Are you sure you want to delete this Prescription?",
+                    "এই প্রেসক্রিপশন মুছতে চান?",
+                )}
                 onConfirm={handleConfirm}
                 onCancel={handleCancel}
                 isOpen={showConfirm}

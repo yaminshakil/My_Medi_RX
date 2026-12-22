@@ -11,4 +11,7 @@ return [
         'other'                     => 'Other',
     ],
 
+    // An administrator cannot approve a hospital before these are approved.
+    'required_document_types' => ['medical_license', 'health_authority_approval'],
+
 ];

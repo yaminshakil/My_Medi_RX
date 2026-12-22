@@ -5,6 +5,7 @@ namespace App\Modules\BloodBank\Models;
 use App\Modules\BloodBank\Enums\BagStatus;
 use App\Modules\BloodBank\Enums\BloodComponent;
 use App\Modules\BloodBank\Enums\BloodGroup;
+use App\Modules\BloodBank\Models\Concerns\BelongsToOwnHospital;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class BloodBag extends Model
 {
+    use BelongsToOwnHospital;
+
     protected $table = 'bb_blood_bags';
 
     protected $fillable = [
@@ -75,5 +78,18 @@ class BloodBag extends Model
         $alertDays = config('blood-bank.expiry_alert_days.'.$this->component->value, 7);
 
         return $hours <= $alertDays * 24 ? 'warning' : 'ok';
+    }
+
+    /**
+     * A bag belongs to the hospital whose storage unit it is kept in.
+     *
+     * @param  Builder<self>  $query
+     */
+    protected static function limitToHospital(Builder $query, int $hospitalId): void
+    {
+        $query->whereIn(
+            $query->qualifyColumn('storage_unit_id'),
+            StorageUnit::query()->withoutGlobalScopes()->where('hospital_id', $hospitalId)->select('id'),
+        );
     }
 }

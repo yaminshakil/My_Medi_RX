@@ -3,15 +3,17 @@ import { type BreadcrumbItem } from "@/types";
 import { Head, useForm, usePage } from "@inertiajs/react";
 import { FormEventHandler } from "react";
 import Form from "./Form";
+import { useText } from "@/lib/bilingual";
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
-        title: "Edit Cambers",
+        title: "Edit Chambers",
         href: "/chambers",
     },
 ];
 
 export default function Edit(props) {
+    const { t } = useText();
     const { hospitaloptions } = usePage().props;
     const { data, setData, post, processing, errors } = useForm({
         name: props?.doctorChamber?.name,
@@ -43,7 +45,7 @@ export default function Edit(props) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Edit Chamber" />
+            <Head title={t("Edit Chamber", "চেম্বার সম্পাদনা")} />
             <div className="flex h-full flex-1 flex-col items-center gap-4 overflow-x-auto rounded-xl p-4">
                 <Form
                     data={data}

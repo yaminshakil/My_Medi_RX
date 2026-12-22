@@ -11,6 +11,7 @@ import HeadingSmall from "@/Components/heading-small";
 import { Button } from "@/Components/ui/button";
 import { Input } from "@/Components/ui/input";
 import { Label } from "@/Components/ui/label";
+import { useText } from "@/lib/bilingual";
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -20,6 +21,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function Password() {
+    const { t } = useText();
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
 
@@ -59,19 +61,22 @@ export default function Password() {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Password settings" />
+            <Head title={t("Password settings", "পাসওয়ার্ড সেটিংস")} />
 
             <SettingsLayout>
                 <div className="space-y-6">
                     <HeadingSmall
-                        title="Update password"
-                        description="Ensure your account is using a long, random password to stay secure"
+                        title={t("Update password", "পাসওয়ার্ড বদলান")}
+                        description={t(
+                            "Ensure your account is using a long, random password to stay secure",
+                            "অ্যাকাউন্ট নিরাপদ রাখতে লম্বা ও কঠিন পাসওয়ার্ড দিন",
+                        )}
                     />
 
                     <form onSubmit={updatePassword} className="space-y-6">
                         <div className="grid gap-2">
                             <Label htmlFor="current_password">
-                                Current password
+                                {t("Current password", "এখনকার পাসওয়ার্ড")}
                             </Label>
 
                             <Input
@@ -84,14 +89,19 @@ export default function Password() {
                                 type="password"
                                 className="mt-1 block w-full"
                                 autoComplete="current-password"
-                                placeholder="Current password"
+                                placeholder={t(
+                                    "Current password",
+                                    "এখনকার পাসওয়ার্ড",
+                                )}
                             />
 
                             <InputError message={errors.current_password} />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="password">New password</Label>
+                            <Label htmlFor="password">
+                                {t("New password", "নতুন পাসওয়ার্ড")}
+                            </Label>
 
                             <Input
                                 id="password"
@@ -103,7 +113,10 @@ export default function Password() {
                                 type="password"
                                 className="mt-1 block w-full"
                                 autoComplete="new-password"
-                                placeholder="New password"
+                                placeholder={t(
+                                    "New password",
+                                    "নতুন পাসওয়ার্ড",
+                                )}
                                 aria-invalid={!!errors.password}
                                 aria-describedby="password_rules"
                             />
@@ -119,7 +132,7 @@ export default function Password() {
 
                         <div className="grid gap-2">
                             <Label htmlFor="password_confirmation">
-                                Confirm password
+                                {t("Confirm password", "আবার পাসওয়ার্ড")}
                             </Label>
 
                             <Input
@@ -134,7 +147,10 @@ export default function Password() {
                                 type="password"
                                 className="mt-1 block w-full"
                                 autoComplete="new-password"
-                                placeholder="Confirm password"
+                                placeholder={t(
+                                    "Confirm password",
+                                    "আবার পাসওয়ার্ড",
+                                )}
                             />
 
                             <InputError
@@ -143,7 +159,9 @@ export default function Password() {
                         </div>
 
                         <div className="flex items-center gap-4">
-                            <Button disabled={processing}>Save password</Button>
+                            <Button disabled={processing}>
+                                {t("Save password", "পাসওয়ার্ড সংরক্ষণ")}
+                            </Button>
 
                             <Transition
                                 show={recentlySuccessful}
@@ -153,7 +171,7 @@ export default function Password() {
                                 leaveTo="opacity-0"
                             >
                                 <p className="text-sm text-neutral-600">
-                                    Saved
+                                    {t("Saved", "সংরক্ষণ হয়েছে")}
                                 </p>
                             </Transition>
                         </div>

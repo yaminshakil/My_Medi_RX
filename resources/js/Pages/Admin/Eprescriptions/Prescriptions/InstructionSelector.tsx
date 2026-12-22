@@ -1,8 +1,11 @@
+import DictateButton from "@/Components/dictate-button";
+import { ConfirmButton } from "@/Components/patient/ui";
 import { CommonModal } from "@/Components/CommonModal";
 import { Button } from "@/Components/ui/button";
 import { Input } from "@/Components/ui/input";
 import { Textarea } from "@/Components/ui/textarea";
 import {
+    type DragEndEvent,
     closestCenter,
     DndContext,
     PointerSensor,
@@ -16,18 +19,27 @@ import {
     verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { useText } from "@/lib/bilingual";
 import axios from "axios";
 import { GripVertical } from "lucide-react";
 import { useEffect, useState } from "react";
 
-// 🔸 Single sortable item component
+type Instruction = { id: number; text: string };
+
 function SortableInstructionItem({
     inst,
     selectedInstructions,
     onSelect,
     onEdit,
     onDelete,
+}: {
+    inst: Instruction;
+    selectedInstructions: string[];
+    onSelect: (instruction: Instruction) => void;
+    onEdit: (instruction: Instruction) => void;
+    onDelete: (id: number) => void;
 }) {
+    const { t } = useText();
     const {
         attributes,
         listeners,
@@ -50,57 +62,63 @@ function SortableInstructionItem({
         <div
             ref={setNodeRef}
             style={style}
-            {...attributes}
-            className={`flex cursor-pointer items-center justify-between rounded-lg border p-2 ${
-                selected ? "border-green-500 bg-green-100" : "hover:bg-gray-100"
-            } ${isDragging ? "bg-gray-200" : ""}`}
-            onClick={() => onSelect(inst)}
+            className={`flex items-center justify-between gap-2 rounded-lg border p-2 text-sm text-foreground ${
+                selected ? "border-primary bg-primary/10" : ""
+            } ${isDragging ? "opacity-60" : ""}`}
         >
-            <div className="flex items-center gap-2">
-                <span
-                    {...listeners}
-                    className="cursor-grab rounded p-1 hover:bg-gray-200"
-                >
-                    <GripVertical className="h-4 w-4 text-gray-500" />
-                </span>
-                <span>{inst.text}</span>
-            </div>
-            <div className="flex gap-2">
-                <button
-                    type="button"
-                    className="text-blue-600 hover:underline"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        onEdit(inst);
-                    }}
-                >
-                    Edit
-                </button>
-                <button
-                    type="button"
-                    className="text-red-600 hover:underline"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        onDelete(inst.id);
-                    }}
-                >
-                    Delete
-                </button>
-            </div>
+            <button
+                type="button"
+                {...attributes}
+                {...listeners}
+                aria-label={t("Move", "সরান")}
+                className="cursor-grab touch-none rounded p-1 text-muted-foreground"
+            >
+                <GripVertical className="size-4" aria-hidden="true" />
+            </button>
+            <label className="flex min-w-0 flex-1 items-center gap-2">
+                <input
+                    type="checkbox"
+                    className="size-4 shrink-0"
+                    checked={selected}
+                    onChange={() => onSelect(inst)}
+                />
+                <span className="min-w-0 break-words">{inst.text}</span>
+            </label>
+            <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => onEdit(inst)}
+            >
+                {t("Edit", "সম্পাদনা")}
+            </Button>
+            <ConfirmButton
+                question={t("Delete?", "মুছবেন?")}
+                onConfirm={() => onDelete(inst.id)}
+            >
+                {t("Delete", "মুছুন")}
+            </ConfirmButton>
         </div>
     );
 }
 
+/** Advice for the patient: written, spoken, or picked from the doctor's saved lines. */
 export default function InstructionSelector({
-    data,
-    setData,
-    selectedInstructions,
-    setSelectedInstructions,
+    value,
+    onChange,
+}: {
+    value: string;
+    onChange: (text: string) => void;
 }) {
+    const { t } = useText();
+    const selectedInstructions = value
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
     const [showInstructionModal, setShowInstructionModal] = useState(false);
-    const [instructionList, setInstructionList] = useState([]);
+    const [instructionList, setInstructionList] = useState<Instruction[]>([]);
     const [newInstruction, setNewInstruction] = useState("");
-    const [editId, setEditId] = useState(null);
+    const [editId, setEditId] = useState<number | null>(null);
 
     // Load instructions from API
     const loadInstructions = () => {
@@ -113,11 +131,11 @@ export default function InstructionSelector({
         loadInstructions();
     }, []);
 
-    // ✅ Dnd-kit sensors
+    // Dnd-kit sensors
     const sensors = useSensors(useSensor(PointerSensor));
 
-    // ✅ Handle drag end (reordering)
-    const handleDragEnd = (event) => {
+    // Handle drag end (reordering)
+    const handleDragEnd = (event: DragEndEvent) => {
         const { active, over } = event;
         if (!over || active.id === over.id) return;
 
@@ -136,24 +154,13 @@ export default function InstructionSelector({
         });
     };
 
-    // Select/Deselect
-    const handleSelectInstruction = (instruction) => {
-        if (selectedInstructions.includes(instruction.text)) {
-            setSelectedInstructions(
-                selectedInstructions.filter((i) => i !== instruction.text),
-            );
-        } else {
-            setSelectedInstructions([
-                ...selectedInstructions,
-                instruction.text,
-            ]);
-        }
-    };
-
-    // Sync to textarea
-    useEffect(() => {
-        setData("instructions", selectedInstructions.join("\n"));
-    }, [selectedInstructions]);
+    const handleSelectInstruction = ({ text }: Instruction) =>
+        onChange(
+            (selectedInstructions.includes(text)
+                ? selectedInstructions.filter((line) => line !== text)
+                : [...selectedInstructions, text]
+            ).join("\n"),
+        );
 
     // Save / Update
     const handleSaveInstruction = () => {
@@ -178,85 +185,61 @@ export default function InstructionSelector({
         }
     };
 
-    const handleEditInstruction = (inst) => {
+    const handleEditInstruction = (inst: Instruction) => {
         setNewInstruction(inst.text);
         setEditId(inst.id);
     };
 
-    const handleDeleteInstruction = (id) => {
-        if (confirm("Are you sure you want to delete this instruction?")) {
-            axios
-                .delete(`/admin/api/instructions/${id}`)
-                .then(() => loadInstructions());
-        }
+    const handleDeleteInstruction = (id: number) => {
+        axios
+            .delete(`/admin/api/instructions/${id}`)
+            .then(() => loadInstructions());
     };
 
     return (
         <div>
-            {/* Advice Notes */}
-            <div>
-                <label className="mb-1 block text-sm font-medium">
-                    Advice Notes
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <label
+                    htmlFor="instructions"
+                    className="text-sm font-semibold text-foreground"
+                >
+                    {t("Advice", "পরামর্শ")}
                 </label>
-                <div className="flex gap-2">
-                    <Textarea
-                        className="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                        rows={3}
-                        value={data.instructions}
-                        onChange={(e) => {
-                            setData("instructions", e.target.value);
-                            setSelectedInstructions(
-                                e.target.value
-                                    .split("\n")
-                                    .map((l) => l.trim())
-                                    .filter(Boolean),
-                            );
-                        }}
-                        placeholder="Advice notes..."
+                <span className="flex items-center gap-2">
+                    <DictateButton
+                        label={t("Advice", "পরামর্শ")}
+                        value={value}
+                        onChange={onChange}
                     />
                     <Button
                         type="button"
-                        className="cursor-pointer rounded-lg px-4 text-white"
+                        size="sm"
+                        variant="outline"
                         onClick={() => setShowInstructionModal(true)}
                     >
-                        + Select
+                        {t("Saved advice", "সংরক্ষিত পরামর্শ")}
                     </Button>
-                </div>
-
-                {/* Selected Chips */}
-                {selectedInstructions.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                        {selectedInstructions.map((inst, idx) => (
-                            <span
-                                key={idx}
-                                className="flex items-center rounded-full border border-green-400 bg-green-100 px-2 py-1 text-sm text-green-700"
-                            >
-                                {inst}
-                                <button
-                                    type="button"
-                                    className="ml-2 text-red-600 hover:text-red-800"
-                                    onClick={() =>
-                                        setSelectedInstructions(
-                                            selectedInstructions.filter(
-                                                (i) => i !== inst,
-                                            ),
-                                        )
-                                    }
-                                >
-                                    ✕
-                                </button>
-                            </span>
-                        ))}
-                    </div>
-                )}
+                </span>
             </div>
+            <Textarea
+                id="instructions"
+                rows={3}
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+                placeholder={t(
+                    "One line for each piece of advice",
+                    "প্রতি লাইনে একটি করে পরামর্শ",
+                )}
+            />
 
             {/* Modal */}
             <CommonModal
                 onConfirm={() => setShowInstructionModal(false)}
                 isOpen={showInstructionModal}
                 onClose={() => setShowInstructionModal(false)}
-                title="Manage Advice"
+                title={t("Saved advice", "সংরক্ষিত পরামর্শ")}
+                confirmText={t("Done", "হয়ে গেছে")}
+                cancelText={t("Close", "বন্ধ করুন")}
                 onCancel={() => setShowInstructionModal(false)}
             >
                 {/* Add/Edit */}
@@ -264,12 +247,14 @@ export default function InstructionSelector({
                     <Input
                         type="text"
                         className="flex-1 rounded-lg border px-2 py-1"
-                        placeholder="Enter new Advice..."
+                        placeholder={t("New advice", "নতুন পরামর্শ")}
                         value={newInstruction}
                         onChange={(e) => setNewInstruction(e.target.value)}
                     />
                     <Button type="button" onClick={handleSaveInstruction}>
-                        {editId ? "Update" : "Add"}
+                        {editId
+                            ? t("Update", "হালনাগাদ")
+                            : t("Add", "যোগ করুন")}
                     </Button>
                 </div>
 

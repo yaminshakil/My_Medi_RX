@@ -1,8 +1,39 @@
 <!DOCTYPE html>
-<html lang="bn">
+@php
+    $isBangla = ($prescription->language ?? 'en') === 'bn';
+    $t = fn (string $english, string $bangla): string => $isBangla ? $bangla : $english;
+    $digits = fn (?string $value): string => $isBangla
+        ? strtr((string) $value, array_combine(range('0', '9'), ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯']))
+        : (string) $value;
+    $onDate = fn ($date): string => $date ? $digits($date->locale($isBangla ? 'bn' : 'en')->translatedFormat('d M Y')) : '-';
+    // Fixed choices from the form; anything the doctor typed is printed as it is.
+    $words = [
+        'before meal' => 'খাবারের আগে', 'after meal' => 'খাবারের পরে', 'with meal' => 'খাবারের সঙ্গে',
+        'empty stomach' => 'খালি পেটে', 'at bedtime' => 'ঘুমানোর আগে', 'any time' => 'যেকোনো সময়',
+        'as needed' => 'প্রয়োজন হলে', 'continue' => 'চলবে',
+        'male' => 'পুরুষ', 'female' => 'মহিলা', 'other' => 'অন্যান্য',
+    ];
+    $say = function (?string $value) use ($isBangla, $words, $digits): string {
+        if (blank($value)) {
+            return '-';
+        }
+
+        if (! $isBangla) {
+            return $value;
+        }
+
+        $known = $words[strtolower(trim($value))] ?? null;
+
+        return $known ?? $digits((string) preg_replace(['/\bdays?\b/i', '/\bweeks?\b/i', '/\bmonths?\b/i'], ['দিন', 'সপ্তাহ', 'মাস'], $value));
+    };
+    $age = $prescription->patient?->age;
+@endphp
+<html lang="{{ $isBangla ? 'bn' : 'en' }}">
 <head>
     <meta charset="UTF-8">
-    <title>{{ $prescription->patient->patient_number }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600&display=swap">
+    <title>{{ $prescription->patient?->patient_number }}</title>
     <link rel="icon" href="{{ ($appSettings['favicon'] ?? '') ? asset('storage/' . $appSettings['favicon']) : asset('default/favicon.ico')  }}" type="image/x-icon"/>
     <script src="{{ asset('assets/js/tailwindcss.js') }}"></script>
     <script>
@@ -45,7 +76,6 @@
             font-family: 'Noto Sans Bengali', sans-serif;
             margin:0;
         }
-        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600&display=swap');
         .watermark {
             position: absolute;
             top: 35%;
@@ -140,11 +170,11 @@
 
         <!-- Patient Info -->
         <section class="flex justify-between items-center text-xs mb-4">
-            <div>Name: <strong>{{ $prescription->patient?->name ?? '-' }}</strong></div>
-            <div>ID: <strong>{{ $prescription->patient?->patient_number ?? '-' }}</strong></div>
-            <div>Years: <strong>{{ \Carbon\Carbon::parse($prescription->patient?->date_of_birth)->diff(\Carbon\Carbon::now())->format('%y Yrs, %m Mo') }}</strong> </div>
-            <div>Gender: <strong>{{ ucfirst($prescription->patient?->gender) ?? '-' }}</strong></div>
-            <div>Date: <strong>{{ $prescription?->created_at->format('d M Y') ?? '-' }}</strong></div>
+            <div>{{ $t('Name', 'নাম') }}: <strong>{{ $prescription->patient?->name ?? '-' }}</strong></div>
+            <div>{{ $t('ID', 'আইডি') }}: <strong>{{ $prescription->patient?->patient_number ?? '-' }}</strong></div>
+            <div>{{ $t('Age', 'বয়স') }}: <strong>{{ $age instanceof \DateInterval ? $digits($age->format($t('%y Yrs, %m Mo', '%y বছর, %m মাস'))) : '-' }}</strong></div>
+            <div>{{ $t('Gender', 'লিঙ্গ') }}: <strong>{{ $isBangla ? $say($prescription->patient?->gender) : (ucfirst((string) $prescription->patient?->gender) ?: '-') }}</strong></div>
+            <div>{{ $t('Date', 'তারিখ') }}: <strong>{{ $onDate($prescription->created_at) }}</strong></div>
         </section>
 
         <!-- Content with Sidebar -->
@@ -153,18 +183,18 @@
             <!-- Sidebar -->
             <aside class="col-span-1 border-r pr-3">
                 <div class="mb-3">
-                    <h2 class="text-base-color font-semibold border-b pb-1 mb-1">Chief Complaint</h2>
+                    <h2 class="text-base-color font-semibold border-b pb-1 mb-1">{{ $t('Chief Complaint', 'প্রধান সমস্যা') }}</h2>
                     <ul class="list-disc list-inside space-y-1">
                         @forelse($prescription->symptoms ?? [] as $symptom)
                             <li>{{ $symptom['name'] ?? '-' }}</li>
                         @empty
-                            <li>No Complaint found</li>
+                            <li>{{ $t('No Complaint found', 'কোনো সমস্যা লেখা নেই') }}</li>
                         @endforelse
                     </ul>
                 </div>
                 @if ($prescription->vitals)
                 <div class="mb-3">
-                    <h2 class="text-base-color font-semibold border-b pb-1 mb-1">Vital</h2>
+                    <h2 class="text-base-color font-semibold border-b pb-1 mb-1">{{ $t('Vital', 'শারীরিক পরিমাপ') }}</h2>
                     <ul class="list-disc list-inside space-y-1">
                         
                         @if ($prescription->vitals->blood_pressure)
@@ -200,12 +230,12 @@
                 <!-- On Examinations -->
                 @if ($prescription->onexaminations)
                 <div class="mb-3">
-                    <h2 class="text-base-color font-semibold border-b pb-1 mb-1">On Examination (O/Ex)</h2>
+                    <h2 class="text-base-color font-semibold border-b pb-1 mb-1">{{ $t('On Examination (O/Ex)', 'শারীরিক পরীক্ষা') }}</h2>
                     <ul class="list-disc list-inside space-y-1">
                         @forelse($prescription->onexaminations ?? [] as $onexamination)
                             <li>{{ $onexamination['name'] ?? '-' }}</li>
                         @empty
-                            <li>No Examination found</li>
+                            <li>{{ $t('No Examination found', 'নেই') }}</li>
                         @endforelse
                     </ul>
                 </div>
@@ -214,12 +244,12 @@
                 <!-- Investigations -->
                 @if ($prescription->investigations)
                 <div class="mb-3">
-                    <h2 class="text-base-color font-semibold border-b pb-1 mb-1">Investigation</h2>
+                    <h2 class="text-base-color font-semibold border-b pb-1 mb-1">{{ $t('Investigation', 'পরীক্ষা-নিরীক্ষা') }}</h2>
                     <ul class="list-disc list-inside space-y-1">
                         @forelse($prescription->investigations ?? [] as $investigation)
                             <li>{{ $investigation['name'] ?? '-' }}</li>
                         @empty
-                            <li>No Investigation found</li>
+                            <li>{{ $t('No Investigation found', 'নেই') }}</li>
                         @endforelse
                     </ul>
                 </div>
@@ -228,7 +258,7 @@
                 <!-- Gyne. & Obs. History -->
                 @if ($prescription->gynaeHistory)
                 <div class="mb-3">
-                    <h2 class="text-base-color font-semibold border-b pb-1 mb-1">Gyne. & Obs. History</h2>
+                    <h2 class="text-base-color font-semibold border-b pb-1 mb-1">{{ $t('Gyne. & Obs. History', 'স্ত্রীরোগ ও প্রসূতি ইতিহাস') }}</h2>
                     <ul class="list-disc list-inside space-y-1">
                         @php
                             $history = $prescription->gynaeHistory->toArray();
@@ -249,7 +279,7 @@
                                 </li>
                             @endif
                         @empty
-                            <li>Gyne. & Obs. History not found</li>
+                            <li>{{ $t('Gyne. & Obs. History not found', 'নেই') }}</li>
                         @endforelse
                     </ul>
                 </div>
@@ -260,7 +290,7 @@
                 <!-- diagnosis -->
                 @if ($prescription->diagnosis)
                 <div class="mb-3">
-                    <h2 class="text-base-color font-semibold border-b pb-1 mb-1">Diagnosis</h2>
+                    <h2 class="text-base-color font-semibold border-b pb-1 mb-1">{{ $t('Diagnosis', 'রোগ নির্ণয়') }}</h2>
                     <ul class="list-disc list-inside space-y-1">
                         
                             <li>{{ $prescription->diagnosis ?? '-' }}</li>
@@ -273,15 +303,15 @@
             <!-- Main Content -->
             <section class="col-span-3">
                 <div class="mb-4">
-                    <h2 class="text-base-color font-semibold border-b pb-1 mb-2">Medicine</h2>
+                    <h2 class="text-base-color font-semibold border-b pb-1 mb-2">{{ $t('Medicine', 'ওষুধ') }}</h2>
                     <table class="w-full border border-gray-300 text-xs">
                         <thead class="bg-gray-100">
                             <tr>
-                                <th class="border p-2">Type</th>
-                                <th class="border p-2">Medicine Name</th>
-                                <th class="border p-2">Strength</th>
-                                <th class="border p-2">Doses</th>
-                                <th class="border p-2">Duration</th>
+                                <th class="border p-2">{{ $t('Type', 'ধরন') }}</th>
+                                <th class="border p-2">{{ $t('Medicine Name', 'ওষুধের নাম') }}</th>
+                                <th class="border p-2">{{ $t('Strength', 'মাত্রা') }}</th>
+                                <th class="border p-2">{{ $t('Doses', 'সেবনবিধি') }}</th>
+                                <th class="border p-2">{{ $t('Duration', 'মেয়াদ') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -290,12 +320,12 @@
                                     <td class="border p-2">{{ $med->type ?? '-'}}</td>
                                     <td class="border p-2">{{ $med->medicines->brand_name ?? '-' }}</td>
                                     <td class="border p-2">{{ $med->strength ?? '-' }}</td>
-                                    <td class="border p-2">{{ $med->dosage ?? '-' }}<br>{{ $med->meal_time ?? '-'}}</td>
-                                    <td class="border p-2">{{ $med->duration ?? '-' }}</td>
+                                    <td class="border p-2">{{ $say($med->dosage) }}@if ($med->meal_time)<br>{{ $say($med->meal_time) }}@endif</td>
+                                    <td class="border p-2">{{ $say($med->duration) }}</td>
                                 </tr>        
                                 @if ($med->advice)                                
                                 <tr>
-                                    <td colspan="5" class="border p-2 col-span-2">Advice: {{ $med->advice ?? '-'}}</td>
+                                    <td colspan="5" class="border p-2 col-span-2">{{ $t('Advice', 'পরামর্শ') }}: {{ $med->advice ?? '-'}}</td>
                                 </tr>
                                 @endif
                             @endforeach
@@ -303,8 +333,9 @@
                     </table>
                 </div>
 
+                @if (trim((string) $prescription->instructions) !== '')
                 <div class="mb-4">
-                    <h2 class="text-base-color font-semibold border-b pb-1 mb-2">Advice / Instructions</h2>
+                    <h2 class="text-base-color font-semibold border-b pb-1 mb-2">{{ $t('Advice / Instructions', 'পরামর্শ / নির্দেশনা') }}</h2>
                     <ul class="list-disc list-inside space-y-1 instructions">
                         @foreach (explode("\n", $prescription->instructions) as $line)
                             @if (trim($line) !== "")
@@ -313,15 +344,16 @@
                         @endforeach
                     </ul>
                 </div>
+                @endif
                 @if ($prescription->follow_up_advice)
                 <div class="mb-4">
-                    <h2 class="text-base-color font-semibold border-b pb-1 mb-2">Followup Advice</h2>
+                    <h2 class="text-base-color font-semibold border-b pb-1 mb-2">{{ $t('Follow-up Advice', 'ফলো-আপ পরামর্শ') }}</h2>
                     <p>{{ $prescription->follow_up_advice ?? '-' }}</p>
                 </div>
                 @endif
                 <div class="mb-4">
-                    <h2 class="text-base-color font-semibold border-b pb-1 mb-2">Followup Date</h2>
-                    <p>{{ $prescription->followup_date->format('d M Y') }}</p>
+                    <h2 class="text-base-color font-semibold border-b pb-1 mb-2">{{ $t('Follow-up Date', 'পরবর্তী সাক্ষাৎ') }}</h2>
+                    <p>{{ $onDate($prescription->followup_date) }}</p>
                 </div>
             </section>
         </div>
@@ -330,9 +362,20 @@
 
 <!-- Wrapper at the very end of body -->
 <div class="footer-area">
-    <div class="signature text-right">
-        <p class="font-semibold text-base-color">_________________________</p>
-        <p>{{ $prescription->doctor?->name ?? '-' }}</p>
+    <div class="flex items-end justify-between gap-4">
+        <div>
+            @if (! empty($qrCode))
+                <img src="{{ $qrCode }}" alt="{{ $t('Prescription code', 'প্রেসক্রিপশনের কোড') }}" class="h-24 w-24">
+                <p class="text-[10px]">{{ $t('Scan to verify, or to add these medicines to your account', 'যাচাই করতে বা ওষুধ নিজের অ্যাকাউন্টে নিতে স্ক্যান করুন') }}</p>
+            @endif
+        </div>
+        <div class="signature flex flex-col items-end">
+            @if (! empty($signature))
+                <img src="{{ $signature }}" alt="{{ $t('Signature', 'স্বাক্ষর') }}" class="h-14 max-w-[200px] object-contain">
+            @endif
+            <p class="font-semibold text-base-color">_________________________</p>
+            <p>{{ $prescription->doctor?->name ?? '-' }}</p>
+        </div>
     </div>
 
     <footer class="print-footer w-full border-t-2 border-base mt-2 pt-2 text-center text-xs">

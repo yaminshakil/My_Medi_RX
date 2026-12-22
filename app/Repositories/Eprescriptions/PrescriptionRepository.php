@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 
 class PrescriptionRepository implements PrescriptionRepositoryInterface
 {
@@ -58,9 +59,9 @@ class PrescriptionRepository implements PrescriptionRepositoryInterface
 
         if (! empty($filters['search'])) {
             $search = $filters['search'];
-            $prescriptions->whereHas('patient', function ($query) use ($search) {
-                $query->where('phone', 'like', "%{$search}%");
-            });
+            $prescriptions->where(fn (Builder $query) => $query
+                ->where('prescription_number', $search)
+                ->orWhereHas('patient', fn (Builder $query) => $query->matching((string) $search)));
         }
 
         if ($this->doctor_id) {
@@ -128,10 +129,15 @@ class PrescriptionRepository implements PrescriptionRepositoryInterface
         try {
             $prescriptionnumber = $this->prescriptionnumber->generate();
             $data += ['prescription_number' => $prescriptionnumber];
-            $gynae_history = $data['gynae_history'];
+            $gynae_history = $data['gynae_history'] ?? [];
             unset($data['gynae_history']);
 
             $chamber = $this->user->chamber;
+
+            if ($chamber === null) {
+                throw ValidationException::withMessages(['chamber' => 'Add a chamber and make it active before writing a prescription.']);
+            }
+
             $data += ['header_left' => $chamber->header_left];
             $data += ['header_right' => $chamber->header_right];
             $data += ['footer_info' => $chamber->footer_info];
@@ -139,6 +145,7 @@ class PrescriptionRepository implements PrescriptionRepositoryInterface
             $data += ['chamber_id' => $chamber->id];
 
             $data += ['doctor_id' => $this->doctor_id];
+            $data += ['signature_path' => User::query()->find($this->doctor_id)?->doctor?->signature_path];
 
             $prescription = Prescription::create($data);
 
@@ -150,13 +157,13 @@ class PrescriptionRepository implements PrescriptionRepositoryInterface
                     'strength'        => $medicine['strength'],
                     'dosage'          => $medicine['dosage'],
                     'duration'        => $medicine['duration'],
-                    'advice'          => $medicine['advice'],
-                    'meal_time'       => $medicine['meal_time'],
+                    'advice'          => $medicine['advice'] ?? null,
+                    'meal_time'       => $medicine['meal_time'] ?? null,
                 ]);
             }
 
             // handle gynae history if provided
-            if ($gynae_history['marital_status']) {
+            if ($gynae_history['marital_status'] ?? null) {
                 $validatedHistory = $this->validateGynaeHistory($gynae_history);
                 $validatedHistory['prescription_id'] = $prescription->id;
                 $cleaned = array_filter($validatedHistory, function ($value, $key) {
@@ -172,9 +179,12 @@ class PrescriptionRepository implements PrescriptionRepositoryInterface
             $this->notifyPatientOfIssuedPrescription($prescription);
 
             DB::commit();
-            logger()->debug('STEP 6: Transaction committed');
 
             return $prescription;
+        } catch (ValidationException $e) {
+            DB::rollBack();
+
+            throw $e;
         } catch (\Throwable $e) {
             DB::rollBack();
 
@@ -235,11 +245,23 @@ class PrescriptionRepository implements PrescriptionRepositoryInterface
         return $prescription->delete();
     }
 
-    public function getAllMedicine()
+    /**
+     * The whole library, or the best matches by brand or generic name.
+     */
+    public function getAllMedicine(?string $search = null)
     {
-        $medicines = Medicine::orderBy('brand_name', 'ASC')->select('id', 'brand_name', 'strength', 'type')->get();
+        $term = addcslashes(trim((string) $search), '%_\\');
 
-        return $medicines;
+        return Medicine::query()
+            ->when($search !== null, fn (Builder $query) => $query
+                ->where('is_active', 1)
+                ->where(fn (Builder $query) => $query
+                    ->where('brand_name', 'like', "{$term}%")
+                    ->orWhere('generic_name', 'like', "%{$term}%"))
+                ->orderByRaw('CASE WHEN brand_name LIKE ? THEN 0 ELSE 1 END', ["{$term}%"])
+                ->limit(30))
+            ->orderBy('brand_name')
+            ->get(['id', 'brand_name', 'generic_name', 'strength', 'type']);
     }
 
     public function saveAndNewPrescription()

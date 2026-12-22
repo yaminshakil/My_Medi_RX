@@ -17,8 +17,10 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/Components/ui/dialog";
+import { useText } from "@/lib/bilingual";
 
 export default function DeleteUser() {
+    const { t } = useText();
     const passwordInput = useRef<HTMLInputElement>(null);
     const {
         data,
@@ -49,35 +51,46 @@ export default function DeleteUser() {
     return (
         <div className="space-y-6">
             <HeadingSmall
-                title="Delete account"
-                description="Delete your account and all of its resources"
+                title={t("Delete account", "অ্যাকাউন্ট মুছুন")}
+                description={t(
+                    "Delete your account and all of its resources",
+                    "আপনার অ্যাকাউন্ট ও এর সব তথ্য মুছুন",
+                )}
             />
             <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
                 <div className="relative space-y-0.5 text-red-700 dark:text-red-100">
-                    <p className="font-medium">Warning</p>
+                    <p className="font-medium">{t("Warning", "সতর্কতা")}</p>
                     <p className="text-sm">
-                        Please proceed with caution, this cannot be undone.
+                        {t(
+                            "Please proceed with caution, this cannot be undone.",
+                            "সাবধানে এগোন, এটি আর ফেরানো যাবে না।",
+                        )}
                     </p>
                 </div>
 
                 <Dialog>
                     <DialogTrigger asChild>
-                        <Button variant="destructive">Delete account</Button>
+                        <Button variant="destructive">
+                            {t("Delete account", "অ্যাকাউন্ট মুছুন")}
+                        </Button>
                     </DialogTrigger>
                     <DialogContent>
                         <DialogTitle>
-                            Are you sure you want to delete your account?
+                            {t(
+                                "Are you sure you want to delete your account?",
+                                "আপনার অ্যাকাউন্ট মুছতে চান?",
+                            )}
                         </DialogTitle>
                         <DialogDescription>
-                            Once your account is deleted, all of its resources
-                            and data will also be permanently deleted. Please
-                            enter your password to confirm you would like to
-                            permanently delete your account.
+                            {t(
+                                "Once your account is deleted, all of its resources and data will also be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.",
+                                "অ্যাকাউন্ট মুছলে এর সব তথ্যও চিরতরে মুছে যাবে। নিশ্চিত করতে পাসওয়ার্ড দিন।",
+                            )}
                         </DialogDescription>
                         <form className="space-y-6" onSubmit={deleteUser}>
                             <div className="grid gap-2">
                                 <Label htmlFor="password" className="sr-only">
-                                    Password
+                                    {t("Password", "পাসওয়ার্ড")}
                                 </Label>
 
                                 <Input
@@ -89,7 +102,7 @@ export default function DeleteUser() {
                                     onChange={(e) =>
                                         setData("password", e.target.value)
                                     }
-                                    placeholder="Password"
+                                    placeholder={t("Password", "পাসওয়ার্ড")}
                                     autoComplete="current-password"
                                 />
 
@@ -102,7 +115,7 @@ export default function DeleteUser() {
                                         variant="secondary"
                                         onClick={closeModal}
                                     >
-                                        Cancel
+                                        {t("Cancel", "বাতিল")}
                                     </Button>
                                 </DialogClose>
 
@@ -112,7 +125,10 @@ export default function DeleteUser() {
                                     asChild
                                 >
                                     <button type="submit">
-                                        Delete account
+                                        {t(
+                                            "Delete account",
+                                            "অ্যাকাউন্ট মুছুন",
+                                        )}
                                     </button>
                                 </Button>
                             </DialogFooter>

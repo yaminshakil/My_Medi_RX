@@ -1,6 +1,8 @@
 import { Button } from "@/Components/ui/button";
+import { useText } from "@/lib/bilingual";
 
 export function ConfirmDialog({ message, onConfirm, onCancel, isOpen, title }) {
+    const { t } = useText();
     if (!isOpen) return null;
 
     return (
@@ -30,13 +32,13 @@ export function ConfirmDialog({ message, onConfirm, onCancel, isOpen, title }) {
                         onClick={onCancel}
                         className="ms-3 cursor-pointer rounded-lg border border-gray-200 bg-gray-200 px-5 py-2.5 text-sm font-medium text-gray-900 hover:bg-gray-300 hover:text-blue-700 focus:z-10 focus:ring-4 focus:ring-gray-100 focus:outline-none dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white dark:focus:ring-gray-700"
                     >
-                        No, cancel
+                        {t("No, cancel", "না, বাতিল")}
                     </Button>
                     <Button
                         onClick={onConfirm}
                         className="inline-flex cursor-pointer items-center rounded-lg bg-red-600 px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-red-800 focus:ring-4 focus:ring-red-300 focus:outline-none dark:focus:ring-red-800"
                     >
-                        Yes, I'm sure
+                        {t("Yes, I'm sure", "হ্যাঁ, নিশ্চিত")}
                     </Button>
                 </div>
             </div>

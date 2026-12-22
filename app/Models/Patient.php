@@ -56,7 +56,7 @@ class Patient extends Model
 
     /**
      * Finds patients by mobile number, however it is written (+880, spaces,
-     * dashes or Bangla digits), or by name. Too short a term matches nobody.
+     * dashes or Bangla digits), by name, or by exact patient ID. Too short a term matches nobody.
      *
      * @param  Builder<Patient>  $query
      */
@@ -67,6 +67,8 @@ class Patient extends Model
         if (preg_match('/^[\d\s()+-]+$/', $term) === 1) {
             $digits = (string) preg_replace('/\D/', '', $term);
             $number = (string) preg_replace('/^(?:(?:00)?880|0)/', '', $digits);
+            // The ID without its "P-", as in 20261221-0001.
+            $isPatientNumber = preg_match('/^\d{8}-\d+$/', $term) === 1;
 
             if (strlen($digits) < 4 || $number === '') {
                 $query->whereRaw('1 = 0');
@@ -74,7 +76,9 @@ class Patient extends Model
                 return;
             }
 
-            $query->whereRaw("REPLACE(REPLACE(phone, ' ', ''), '-', '') LIKE ?", ["%{$number}%"]);
+            $query->where(fn (Builder $query) => $query
+                ->whereRaw("REPLACE(REPLACE(phone, ' ', ''), '-', '') LIKE ?", ["%{$number}%"])
+                ->when($isPatientNumber, fn (Builder $query) => $query->orWhere('patient_number', "P-{$term}")));
 
             return;
         }
@@ -85,13 +89,25 @@ class Patient extends Model
             return;
         }
 
-        $query->where('name', 'like', '%'.addcslashes($term, '%_\\').'%');
+        $escaped = addcslashes($term, '%_\\');
+        $query->where(fn (Builder $query) => $query
+            ->where('name', 'like', "%{$escaped}%")
+            ->orWhere('patient_number', $term));
     }
 
     // Accessor: get age in years
     public function getAgeAttribute()
     {
-        return $this->date_of_birth ? $this->date_of_birth->diff(Carbon::now()) : null;
+        if ($this->date_of_birth) {
+            return $this->date_of_birth->diff(Carbon::now());
+        }
+
+        $years = $this->attributes['age'] ?? null;
+
+        // Only the age at registration is known, so count on from there.
+        return is_numeric($years) && $this->created_at
+            ? $this->created_at->copy()->subYears((int) $years)->diff(Carbon::now())
+            : null;
     }
 
     // Accessor: get Date Of Birth in years
@@ -188,6 +204,11 @@ class Patient extends Model
     public function children(): HasMany
     {
         return $this->hasMany(PatientChild::class);
+    }
+
+    public function caregivers(): HasMany
+    {
+        return $this->hasMany(PatientCaregiver::class);
     }
 
     public function backups(): HasMany

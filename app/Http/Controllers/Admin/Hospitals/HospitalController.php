@@ -5,19 +5,19 @@ namespace App\Http\Controllers\Admin\Hospitals;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Hospital\HospitalStoreRequest;
 use App\Interfaces\HospitalRepositoryInterface;
+use App\Models\Hospital;
 use App\Models\HospitalType;
 use App\Models\Setting;
+use App\Services\Hospitals\CurrentHospital;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class HospitalController extends Controller
 {
-    private $hospitalRepository;
-
-    public function __construct(HospitalRepositoryInterface $hospitalRepository)
-    {
-        $this->hospitalRepository = $hospitalRepository;
-    }
+    public function __construct(
+        private readonly HospitalRepositoryInterface $hospitalRepository,
+        private readonly CurrentHospital $currentHospital,
+    ) {}
 
     /**
      * Display a listing of the resource.
@@ -41,8 +41,13 @@ class HospitalController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(Request $request)
     {
+        // One account looks after one hospital.
+        if ($own = $this->ownHospital($request)) {
+            return to_route('hospital.verification', $own->uuid);
+        }
+
         $hospitalTypes = HospitalType::where('status', true)
             ->orderBy('sort_order')
             ->get(['id', 'name']);
@@ -57,29 +62,23 @@ class HospitalController extends Controller
      */
     public function store(HospitalStoreRequest $request)
     {
-        $data = $request->validated();
-        $this->hospitalRepository->createHospital($data);
+        if ($own = $this->ownHospital($request)) {
+            return to_route('hospital.verification', $own->uuid)->with('error', 'Your account already has a hospital.');
+        }
 
-        return redirect()->intended('/admin/hospitals')->with('success', 'Your Hospital has been created successfully!');
-    }
+        $hospital = $this->hospitalRepository->createHospital($request->validated());
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        $hospital = $this->hospitalRepository->getHospitalById($id);
-
-        return Inertia::render('Admin/Hospitals/Show', [
-            'hospital' => $hospital,
-        ]);
+        return to_route('hospital.verification', $hospital->uuid)
+            ->with('success', 'Hospital registered. Now upload its licence and approval documents.');
     }
 
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(string $uuid)
+    public function edit(Request $request, string $uuid)
     {
+        $this->authorizeHospital($request, Hospital::query()->where('uuid', $uuid)->firstOrFail());
+
         $hospital = $this->hospitalRepository->getHospitalById($uuid);
         $hospitalTypes = HospitalType::where('status', true)
             ->orderBy('sort_order')
@@ -97,18 +96,30 @@ class HospitalController extends Controller
      */
     public function update(HospitalStoreRequest $request, string $id)
     {
+        $this->authorizeHospital($request, Hospital::query()->findOrFail($id));
         $this->hospitalRepository->updateHospital($request->validated(), $id);
 
-        return redirect()->intended('/admin/hospitals')->with('success', 'Your Hospital has been updated successfully!');
+        return to_route('hospital.index')->with('success', 'Hospital details saved.');
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
+        $this->authorizeHospital($request, Hospital::query()->findOrFail($id));
         $this->hospitalRepository->deleteHospital($id);
 
-        return redirect()->back()->with('success', 'Your category has been deleted successfully!');
+        return redirect()->back()->with('success', 'Hospital deleted.');
+    }
+
+    private function ownHospital(Request $request): ?Hospital
+    {
+        return $request->user()->hasRole('Admin') ? null : $request->user()->hospital;
+    }
+
+    private function authorizeHospital(Request $request, Hospital $hospital): void
+    {
+        $this->currentHospital->authorizeFor($request->user(), $hospital->id);
     }
 }

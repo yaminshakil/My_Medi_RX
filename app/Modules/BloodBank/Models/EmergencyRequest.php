@@ -8,12 +8,15 @@ use App\Modules\BloodBank\Enums\BloodComponent;
 use App\Modules\BloodBank\Enums\BloodGroup;
 use App\Modules\BloodBank\Enums\EmergencyStatus;
 use App\Modules\BloodBank\Enums\UrgencyLevel;
+use App\Modules\BloodBank\Models\Concerns\BelongsToOwnHospital;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class EmergencyRequest extends Model
 {
+    use BelongsToOwnHospital;
+
     protected $table = 'bb_emergency_requests';
 
     protected $fillable = [

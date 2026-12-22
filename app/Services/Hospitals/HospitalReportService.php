@@ -3,9 +3,15 @@
 namespace App\Services\Hospitals;
 
 use App\Models\Appointment;
+use App\Models\DoctorAttendance;
 use App\Models\Hospital;
 use App\Models\Prescription;
 use App\Models\User;
+use App\Modules\BloodBank\Enums\BagStatus;
+use App\Modules\BloodBank\Enums\BloodComponent;
+use App\Modules\BloodBank\Enums\BloodGroup;
+use App\Modules\BloodBank\Models\BloodBag;
+use App\Modules\BloodBank\Models\BloodIssue;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,7 +44,9 @@ class HospitalReportService
      *     summary: array<string, int|float|null>,
      *     trend: list<array<string, int|float|string|null>>,
      *     doctors: list<array<string, int|float|string|null>>,
-     *     departments: list<array<string, int|float|string|null>>
+     *     departments: list<array<string, int|float|string|null>>,
+     *     blood: list<array<string, int|string>>,
+     *     attendance: list<array<string, int|float|string>>
      * }
      */
     public function build(Hospital $hospital, CarbonImmutable $from, CarbonImmutable $to, string $groupBy): array
@@ -80,6 +88,8 @@ class HospitalReportService
             'trend'       => $this->trend($appointmentCounts, $completedVisits, $from, $to, $groupBy),
             'doctors'     => $this->doctors($hospital, $appointmentCounts, $completedVisits, $chamberIds, $from, $to),
             'departments' => $this->departments($hospital, $appointmentCounts, $from, $to),
+            'blood'       => $this->blood($hospital, $from, $to),
+            'attendance'  => $this->attendance($hospital, $from, $to),
         ];
     }
 
@@ -341,5 +351,68 @@ class HospitalReportService
     private function percentage(int|float $part, int|float $whole): ?float
     {
         return $whole > 0 ? round($part / $whole * 100, 1) : null;
+    }
+
+    /**
+     * Blood units per group and component: what is in stock now, and what moved in the period.
+     *
+     * @return list<array{group: string, component: string, in_stock: int, collected: int, issued: int, discarded: int, expired: int}>
+     */
+    private function blood(Hospital $hospital, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $bags = fn (): Builder => BloodBag::query()->whereHas('storageUnit', fn (Builder $unit) => $unit->where('hospital_id', $hospital->id));
+        $period = [$from->startOfDay(), $to->endOfDay()];
+        $key = fn (BloodBag $bag): string => $bag->blood_group->value.'|'.$bag->component->value;
+        $count = fn (Builder $query): Collection => $query->get(['id', 'blood_group', 'component'])->countBy($key);
+
+        $counts = [
+            'in_stock'  => $count($bags()->where('status', BagStatus::Available)->where('expires_at', '>', now())),
+            'collected' => $count($bags()->whereBetween('collected_at', $period)),
+            'issued'    => $count($bags()->whereIn('id', BloodIssue::query()->where('hospital_id', $hospital->id)->whereBetween('issued_at', $period)->select('blood_bag_id'))),
+            'discarded' => $count($bags()->whereBetween('discarded_at', $period)),
+            'expired'   => $count($bags()
+                ->whereIn('status', [BagStatus::Expired, BagStatus::Available, BagStatus::Quarantined])
+                ->whereBetween('expires_at', [$period[0], $period[1]->min(now())])),
+        ];
+
+        $rows = [];
+
+        foreach (BloodGroup::cases() as $group) {
+            foreach (BloodComponent::cases() as $component) {
+                $row = array_map(fn (Collection $units): int => $units->get("{$group->value}|{$component->value}", 0), $counts);
+
+                if (array_sum($row) > 0) {
+                    $rows[] = ['group' => $group->value, 'component' => $component->label(), ...$row];
+                }
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Doctors' confirmed check-ins. Hours count only visits that were checked out.
+     *
+     * @return list<array{doctor_id: int, name: string, days: int, visits: int, hours: float, open: int}>
+     */
+    private function attendance(Hospital $hospital, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return DoctorAttendance::query()
+            ->where('hospital_id', $hospital->id)
+            ->whereBetween('checked_in_at', [$from->startOfDay(), $to->endOfDay()])
+            ->with('doctor:id,name')
+            ->get()
+            ->groupBy('doctor_id')
+            ->map(fn (Collection $visits, int $doctorId): array => [
+                'doctor_id' => $doctorId,
+                'name'      => $visits->first()->doctor?->name ?? 'Unknown',
+                'days'      => $visits->unique(fn (DoctorAttendance $visit): string => $visit->checked_in_at->toDateString())->count(),
+                'visits'    => $visits->count(),
+                'hours'     => round($visits->whereNotNull('checked_out_at')->sum(fn (DoctorAttendance $visit): float => $visit->checked_in_at->diffInMinutes($visit->checked_out_at)) / 60, 1),
+                'open'      => $visits->whereNull('checked_out_at')->count(),
+            ])
+            ->sortBy('name')
+            ->values()
+            ->all();
     }
 }

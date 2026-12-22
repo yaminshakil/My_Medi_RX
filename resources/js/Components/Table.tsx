@@ -2,6 +2,8 @@ import { Button } from "@/Components/ui/button";
 import useFormatCurrency from "@/lib/utils";
 import { router } from "@inertiajs/react";
 import { Edit, Trash2 } from "lucide-react";
+import { useText } from "@/lib/bilingual";
+import { useWord } from "@/lib/words";
 
 /**
  * Generic TableBody component
@@ -25,6 +27,8 @@ export default function Table({
     actionLabel = "Actions",
     emptyMessage = "No records found.",
 }) {
+    const { t } = useText();
+    const word = useWord();
     const formatCurrency = useFormatCurrency();
     return (
         <table className="w-full text-left text-sm text-foreground rtl:text-right">
@@ -39,7 +43,7 @@ export default function Table({
                         </th>
                     ))}
                     {(canEdit || canDelete) && (
-                        <th className={actionHeadClass}>{actionLabel}</th>
+                        <th className={actionHeadClass}>{word(actionLabel)}</th>
                     )}
                 </tr>
             </thead>
@@ -82,7 +86,7 @@ export default function Table({
                                                 }
                                             >
                                                 <Edit className="mr-1 h-4 w-4" />{" "}
-                                                Edit
+                                                {t("Edit", "সম্পাদনা")}
                                             </Button>
                                         )}
                                         {canDelete && (
@@ -95,7 +99,7 @@ export default function Table({
                                                 }
                                             >
                                                 <Trash2 className="mr-1 h-4 w-4" />{" "}
-                                                Delete
+                                                {t("Delete", "মুছুন")}
                                             </Button>
                                         )}
                                         {renderActions && renderActions(item)}{" "}
@@ -113,7 +117,7 @@ export default function Table({
                             }
                             className="px-4 py-10 text-center text-muted-foreground"
                         >
-                            {emptyMessage}
+                            {word(emptyMessage)}
                         </td>
                     </tr>
                 )}

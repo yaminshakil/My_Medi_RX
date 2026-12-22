@@ -3,6 +3,8 @@ import { cn } from "@/lib/utils";
 import dayjs from "dayjs";
 import { CalendarX2, Clock, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useText } from "@/lib/bilingual";
+import { useWord } from "@/lib/words";
 
 type SlotStatus = "available" | "booked" | "leave" | "off_duty" | "past";
 
@@ -42,6 +44,8 @@ export default function AvailableTimeSlot({
     selectedChamber: { id: number };
     ignoreAppointmentId?: number | null;
 }) {
+    const { t } = useText();
+    const word = useWord();
     const date = data.appointment_date
         ? dayjs(data.appointment_date).format("YYYY-MM-DD")
         : "";
@@ -108,25 +112,32 @@ export default function AvailableTimeSlot({
     return (
         <div className="mb-6 rounded-xl bg-white p-4 shadow dark:bg-neutral-900">
             <h3 className="mb-1 text-lg font-semibold text-foreground">
-                Available slots on {dayjs(date).format("DD MMM, YYYY")}
+                {t("Available slots on", "খালি সময়:")}{" "}
+                {dayjs(date).format("DD MMM, YYYY")}
             </h3>
             {day?.hours && (
                 <p className="mb-3 text-sm text-muted-foreground">
-                    Doctor's hours: {day.hours}
-                    {available && ` · ${available.length} free`}
+                    {t("Doctor's hours:", "ডাক্তারের সময়:")} {day.hours}
+                    {available && ` · ${available.length} ${t("free", "খালি")}`}
                 </p>
             )}
 
             {failed && (
                 <p className="text-sm text-red-700 dark:text-red-300">
-                    Could not load the slots. Please pick the date again.
+                    {t(
+                        "Could not load the slots. Please pick the date again.",
+                        "সময়গুলো আনা যায়নি। তারিখটি আবার বেছে নিন।",
+                    )}
                 </p>
             )}
 
             {!day && !failed && (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
                     <LoaderCircle className="size-4 animate-spin" />
-                    Checking the doctor's schedule…
+                    {t(
+                        "Checking the doctor's schedule…",
+                        "ডাক্তারের সময়সূচি দেখা হচ্ছে…",
+                    )}
                 </p>
             )}
 
@@ -139,8 +150,10 @@ export default function AvailableTimeSlot({
 
             {day && !day.closed && available?.length === 0 && (
                 <p className="mb-3 text-sm text-muted-foreground">
-                    Every slot on this day is taken or unavailable. Please
-                    choose another day.
+                    {t(
+                        "Every slot on this day is taken or unavailable. Please choose another day.",
+                        "এই দিনে কোনো সময় খালি নেই। অন্য দিন বেছে নিন।",
+                    )}
                 </p>
             )}
 
@@ -182,14 +195,14 @@ export default function AvailableTimeSlot({
                                 </span>
                                 {disabled && (
                                     <span className="text-[11px] leading-tight">
-                                        {
+                                        {word(
                                             statusLabels[
                                                 slot.status as Exclude<
                                                     SlotStatus,
                                                     "available"
                                                 >
-                                            ]
-                                        }
+                                            ],
+                                        )}
                                     </span>
                                 )}
                             </Button>

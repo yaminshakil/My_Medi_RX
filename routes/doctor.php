@@ -4,6 +4,10 @@ use App\Http\Controllers\Admin\Doctors\DoctorEducationController;
 use App\Http\Controllers\Admin\Doctors\DoctorExperienceController;
 use App\Http\Controllers\Admin\Doctors\ManageDoctorController;
 use App\Http\Controllers\Admin\MedicalSpecialty\MedicalSpecialtyController;
+use App\Http\Controllers\Doctor\AttendanceController;
+use App\Http\Controllers\Doctor\ClinicalNoteController;
+use App\Http\Controllers\Doctor\DoctorReportController;
+use App\Http\Controllers\Doctor\SignatureController;
 use App\Http\Controllers\Profile\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,4 +47,20 @@ Route::prefix('admin')->middleware(['web', 'profile.exists', 'auth', 'role.redir
     Route::resource('doctors', ManageDoctorController::class)->only(['destroy']);
 
     Route::resource('medical-specialties', MedicalSpecialtyController::class);
+});
+
+Route::prefix('doctor')->name('doctor.')->middleware(['web', 'auth', 'verified', 'role.redirect:Doctor'])->group(function () {
+    Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+    Route::post('attendance', [AttendanceController::class, 'store'])->middleware('throttle:10,1')->name('attendance.store');
+    Route::put('attendance', [AttendanceController::class, 'update'])->middleware('throttle:10,1')->name('attendance.update');
+
+    Route::get('reports', [DoctorReportController::class, 'index'])->name('reports.index');
+    Route::get('reports/{format}', [DoctorReportController::class, 'export'])->whereIn('format', ['csv', 'pdf'])->name('reports.export');
+
+    Route::post('signature', [SignatureController::class, 'store'])->name('signature.store');
+    Route::delete('signature', [SignatureController::class, 'destroy'])->name('signature.destroy');
+
+    Route::post('patients/{patient}/notes', [ClinicalNoteController::class, 'store'])->whereNumber('patient')->name('notes.store');
+    Route::put('notes/{note}', [ClinicalNoteController::class, 'update'])->whereNumber('note')->name('notes.update');
+    Route::delete('notes/{note}', [ClinicalNoteController::class, 'destroy'])->whereNumber('note')->name('notes.destroy');
 });

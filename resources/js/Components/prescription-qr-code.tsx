@@ -8,6 +8,7 @@ import { Download, Loader2, QrCode, RefreshCw } from "lucide-react";
 
 import { toast } from "sonner";
 import { usePage } from "@inertiajs/react";
+import { useText } from "@/lib/bilingual";
 
 interface PrescriptionQrCodeProps {
     prescriptionId: number;
@@ -27,6 +28,7 @@ export default function PrescriptionQrCode({
     prescriptionNumber,
     canGenerate = true,
 }: PrescriptionQrCodeProps) {
+    const { t } = useText();
     const [qrData, setQrData] = useState<QrResponse | null>(null);
     const [loading, setLoading] = useState(false);
 
@@ -49,14 +51,22 @@ export default function PrescriptionQrCode({
 
             setQrData(response.data.data);
 
-            toast.success("Prescription QR generated successfully.");
+            toast.success(
+                t(
+                    "Prescription QR generated successfully.",
+                    "কিউআর কোড তৈরি হয়েছে।",
+                ),
+            );
         } catch (error: any) {
             console.error("Full Axios Error:", error.response || error); // Check this in F12 Console
 
             toast.error(
                 error.response?.data?.message ||
                     error.message ||
-                    "Unable to generate prescription QR.",
+                    t(
+                        "Unable to generate prescription QR.",
+                        "কিউআর কোড তৈরি করা যায়নি।",
+                    ),
             );
         } finally {
             setLoading(false);
@@ -113,7 +123,7 @@ export default function PrescriptionQrCode({
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <QrCode className="h-5 w-5" />
-                    Prescription QR Code
+                    {t("Prescription QR Code", "প্রেসক্রিপশনের কিউআর কোড")}
                 </CardTitle>
             </CardHeader>
 
@@ -122,12 +132,18 @@ export default function PrescriptionQrCode({
                     <>
                         <img
                             src={qrData.qr_code}
-                            alt="Prescription QR Code"
+                            alt={t(
+                                "Prescription QR Code",
+                                "প্রেসক্রিপশনের কিউআর কোড",
+                            )}
                             className="h-56 w-56 rounded-md border p-2"
                         />
 
                         <p className="text-center text-sm text-muted-foreground">
-                            Scan this QR code to verify the prescription.
+                            {t(
+                                "Scan this QR code to verify the prescription.",
+                                "প্রেসক্রিপশন যাচাই করতে এই কোড স্ক্যান করুন।",
+                            )}
                         </p>
 
                         <p className="break-all text-center text-xs text-muted-foreground">
@@ -136,7 +152,7 @@ export default function PrescriptionQrCode({
 
                         <Button onClick={downloadQr}>
                             <Download className="mr-2 h-4 w-4" />
-                            Download QR Code
+                            {t("Download QR Code", "কিউআর কোড ডাউনলোড")}
                         </Button>
                     </>
                 ) : (
@@ -144,7 +160,10 @@ export default function PrescriptionQrCode({
                         <QrCode className="h-16 w-16 text-muted-foreground" />
 
                         <p className="text-sm text-muted-foreground">
-                            No QR code generated yet.
+                            {t(
+                                "No QR code generated yet.",
+                                "এখনো কিউআর কোড তৈরি হয়নি।",
+                            )}
                         </p>
 
                         <Button
@@ -156,7 +175,7 @@ export default function PrescriptionQrCode({
                             ) : (
                                 <QrCode className="mr-2 h-4 w-4" />
                             )}
-                            Generate QR Code
+                            {t("Generate QR Code", "কিউআর কোড তৈরি করুন")}
                         </Button>
                     </div>
                 )}
@@ -168,7 +187,7 @@ export default function PrescriptionQrCode({
                         disabled={loading}
                     >
                         <RefreshCw className="mr-2 h-4 w-4" />
-                        Refresh QR
+                        {t("Refresh QR", "নতুন কোড")}
                     </Button>
                 )}
             </CardContent>

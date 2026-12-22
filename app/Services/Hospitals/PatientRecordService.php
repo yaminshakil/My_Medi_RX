@@ -8,7 +8,9 @@ use App\Models\Hospital;
 use App\Models\Patient;
 use App\Models\PatientDocument;
 use App\Models\Prescription;
+use App\Models\PrescriptionMedicine;
 use App\Models\User;
+use App\Modules\BloodBank\Models\BloodIssue;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -52,6 +54,7 @@ class PatientRecordService
             'documents'     => $this->documents($hospital, $patient),
             'summaries'     => $this->summaries($hospital, $patient),
             'prescriptions' => $this->prescriptions($hospital, $patient),
+            'transfusions'  => $this->transfusions($hospital, $patient),
         ];
     }
 
@@ -280,16 +283,57 @@ class PatientRecordService
         return Prescription::query()
             ->whereIn('chamber_id', $hospital->chambers()->select('id'))
             ->where('patient_id', $patient->id)
-            ->with('doctor:id,name,first_name,last_name')
+            ->with(['doctor:id,name,first_name,last_name', 'medications.medicine:id,brand_name'])
             ->latest()
             ->limit(100)
             ->get(['id', 'uuid', 'prescription_number', 'doctor_id', 'diagnosis', 'created_at'])
-            ->map(fn (Prescription $prescription): array => [
-                'uuid'      => $prescription->uuid,
-                'number'    => $prescription->prescription_number,
-                'date'      => $prescription->created_at?->toDateString(),
-                'doctor'    => $prescription->doctor ? $this->personName($prescription->doctor) : null,
-                'diagnosis' => $this->plainText($prescription->diagnosis),
+            ->map($this->presentPrescription(...))
+            ->all();
+    }
+
+    /**
+     * @return array{uuid: string, number: ?string, date: ?string, doctor: ?string, diagnosis: ?string, medicines: list<array{name: string, how: string}>}
+     */
+    public function presentPrescription(Prescription $prescription): array
+    {
+        return [
+            'uuid'      => $prescription->uuid,
+            'number'    => $prescription->prescription_number,
+            'date'      => $prescription->created_at?->toDateString(),
+            'doctor'    => $prescription->doctor ? $this->personName($prescription->doctor) : null,
+            'diagnosis' => $this->plainText($prescription->diagnosis),
+            'medicines' => $prescription->medications->map(fn (PrescriptionMedicine $line): array => [
+                'name' => trim(($line->medicine?->brand_name ?? 'Medicine').' '.$line->strength),
+                'how'  => collect([$line->dosage, $line->meal_time, $line->duration])->filter()->implode(' · '),
+            ])->values()->all(),
+        ];
+    }
+
+    /**
+     * Blood given to the patient at this hospital, with the attending physician.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function transfusions(Hospital $hospital, Patient $patient): array
+    {
+        return BloodIssue::query()
+            ->where('hospital_id', $hospital->id)
+            ->where('patient_id', $patient->id)
+            ->with(['bag:id,bag_number,blood_group,component,volume_ml', 'physician:id,name'])
+            ->latest('issued_at')
+            ->get()
+            ->map(fn (BloodIssue $issue): array => [
+                'id'         => $issue->id,
+                'number'     => $issue->issue_number,
+                'issued_at'  => $issue->issued_at->toDateString(),
+                'bag'        => $issue->bag?->bag_number,
+                'group'      => $issue->bag?->blood_group->value,
+                'component'  => $issue->bag?->component->label(),
+                'volume'     => $issue->bag?->volume_ml,
+                'physician'  => $issue->physician?->name,
+                'indication' => $issue->indication,
+                'completed'  => $issue->transfusion_completed_at !== null,
+                'reaction'   => $issue->reaction_noted ? ($issue->reaction_notes ?: 'Reaction noted') : null,
             ])
             ->all();
     }

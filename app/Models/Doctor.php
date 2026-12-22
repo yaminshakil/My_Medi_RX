@@ -27,6 +27,8 @@ class Doctor extends Model
         'featured',
     ];
 
+    protected $hidden = ['signature_path'];
+
     protected $casts = [
         'social'   => 'array', // automatically cast JSON to array
         'active'   => 'boolean',

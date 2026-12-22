@@ -11,7 +11,7 @@ Route::post('/auth/login', [AuthController::class, 'login'])->name('login');
 // Password Reset Endpoints (no authentication required)
 Route::post('/auth/password/email', [UserPasswordResetController::class, 'sendResetLinkEmail']);
 Route::post('/auth/password/reset', [UserPasswordResetController::class, 'reset']);
-Route::post('/auth/password/send-otp', [UserPasswordResetController::class, 'sendOtp']);
+Route::post('/auth/password/send-otp', [UserPasswordResetController::class, 'sendOtp'])->middleware('throttle:5,1');
 Route::post('/auth/password/verify-otp', [UserPasswordResetController::class, 'verifyOtp']);
 Route::post('/auth/password/change', [UserPasswordResetController::class, 'changePassword']);
 

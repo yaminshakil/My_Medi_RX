@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 $prefix = config('blood-bank.route_prefix', 'blood-bank');
 
 // Staff area: hospital admins / blood bank staff only (see the Gate in BloodBankServiceProvider).
-Route::middleware(['web', 'auth', 'can:manage-blood-bank'])
+Route::middleware(['web', 'auth', 'hospital.approved', 'can:manage-blood-bank'])
     ->prefix($prefix)
     ->name('blood-bank.')
     ->group(function () {

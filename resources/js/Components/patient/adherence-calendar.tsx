@@ -2,6 +2,7 @@ import { Empty, Loading, Panel } from "@/Components/patient/ui";
 import { Button } from "@/Components/ui/button";
 import { today, useText } from "@/lib/bilingual";
 import { patientData } from "@/lib/patient-api";
+import { type AxiosRequestConfig } from "axios";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, Flame } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -53,7 +54,16 @@ const LEVELS = [
 ];
 
 /** A month of colored days, the current streak, and the doses of a chosen day. */
-export default function AdherenceCalendar({ version }: { version: number }) {
+export default function AdherenceCalendar({
+    version,
+    read = patientData,
+    title,
+}: {
+    version: number;
+    title?: string;
+    /** Where the numbers come from; the signed-in patient's own unless given. Must not change between renders. */
+    read?: <T>(path: string, config?: AxiosRequestConfig) => Promise<T>;
+}) {
     const { t, number, month, date } = useText();
     const [now] = useState(today);
     const [shown, setShown] = useState({
@@ -69,7 +79,7 @@ export default function AdherenceCalendar({ version }: { version: number }) {
     useEffect(() => {
         let current = true;
 
-        patientData<{ data: { heatmap: Day[] } }>("adherence/month", {
+        read<{ data: { heatmap: Day[] } }>("adherence/month", {
             params: shown,
         })
             .then(({ data }) => current && setDays(data.heatmap))
@@ -78,10 +88,10 @@ export default function AdherenceCalendar({ version }: { version: number }) {
         return () => {
             current = false;
         };
-    }, [shown, version]);
+    }, [shown, version, read]);
 
     useEffect(() => {
-        patientData<{
+        read<{
             current_streak_days: number;
             longest_streak_days: number;
         }>("adherence/streaks")
@@ -92,10 +102,10 @@ export default function AdherenceCalendar({ version }: { version: number }) {
                 }),
             )
             .catch(() => undefined);
-        patientData<{ adherence_percentage: number | null }>("adherence")
+        read<{ adherence_percentage: number | null }>("adherence")
             .then((data) => setPercentage(data.adherence_percentage))
             .catch(() => undefined);
-    }, [version]);
+    }, [version, read]);
 
     useEffect(() => {
         if (!chosen) {
@@ -103,7 +113,7 @@ export default function AdherenceCalendar({ version }: { version: number }) {
         }
 
         let current = true;
-        patientData<{ data: { items: DayDose[] } }>("adherence/day", {
+        read<{ data: { items: DayDose[] } }>("adherence/day", {
             params: { date: chosen },
         })
             .then(({ data }) => current && setDoses(data.items))
@@ -112,7 +122,7 @@ export default function AdherenceCalendar({ version }: { version: number }) {
         return () => {
             current = false;
         };
-    }, [chosen, version]);
+    }, [chosen, version, read]);
 
     const change = (step: number) => {
         const next = new Date(Date.UTC(shown.year, shown.month - 1 + step, 1));
@@ -141,7 +151,7 @@ export default function AdherenceCalendar({ version }: { version: number }) {
 
     return (
         <Panel
-            title={t("Your consistency", "আপনার নিয়মিততা")}
+            title={title ?? t("Your consistency", "আপনার নিয়মিততা")}
             hint={
                 percentage === null
                     ? t(

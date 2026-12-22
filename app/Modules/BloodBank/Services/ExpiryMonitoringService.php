@@ -2,12 +2,12 @@
 
 namespace App\Modules\BloodBank\Services;
 
-use App\Models\User;
+use App\Models\Hospital;
 use App\Modules\BloodBank\Events\BloodStockUpdated;
+use App\Modules\BloodBank\Models\BloodBag;
 use App\Modules\BloodBank\Notifications\NearExpiryNotification;
 use App\Modules\BloodBank\Repositories\Contracts\BloodBagRepositoryInterface;
 use App\Modules\BloodBank\Repositories\Contracts\EmergencyRequestRepositoryInterface;
-use Illuminate\Support\Facades\Notification;
 
 /** Daily sweep behind `php artisan blood-bank:check-expiry`. */
 class ExpiryMonitoringService
@@ -21,16 +21,27 @@ class ExpiryMonitoringService
     public function run(): array
     {
         // Expired units leave usable stock immediately; open emergency requests past their window close too.
+        $expired = $this->bags->availablePastExpiry()->load('storageUnit:id,hospital_id');
         $expiredCount = $this->bags->markExpired();
         $this->requests->expireStale();
 
         $soon = $this->bags->expiringSoon(config('blood-bank.expiry_alert_days'), 500);
 
-        if ($expiredCount > 0 || $soon->isNotEmpty()) {
+        $hospitalOf = fn (BloodBag $bag): int => (int) $bag->storageUnit?->hospital_id;
+        $expiredByHospital = $expired->groupBy($hospitalOf);
+        $soonByHospital = $soon->groupBy($hospitalOf);
+
+        // Each hospital hears about its own units only.
+        $hospitals = Hospital::query()
+            ->with('owner')
+            ->whereKey($expiredByHospital->keys()->merge($soonByHospital->keys())->unique()->all())
+            ->get();
+
+        foreach ($hospitals as $hospital) {
             // One line per group + component keeps the digest short enough to read.
-            $lines = $soon
-                ->groupBy(fn ($bag) => $bag->blood_group->value.' '.$bag->component->label())
-                ->map(fn ($group, $label) => sprintf(
+            $lines = $soonByHospital->get($hospital->id, collect())
+                ->groupBy(fn (BloodBag $bag): string => $bag->blood_group->value.' '.$bag->component->label())
+                ->map(fn ($group, string $label): string => sprintf(
                     '%s: %d unit(s), earliest %s',
                     $label,
                     $group->count(),
@@ -39,11 +50,7 @@ class ExpiryMonitoringService
                 ->values()
                 ->all();
 
-            // Everyone attached to a hospital gets the digest. Narrow this query if you add roles.
-            Notification::send(
-                User::query()->whereHas('hospital')->get(),
-                new NearExpiryNotification($lines, $expiredCount)
-            );
+            $hospital->owner?->notify(new NearExpiryNotification($lines, $expiredByHospital->get($hospital->id, collect())->count()));
         }
 
         BloodStockUpdated::fire();

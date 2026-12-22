@@ -14,12 +14,21 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class UserPasswordResetController extends Controller
 {
+    /** Codes that may be tried in ten minutes, checking and resetting together. Asking for a new code does not add more. */
+    private const TRIES = 10;
+
+    private function triesKey(string $email): string
+    {
+        return 'password-otp-try:'.strtolower($email);
+    }
+
     /**
      * Send a password reset link to the given user.
      *
@@ -69,6 +78,12 @@ class UserPasswordResetController extends Controller
 
         $email = $request->input('email');
         $token = $request->input('otp_code');
+
+        if (RateLimiter::tooManyAttempts($this->triesKey($email), self::TRIES)) {
+            return ApiResponseService::error('Too many tries. Please wait 10 minutes and try again.');
+        }
+
+        RateLimiter::hit($this->triesKey($email), 600);
 
         // Get the user by email
         $user = User::where('email', $email)->first();
@@ -130,6 +145,12 @@ class UserPasswordResetController extends Controller
         $password = $request->input('password');
         $passwordConfirmation = $request->input('password_confirmation');
 
+        if (RateLimiter::tooManyAttempts($this->triesKey($email), self::TRIES)) {
+            return ApiResponseService::error('Too many tries. Please wait 10 minutes and try again.');
+        }
+
+        RateLimiter::hit($this->triesKey($email), 600);
+
         // Get the user
         $user = User::where('email', $email)->first();
 
@@ -161,6 +182,8 @@ class UserPasswordResetController extends Controller
             }
 
             $user->forceFill($attributes)->save();
+
+            RateLimiter::clear($this->triesKey($email));
 
             // Delete the OTP after successful reset
             DB::table('password_reset_otps')
@@ -216,15 +239,12 @@ class UserPasswordResetController extends Controller
         // Validate request parameters
         $request->validate([
             'email' => 'required|email',
-            'otp'   => 'required|string|size:6|regex:/^\d{6}$/',
-            'type'  => 'nullable|string',
-        ], [
-            'otp.size'  => 'OTP code must be exactly 6 digits.',
-            'otp.regex' => 'OTP code must contain only numbers.',
+            'type'  => 'nullable|string|max:50',
         ]);
 
         $email = $request->input('email');
-        $otp = $request->input('otp');
+        // Made here, never taken from the request: a caller who chose the code could reset anyone's password.
+        $otp = (string) random_int(100000, 999999);
         $type = $request->input('type', 'password_reset');
 
         // Check if user exists
@@ -243,7 +263,7 @@ class UserPasswordResetController extends Controller
                     'otp'        => $otp,
                     'expires_at' => now()->addMinutes(10), // Expires in 10 minutes
                     'updated_at' => now(),
-                    'created_at' => DB::raw('COALESCE(created_at, NOW())'),
+                    'created_at' => now(),
                 ]
             );
         } catch (\Exception $e) {

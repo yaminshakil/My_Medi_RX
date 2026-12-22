@@ -151,7 +151,7 @@ class OpdQueueService
      */
     public function walkIn(Hospital $hospital, DoctorChamber $chamber, Patient $patient, User $staff, string $priority, ?string $notes): QueueToken
     {
-        if ($chamber->hospital_id !== $hospital->id) {
+        if ($chamber->hospital_id !== $hospital->id || $chamber->ended_at !== null) {
             throw ValidationException::withMessages(['chamber_id' => 'Choose a doctor who sees patients at this hospital.']);
         }
 
@@ -330,6 +330,7 @@ class OpdQueueService
     private function hospitalChambers(Hospital $hospital): Collection
     {
         return $hospital->chambers()
+            ->whereNull('ended_at')
             ->with('doctor:id,name,first_name,last_name')
             ->orderBy('name')
             ->get(['id', 'hospital_id', 'doctor_id', 'name'])

@@ -1,1067 +1,947 @@
 import AddVital from "@/Components/AddVital";
 import { CommonModal } from "@/Components/CommonModal";
-import { ConfirmDialog } from "@/Components/ConfirmDialog";
+import DictateButton from "@/Components/dictate-button";
 import GynaeHistoryForm from "@/Components/GynaeHistoryForm";
 import GynaeHistorySidebar from "@/Components/GynaeHistorySidebar";
-import InputError from "@/Components/input-error";
+import {
+    Empty,
+    Field,
+    type Message,
+    Notice,
+    Panel,
+    fieldClass,
+} from "@/Components/patient/ui";
 import { Button } from "@/Components/ui/button";
-import { Input } from "@/Components/ui/input";
-import { Label } from "@/Components/ui/label";
-import { Textarea } from "@/Components/ui/textarea";
 import AppLayout from "@/Layouts/app-layout";
-import { type BreadcrumbItem } from "@/types";
-import { Head, useForm, usePage } from "@inertiajs/react";
+import { today, useText } from "@/lib/bilingual";
+import { type PrescribedMedicine, emptyMedicine } from "@/lib/prescription";
+import { Head, Link, router, useForm } from "@inertiajs/react";
 import axios from "axios";
-import { History, LoaderCircle, PlusIcon, X } from "lucide-react";
-import { FormEventHandler, useEffect, useState } from "react";
-import DateTimePicker from "react-datetime-picker";
-import { ToastContainer, toast } from "react-toastify";
+import { FileText, LoaderCircle, PlusIcon, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import AddMedicine from "./AddMedicine";
 import Footer from "./Footer";
-import Header from "./Header";
+import PatientPicker, { type SelectedPatient, type Vital } from "./Header";
 import InstructionSelector from "./InstructionSelector";
 import MedicationsList from "./MedicationsList";
-import PatientInfo from "./PatientInfo";
 
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: "Create Prescription", href: "/prescriptions" },
+type Named = { name: string };
+type Option = { label: string; value: string };
+type GynaeHistory = Record<string, string | boolean>;
+
+type Props = {
+    doctor: {
+        medicine_doses: Option[];
+        medicine_durations: Option[];
+        chamber: {
+            header_left: string | null;
+            header_right: string | null;
+            footer_info: string | null;
+            chamber_logo: string | null;
+        } | null;
+    };
+    /** Only for a follow-up: the earlier prescription it starts from, and its patient. */
+    previous?: {
+        data: {
+            diagnosis: string | null;
+            symptoms: Named[] | null;
+            onexaminations: Named[] | null;
+            investigations: Named[] | null;
+            instructions: string | null;
+            follow_up_advice: string | null;
+            medications: (Partial<PrescribedMedicine> & {
+                medicine?: {
+                    brand_name: string;
+                    generic_name: string | null;
+                } | null;
+            })[];
+            gynae_history: Record<string, unknown> | null;
+        };
+    };
+    patient?: SelectedPatient | null;
+    appointment_id?: number | null;
+};
+
+const NO_GYNAE_HISTORY: GynaeHistory = {
+    marital_status: "",
+    marriage_duration: "",
+    consanguinity: "",
+    menarche_age: "",
+    lmp: "",
+    cycle: "",
+    flow: "",
+    dysmenorrhea: false,
+    contraceptive_use: false,
+    gravida: "",
+    para: "",
+    abortion: "",
+    living_children: "",
+    edd: "",
+    anc: "",
+    other_history: "",
+};
+
+const NO_VITALS = {
+    patient_id: "" as number | "",
+    blood_pressure: "",
+    heart_rate: "",
+    temperature: "",
+    respiratory_rate: "",
+    oxygen_saturation: "",
+    weight: "",
+    height: "",
+    bmi: "",
+    notes: "",
+};
+
+const COMMON_TESTS = [
+    "CBC",
+    "RBS",
+    "HbA1c",
+    "Serum Creatinine",
+    "Lipid Profile",
+    "SGPT (ALT)",
+    "TSH",
+    "Urine R/M/E",
+    "Chest X-ray P/A",
+    "ECG",
+    "USG Whole Abdomen",
+    "Dengue NS1",
 ];
 
-export default function Create(props) {
-    const { flash } = usePage().props;
-    const [showAddVitalModal, setShowAddVitalModal] = useState(false);
-    const [medicines, setMedicines] = useState([]);
-    const [patients, setPatients] = useState([]);
-    const [selectedPatient, setSelectedPatient] = useState(null);
-    const [patientSearch, setPatientSearch] = useState("");
-    const [searchingPatients, setSearchingPatients] = useState(false);
-    const [showConfirm, setShowConfirm] = useState(false);
-    const [addMedicineShowConfirm, setAddMedicineShowConfirm] = useState(false);
-    const [localErrors, setLocalErrors] = useState({});
-    const [selectedInstructions, setSelectedInstructions] = useState([]);
-    const [editingIndex, setEditingIndex] = useState(null);
-    const [editingMedication, setEditingMedication] = useState({
-        type: "",
-        medicine_id: null,
-        brand_name: "",
-        strength: "",
-        dosage: "",
-        duration: "",
-        advice: "",
-        meal_time: "",
-    });
+const NEXT_VISITS: [number, string, string][] = [
+    [7, "7 days", "৭ দিন"],
+    [15, "15 days", "১৫ দিন"],
+    [30, "1 month", "১ মাস"],
+    [90, "3 months", "৩ মাস"],
+];
 
-    const [showAddGynaeHiModal, setShowAddGynaeHiModal] = useState(false);
-    const [loadingButton, setLoadingButton] = useState(null); // 'saveNew' | 'saveComplete' | null
+function inDays(days: number): string {
+    const day = new Date(`${today()}T00:00:00Z`);
+    day.setUTCDate(day.getUTCDate() + days);
 
-    const { data, setData, post, errors } = useForm({
-        patient_id: "",
-        followup_date: "",
-        diagnosis: "",
-        symptoms: [{ name: "" }],
-        medications: [],
-        vital_id: "",
-        instructions: "",
-        follow_up_advice: "",
-        onexaminations: [],
-        investigations: [],
-        status: "issued",
-        appointment_id: "",
-        gynae_history: {
-            marital_status: "",
-            marriage_duration: "",
-            consanguinity: "",
-            menarche_age: "",
-            lmp: "",
-            cycle: "",
-            flow: "",
-            dysmenorrhea: false,
-            contraceptive_use: false,
-            gravida: "",
-            para: "",
-            abortion: "",
-            living_children: "",
-            edd: "",
-            anc: "",
-            other_history: "",
-        },
-    });
+    return day.toISOString().slice(0, 10);
+}
 
-    const {
-        data: vitalData,
-        setData: setVitalData,
-        post: postVital,
-    } = useForm({
-        patient_id: "",
-        blood_pressure: "",
-        heart_rate: "",
-        temperature: "",
-        respiratory_rate: "",
-        oxygen_saturation: "",
-        weight: "",
-        height: "",
-        bmi: "",
-        notes: "",
-    });
+/** The earlier history in the words and types this form uses. */
+function earlierHistory(saved: Record<string, unknown> | null): GynaeHistory {
+    const history = { ...NO_GYNAE_HISTORY };
 
-    const onHandleVitalChange = (event) => {
-        setVitalData(
-            event.target.name,
-            event.target.type === "checkbox"
-                ? event.target.checked
-                : event.target.value,
-        );
-    };
+    for (const key of Object.keys(history)) {
+        const value = saved?.[key];
 
-    const handleAddvital = () => {
-        postVital(route("vitals.store"), {
-            preserveScroll: true,
-            onSuccess: () => {
-                refreshPatient();
-                setShowAddVitalModal(false);
-            },
-            onError: (errors) => {
-                console.log(errors);
-            },
-        });
-    };
-
-    const handleAddvitalCancel = () => {
-        setShowAddVitalModal(false);
-    };
-
-    useEffect(() => {
-        if (selectedPatient?.appointment) {
-            setData((prev) => ({
-                ...prev,
-                appointment_id: selectedPatient?.appointment.id,
-                vital_id: selectedPatient?.vital?.id,
-            }));
+        if (typeof history[key] === "boolean") {
+            history[key] = value === true;
+        } else if (key === "consanguinity") {
+            history[key] = value === true ? "Yes" : "";
+        } else if (value !== null && value !== undefined) {
+            history[key] = String(value).slice(
+                0,
+                key === "edd" || key === "lmp" ? 10 : undefined,
+            );
         }
-    }, [selectedPatient]);
-
-    const canSearchPatients = patientSearch.trim().length >= 3;
-
-    // Look the patient up on the server a moment after typing stops.
-    useEffect(() => {
-        // Never offer someone who does not match what is typed now.
-        setPatients([]);
-
-        if (!canSearchPatients) {
-            setSearchingPatients(false);
-            return;
-        }
-
-        const request = new AbortController();
-        setSearchingPatients(true);
-        const timer = setTimeout(() => {
-            axios
-                .get(route("prescriptions.patients"), {
-                    params: { search: patientSearch.trim() },
-                    signal: request.signal,
-                })
-                .then((res) => {
-                    setPatients(res.data);
-                    setSearchingPatients(false);
-                })
-                .catch((error) => {
-                    if (!axios.isCancel(error)) {
-                        setSearchingPatients(false);
-                        toast.error(
-                            "The patient search did not work. Please try again.",
-                        );
-                    }
-                });
-        }, 300);
-
-        return () => {
-            clearTimeout(timer);
-            request.abort();
-        };
-    }, [patientSearch]);
-
-    // The appointment and vitals belong to the patient, so they go together.
-    const selectPatient = (patientId) => {
-        setSelectedPatient(patients.find((p) => p.id === patientId) ?? null);
-        setData((prev) => ({
-            ...prev,
-            patient_id: patientId ?? "",
-            appointment_id: "",
-            vital_id: "",
-        }));
-    };
-
-    /** Reads the selected patient again after adding vitals or an appointment. */
-    const refreshPatient = () => {
-        axios
-            .get(route("prescriptions.patients"), {
-                params: { patient_id: data.patient_id },
-            })
-            .then((res) => setSelectedPatient(res.data[0] ?? null))
-            .catch(console.error);
-    };
-
-    // Prescription
-
-    function Content({ content }) {
-        return (
-            <div
-                className="ql-editor"
-                dangerouslySetInnerHTML={{ __html: content }}
-            />
-        );
     }
 
-    const addComplaint = () => {
-        setData("symptoms", [...data.symptoms, { name: "" }]);
+    return history;
+}
+
+const filled = (list: Named[]) => list.filter(({ name }) => name?.trim());
+
+export default function Create({
+    doctor,
+    previous,
+    patient: earlierPatient,
+    appointment_id: followUpAppointment,
+}: Props) {
+    const { t, isBangla } = useText();
+    const earlier = previous?.data;
+    const [patient, setPatient] = useState<SelectedPatient | null>(
+        earlierPatient ?? null,
+    );
+    const [medicine, setMedicine] = useState(emptyMedicine);
+    const [editing, setEditing] = useState<number | null>(null);
+    const [dialog, setDialog] = useState<"vitals" | "gynae" | null>(null);
+    const [message, setMessage] = useState<Message>(null);
+    const [addingAppointment, setAddingAppointment] = useState(false);
+    const messageBox = useRef<HTMLDivElement>(null);
+
+    const { data, setData, transform, post, processing } = useForm({
+        language: isBangla ? "bn" : "en",
+        followup_date: "",
+        diagnosis: earlier?.diagnosis ?? "",
+        symptoms: earlier?.symptoms?.length ? earlier.symptoms : [{ name: "" }],
+        medications: (earlier?.medications ?? []).map(
+            ({ medicine: details, ...saved }): PrescribedMedicine => ({
+                medicine_id: saved.medicine_id ?? null,
+                brand_name: details?.brand_name ?? "",
+                generic_name: details?.generic_name ?? "",
+                type: saved.type ?? "",
+                strength: saved.strength ?? "",
+                dosage: saved.dosage ?? "",
+                duration: saved.duration ?? "",
+                meal_time: saved.meal_time ?? "",
+                advice: saved.advice ?? "",
+            }),
+        ),
+        instructions: earlier?.instructions ?? "",
+        follow_up_advice: earlier?.follow_up_advice ?? "",
+        onexaminations: earlier?.onexaminations ?? ([] as Named[]),
+        investigations: earlier?.investigations ?? ([] as Named[]),
+        gynae_history: earlierHistory(earlier?.gynae_history ?? null),
+    });
+    const vitals = useForm(NO_VITALS);
+    const appointmentId = followUpAppointment ?? patient?.appointment?.id;
+    const chamber = doctor.chamber;
+
+    const say = (next: Message) => {
+        setMessage(next);
+        requestAnimationFrame(() =>
+            messageBox.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+            }),
+        );
     };
 
-    const updateComplaient = (index, field, value) => {
-        const symptoms = [...data.symptoms];
-        symptoms[index][field] = value;
-        setData("symptoms", symptoms);
-        if (value && value.trim() !== "") {
-            setLocalErrors((prev) => ({ ...prev, symptoms: null }));
-        }
-    };
-
-    const handleSymptomRemove = (index) => {
-        const list = [...data.symptoms];
-        list.splice(index, 1);
-        setData("symptoms", list);
-    };
-
-    const handleMedicineRemove = (index) => {
-        const list = [...data.medications];
-        list.splice(index, 1);
-        setData("medications", list);
-    };
-
-    const onSubmit: FormEventHandler = (e) => {
-        e.preventDefault();
-        setLoadingButton("saveComplete");
-        if (
-            !data.patient_id ||
-            !data.medications.length ||
-            !data.appointment_id
-        ) {
-            setShowConfirm(true);
-            return true;
-        }
-
-        // Check if symptoms are empty or have blank values
-        const hasComplaint =
-            Array.isArray(data.symptoms) &&
-            data.symptoms.some((s) => s.name && s.name.trim() !== "");
-
-        if (!hasComplaint) {
-            setLocalErrors((prev) => ({
-                ...prev,
-                symptoms: "Chief Complaint is required.",
-            }));
-            setLoadingButton(null);
+    /** Reads the patient again after adding vitals or an appointment. */
+    const refreshPatient = async () => {
+        if (!patient) {
             return;
         }
 
-        setLocalErrors((prev) => ({ ...prev, symptoms: null }));
-        post(route("prescriptions.store"), {
-            onSuccess: () => setLoadingButton(null),
-            onError: () => setLoadingButton(null),
-            onFinish: () => setLoadingButton(null),
-        });
+        const { data: found } = await axios.get<SelectedPatient[]>(
+            route("prescriptions.patients"),
+            { params: { patient_id: patient.id } },
+        );
+        setPatient(found[0] ?? null);
     };
 
-    // Load medicines
-    useEffect(() => {
-        axios.get("/admin/get-medicines").then((res) => {
-            const options = res.data.map((m) => ({
-                value: m.id,
-                label: m.brand_name + " " + m.strength,
-                strength: m.strength,
-                type: m.type,
-            }));
-            setMedicines(options);
-        });
-    }, []);
-
-    // On Examinations
-
-    const onExamination = () => {
-        setData("onexaminations", [...data.onexaminations, { name: "" }]);
-    };
-
-    const updateOnExamination = (index, field, value) => {
-        const onexaminations = [...data.onexaminations];
-        onexaminations[index][field] = value;
-        setData("onexaminations", onexaminations);
-    };
-
-    const handleOnExamination = (index) => {
-        const list = [...data.onexaminations];
-        list.splice(index, 1);
-        setData("onexaminations", list);
-    };
-
-    // On Investigations
-
-    const addInvestigation = () => {
-        setData("investigations", [...data.investigations, { name: "" }]);
-    };
-
-    const updateInvestigation = (index, field, value) => {
-        const investigations = [...data.investigations];
-        investigations[index][field] = value;
-        setData("investigations", investigations);
-    };
-
-    const handleInvestigation = (index) => {
-        const list = [...data.investigations];
-        list.splice(index, 1);
-        setData("investigations", list);
-    };
-
-    const onChangeDate = (date) => {
-        if (date) {
-            // Create UTC date at midnight
-            const utcMidnight = new Date(
-                Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()),
-            );
-
-            setData("followup_date", utcMidnight);
+    const addAppointment = () => {
+        if (!patient) {
+            return;
         }
-    };
 
-    const quickAppointment = (e) => {
-        e.preventDefault();
-        post(
-            route("prescriptions.saveandnew.quickAppointment", data.patient_id),
+        router.post(
+            route("prescriptions.saveandnew.quickAppointment", patient.id),
+            {},
             {
-                onSuccess: () => refreshPatient(),
+                preserveScroll: true,
+                preserveState: true,
+                onStart: () => setAddingAppointment(true),
+                onSuccess: refreshPatient,
+                onFinish: () => setAddingAppointment(false),
             },
         );
     };
 
-    const saveAndNew: FormEventHandler = (e) => {
-        e.preventDefault();
-        setLoadingButton("saveNew");
-        if (
-            !data.patient_id ||
-            !data.medications.length ||
-            !data.appointment_id
-        ) {
-            setShowConfirm(true);
-            return true;
-        }
-        // Check if symptoms are empty or have blank values
-        const hasComplaint =
-            Array.isArray(data.symptoms) &&
-            data.symptoms.some((s) => s.name && s.name.trim() !== "");
+    const saveMedicine = () => {
+        const medications = [...data.medications];
+        medications.splice(
+            editing ?? medications.length,
+            editing === null ? 0 : 1,
+            medicine,
+        );
+        setData("medications", medications);
+        setMedicine(emptyMedicine);
+        setEditing(null);
+    };
 
-        if (!hasComplaint) {
-            setLocalErrors((prev) => ({
-                ...prev,
-                symptoms: "Chief Complaint is required.",
-            }));
-            setLoadingButton(null);
+    const missing = [
+        !chamber && t("an active chamber", "একটি চালু চেম্বার"),
+        !patient && t("a patient", "রোগী"),
+        patient &&
+            !appointmentId &&
+            t("an appointment for this patient", "এই রোগীর অ্যাপয়েন্টমেন্ট"),
+        filled(data.symptoms).length === 0 &&
+            t("the main complaint", "প্রধান সমস্যা"),
+        data.medications.length === 0 &&
+            t("at least one medicine", "কমপক্ষে একটি ওষুধ"),
+        !data.followup_date &&
+            t("the next visit date", "পরবর্তী সাক্ষাতের তারিখ"),
+    ].filter(Boolean);
+
+    const save = () => {
+        if (missing.length > 0) {
+            say({
+                kind: "bad",
+                text: `${t("Still needed:", "আরও লাগবে:")} ${missing.join(", ")}`,
+            });
+
             return;
         }
 
-        setLocalErrors((prev) => ({ ...prev, symptoms: null }));
+        // A medicine typed but not added would be lost without a word.
+        if (medicine.medicine_id) {
+            say({
+                kind: "bad",
+                text: t(
+                    `${medicine.brand_name} is not in the list yet. Press "Add medicine" or clear it first.`,
+                    `${medicine.brand_name} এখনো তালিকায় নেই। "ওষুধ যোগ করুন" চাপুন অথবা মুছে দিন।`,
+                ),
+            });
 
-        post(route("prescriptions.saveandnew.store"), {
-            onSuccess: (res) => {
-                window.open(
-                    route("eprescription.pdf", res.props.flash.message.uuid),
-                    "_blank",
-                );
-                setSelectedPatient(null);
-                setData((prev) => ({
-                    ...prev,
-                    patient_id: "",
-                    followup_date: "",
-                    diagnosis: "",
-                    symptoms: [{ name: "" }],
-                    medications: [],
-                    vital_id: "",
-                    instructions: "",
-                    follow_up_advice: "",
-                    onexaminations: [],
-                    investigations: [],
-                    status: "issued",
-                    appointment_id: "",
-                    gynae_history: {
-                        marital_status: "",
-                        marriage_duration: "",
-                        consanguinity: "",
-                        menarche_age: "",
-                        lmp: "",
-                        cycle: "",
-                        flow: "",
-                        dysmenorrhea: false,
-                        contraceptive_use: false,
-                        gravida: "",
-                        para: "",
-                        abortion: "",
-                        living_children: "",
-                        other_history: "",
-                    },
-                }));
-                setSelectedInstructions([]);
-                setEditingIndex(null);
-                setLoadingButton(null);
+            return;
+        }
+
+        transform((form) => ({
+            ...form,
+            symptoms: filled(form.symptoms),
+            onexaminations: filled(form.onexaminations),
+            investigations: filled(form.investigations),
+            patient_id: patient?.id,
+            appointment_id: appointmentId,
+            vital_id: patient?.vital?.id ?? null,
+            status: "issued",
+            is_followup: Boolean(previous),
+        }));
+        post(route("prescriptions.store"), {
+            preserveScroll: true,
+            onError: (errors) =>
+                say({
+                    kind: "bad",
+                    text: t(
+                        Object.values(errors)[0] ??
+                            "The prescription was not saved. Please try again.",
+                        "প্রেসক্রিপশন সংরক্ষণ হয়নি। ওষুধ, তারিখ ও চেম্বার ঠিক আছে কি না দেখে আবার চেষ্টা করুন।",
+                    ),
+                }),
+        });
+    };
+
+    const saveVitals = () =>
+        vitals.post(route("vitals.store"), {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => {
+                setDialog(null);
+                vitals.reset();
+                refreshPatient();
             },
-            onError: () => setLoadingButton(null),
-            onFinish: () => setLoadingButton(null),
         });
-    };
 
-    // if Laravel flashed an ID, open PDF
-    useEffect(() => {
-        if (flash.message.uuid && flash.message.is_followup) {
-            window.open(
-                route("eprescription.pdf", flash.message.uuid),
-                "_blank",
-            );
-            return () => (flash.message.uuid = null);
-        }
-    }, [flash.message.uuid]);
-
-    const handleConfirm = () => {
-        setShowConfirm(false);
-    };
-
-    const handleCancel = () => {
-        setShowConfirm(false);
-    };
-
-    const saveMedication = () => {
-        if (!editingMedication.medicine_id) {
-            setAddMedicineShowConfirm(true);
-            return;
-        }
-
-        const meds = [...data.medications];
-
-        if (editingIndex !== null) {
-            // Editing existing medication
-            meds[editingIndex] = { ...editingMedication };
-        } else {
-            // Adding new medication
-            meds.push({ ...editingMedication });
-        }
-
-        setData("medications", meds);
-
-        // Reset form
-        setEditingIndex(null);
-        setEditingMedication({
-            type: "",
-            medicine_id: null,
-            brand_name: "",
-            strength: "",
-            dosage: "",
-            duration: "",
-            advice: "",
-            meal_time: "",
-        });
-    };
-
-    const handleGynaeHistory = () => {
-        setShowAddGynaeHiModal(false);
-    };
-
-    const handleGynaeHistoryCancel = () => {
-        setShowAddGynaeHiModal(false);
-    };
-
-    const mimealtimeOption = [
-        { label: "Before Meal", value: "Before Meal" },
-        { label: "After Meal", value: "After Meal" },
-    ];
-
-    useEffect(() => {
-        if (flash.message.success) {
-            toast.success(flash.message.success);
-        }
-        if (flash.message.error) {
-            toast.error(flash.message.error);
-        }
-    }, [flash]);
+    const title = previous
+        ? t("Follow-up prescription", "ফলো-আপ প্রেসক্রিপশন")
+        : t("New prescription", "নতুন প্রেসক্রিপশন");
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="E-Prescription" />
-            <ToastContainer />
-            <div className="container mx-auto">
-                <Header
-                    patients={patients}
-                    data={data}
-                    selectPatient={selectPatient}
-                    patientSearch={patientSearch}
-                    setPatientSearch={setPatientSearch}
-                    searchingPatients={searchingPatients}
-                    selectedPatient={selectedPatient}
-                    quickAppointment={quickAppointment}
+        <AppLayout breadcrumbs={[{ title, href: "/admin/prescriptions" }]}>
+            <Head title={title} />
+            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h1 className="text-2xl font-semibold text-foreground">
+                        {title}
+                    </h1>
+                    <label className="flex items-center gap-2 text-sm text-foreground">
+                        {t("Print in", "প্রিন্টের ভাষা")}
+                        <select
+                            className={`${fieldClass} w-auto`}
+                            value={data.language}
+                            onChange={(event) =>
+                                setData("language", event.target.value)
+                            }
+                        >
+                            <option value="en">English</option>
+                            <option value="bn">বাংলা</option>
+                        </select>
+                    </label>
+                </div>
+
+                {!chamber && (
+                    <Panel
+                        title={t(
+                            "Add your chamber first",
+                            "আগে আপনার চেম্বার যোগ করুন",
+                        )}
+                        hint={t(
+                            "Its name and address are printed at the top of every prescription.",
+                            "প্রতিটি প্রেসক্রিপশনের উপরে চেম্বারের নাম ও ঠিকানা ছাপা হয়।",
+                        )}
+                    >
+                        <Button asChild>
+                            <Link href={route("chambers.index")}>
+                                {t("Open chambers", "চেম্বার খুলুন")}
+                            </Link>
+                        </Button>
+                    </Panel>
+                )}
+
+                {chamber && (
+                    <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-white p-4 text-slate-900">
+                        <RichText content={chamber.header_left} />
+                        {chamber.chamber_logo && (
+                            <img
+                                src={`/storage/${chamber.chamber_logo}`}
+                                alt=""
+                                className="h-16 object-contain"
+                            />
+                        )}
+                        <RichText content={chamber.header_right} />
+                    </div>
+                )}
+
+                <PatientPicker
+                    patient={patient}
+                    onSelect={setPatient}
+                    onAddAppointment={addAppointment}
+                    addingAppointment={addingAppointment}
+                    isFollowUp={Boolean(previous)}
                 />
-                <header className="flex items-center justify-between border-b bg-white px-6 py-3 shadow">
-                    {/* Left - Chamber Address */}
-                    <div className="flex items-center space-x-2 text-sm">
-                        <div className="text-left">
-                            <div className="border-b p-2">
-                                <div className="text-md font-medium">
-                                    <Content
-                                        content={
-                                            props?.doctor?.chamber?.header_left
+
+                <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+                    <div className="grid min-w-0 gap-6">
+                        <Panel>
+                            <div className="grid gap-6">
+                                <NameList
+                                    title={t("Main complaint", "প্রধান সমস্যা")}
+                                    placeholder={t(
+                                        "e.g. Fever for 3 days",
+                                        "যেমন ৩ দিন ধরে জ্বর",
+                                    )}
+                                    list={data.symptoms}
+                                    onChange={(list) =>
+                                        setData("symptoms", list)
+                                    }
+                                />
+                                <Vitals
+                                    vital={patient?.vital ?? null}
+                                    canAdd={patient !== null}
+                                    onAdd={() => {
+                                        vitals.setData(
+                                            "patient_id",
+                                            patient?.id ?? "",
+                                        );
+                                        setDialog("vitals");
+                                    }}
+                                />
+                                <NameList
+                                    title={t(
+                                        "On examination",
+                                        "শারীরিক পরীক্ষায়",
+                                    )}
+                                    placeholder={t(
+                                        "e.g. Throat red",
+                                        "যেমন গলা লাল",
+                                    )}
+                                    list={data.onexaminations}
+                                    onChange={(list) =>
+                                        setData("onexaminations", list)
+                                    }
+                                />
+                                <div>
+                                    <div className="mb-2 flex items-center justify-between gap-2">
+                                        <h2 className="text-sm font-semibold text-foreground">
+                                            {t(
+                                                "Gynaecological history",
+                                                "স্ত্রীরোগ সংক্রান্ত ইতিহাস",
+                                            )}
+                                        </h2>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => setDialog("gynae")}
+                                        >
+                                            {t("Open", "খুলুন")}
+                                        </Button>
+                                    </div>
+                                    <GynaeHistorySidebar
+                                        gynaeHistory={data.gynae_history}
+                                        setGynaeHistory={(
+                                            history: GynaeHistory,
+                                        ) => setData("gynae_history", history)}
+                                    />
+                                </div>
+                                <div className="grid gap-1.5">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <label
+                                            htmlFor="diagnosis"
+                                            className="text-sm font-semibold text-foreground"
+                                        >
+                                            {t("Diagnosis", "রোগ নির্ণয়")}
+                                        </label>
+                                        <DictateButton
+                                            label={t(
+                                                "Diagnosis",
+                                                "রোগ নির্ণয়",
+                                            )}
+                                            value={data.diagnosis}
+                                            onChange={(text) =>
+                                                setData("diagnosis", text)
+                                            }
+                                        />
+                                    </div>
+                                    <textarea
+                                        id="diagnosis"
+                                        rows={3}
+                                        className={fieldClass}
+                                        value={data.diagnosis}
+                                        onChange={(event) =>
+                                            setData(
+                                                "diagnosis",
+                                                event.target.value,
+                                            )
                                         }
                                     />
                                 </div>
                             </div>
-                        </div>
-                    </div>
-
-                    {/* Center - Logo */}
-                    {props?.doctor?.chamber?.chamber_logo && (
-                        <div className="flex items-center justify-center">
-                            <img
-                                src={
-                                    "/storage/" +
-                                    props?.doctor?.chamber?.chamber_logo
-                                }
-                                alt="Clinic Logo"
-                                className="h-24"
+                        </Panel>
+                        {patient && (
+                            <EarlierReports
+                                key={patient.id}
+                                patientId={patient.id}
                             />
-                        </div>
-                    )}
-
-                    {/* Right - Doctor Profile */}
-                    <div className="flex flex-col items-center space-x-3">
-                        <div className="text-right">
-                            <div className="text-md font-medium">
-                                <Content
-                                    content={
-                                        props?.doctor?.chamber?.header_right
-                                    }
-                                />
-                            </div>
-                        </div>
+                        )}
                     </div>
-                </header>
 
-                {/* Body */}
-                <div className="flex flex-1 flex-col overflow-hidden md:flex-row">
-                    {/* Sidebar */}
-                    <aside className="flex w-full flex-col bg-white shadow-lg md:w-72">
-                        <div className="mb-2 ml-2 flex items-center space-x-2">
-                            <History className="h-5 w-5 text-indigo-500" />
-                            <span className="font-semibold">
-                                Patient History
-                            </span>
-                        </div>
-
-                        {/* Patient History */}
-                        <div className="flex-1 overflow-y-auto p-4">
-                            <div className="space-y-2 rounded-lg border bg-gray-50 p-3 text-sm">
-                                <>
-                                    <div>
-                                        <Button
-                                            type="button"
-                                            className="mb-2 w-full cursor-pointer justify-center text-white"
-                                            onClick={() => addComplaint()}
-                                        >
-                                            <PlusIcon
-                                                className="cursor-pointer"
-                                                size={14}
-                                            />
-                                            Chief Complaint(cc)
-                                        </Button>
-                                        {data.symptoms.map((symptom, index) => (
-                                            <div
-                                                key={index}
-                                                className="mt-2 flex"
-                                            >
-                                                <Input
-                                                    placeholder="Complaint"
-                                                    value={symptom.name}
-                                                    onChange={(e) =>
-                                                        updateComplaient(
-                                                            index,
-                                                            "name",
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                />
-                                                {data.symptoms.length !== 1 && (
-                                                    <X
-                                                        className="mt-3 cursor-pointer text-red-700"
-                                                        onClick={() =>
-                                                            handleSymptomRemove(
-                                                                index,
-                                                            )
-                                                        }
-                                                        size={15}
-                                                    />
-                                                )}
-                                            </div>
-                                        ))}
-                                        {/* Show validation error */}
-                                        {(localErrors.symptoms ||
-                                            errors.symptoms) && (
-                                            <p className="mt-1 text-sm text-red-600">
-                                                {localErrors.symptoms ||
-                                                    errors.symptoms}
-                                            </p>
-                                        )}
-                                    </div>
-
-                                    <div>
-                                        {selectedPatient?.vital ? (
-                                            <ul className="ml-5 list-disc">
-                                                <h2 className="mb-2 font-bold">
-                                                    Vitals
-                                                </h2>
-                                                <div
-                                                    key={
-                                                        selectedPatient.vital.id
-                                                    }
-                                                >
-                                                    {selectedPatient.vital
-                                                        .blood_pressure && (
-                                                        <li>
-                                                            BP:{" "}
-                                                            {selectedPatient
-                                                                .vital
-                                                                .blood_pressure ||
-                                                                " "}
-                                                        </li>
-                                                    )}
-                                                    {selectedPatient.vital
-                                                        .heart_rate && (
-                                                        <li>
-                                                            HR:{" "}
-                                                            {selectedPatient
-                                                                .vital
-                                                                .heart_rate ||
-                                                                " "}
-                                                        </li>
-                                                    )}
-                                                    {selectedPatient.vital
-                                                        .temperature && (
-                                                        <li>
-                                                            Temp:{" "}
-                                                            {selectedPatient
-                                                                .vital
-                                                                .temperature ||
-                                                                " "}
-                                                        </li>
-                                                    )}
-                                                    {selectedPatient.vital
-                                                        .oxygen_saturation && (
-                                                        <li>
-                                                            SpO₂:{" "}
-                                                            {selectedPatient
-                                                                .vital
-                                                                .oxygen_saturation ||
-                                                                " "}
-                                                        </li>
-                                                    )}
-                                                    {selectedPatient.vital
-                                                        .respiratory_rate && (
-                                                        <li>
-                                                            RR:{" "}
-                                                            {selectedPatient
-                                                                .vital
-                                                                .respiratory_rate ||
-                                                                " "}
-                                                        </li>
-                                                    )}
-                                                    {selectedPatient.vital
-                                                        .weight && (
-                                                        <li>
-                                                            Wt:{" "}
-                                                            {selectedPatient
-                                                                .vital.weight ||
-                                                                " "}
-                                                        </li>
-                                                    )}
-                                                    {selectedPatient.vital
-                                                        .height && (
-                                                        <li>
-                                                            Ht:{" "}
-                                                            {selectedPatient
-                                                                .vital.height ||
-                                                                " "}
-                                                        </li>
-                                                    )}
-                                                    {selectedPatient.vital
-                                                        .bmi && (
-                                                        <li>
-                                                            BMI:{" "}
-                                                            {selectedPatient
-                                                                .vital.bmi ||
-                                                                " "}
-                                                        </li>
-                                                    )}
-                                                    {selectedPatient.vital
-                                                        .notes && (
-                                                        <li>
-                                                            Notes:{" "}
-                                                            {selectedPatient
-                                                                .vital.notes ||
-                                                                " "}
-                                                        </li>
-                                                    )}
-                                                </div>
-                                            </ul>
-                                        ) : (
-                                            <div>
-                                                <Button
-                                                    type="button"
-                                                    className="mb-2 w-full cursor-pointer justify-center text-white"
-                                                    onClick={() => {
-                                                        setShowAddVitalModal(
-                                                            true,
-                                                        );
-                                                        setVitalData(
-                                                            "patient_id",
-                                                            data.patient_id,
-                                                        );
-                                                    }}
-                                                >
-                                                    <PlusIcon
-                                                        className="cursor-pointer"
-                                                        size={14}
-                                                    />{" "}
-                                                    Add Vital
-                                                </Button>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* On Examination */}
-                                    <div>
-                                        <Button
-                                            type="button"
-                                            className="mb-2 w-full cursor-pointer justify-center text-white"
-                                            onClick={() => onExamination()}
-                                        >
-                                            <PlusIcon
-                                                className="cursor-pointer"
-                                                size={14}
-                                            />
-                                            On Examinations (O/Ex)
-                                        </Button>
-                                        {data.onexaminations.map(
-                                            (onexamination, index) => (
-                                                <div
-                                                    key={index}
-                                                    className="mt-2 flex"
-                                                >
-                                                    <Input
-                                                        placeholder="On Examination"
-                                                        value={
-                                                            onexamination.name
-                                                        }
-                                                        onChange={(e) =>
-                                                            updateOnExamination(
-                                                                index,
-                                                                "name",
-                                                                e.target.value,
-                                                            )
-                                                        }
-                                                    />
-                                                    {data.onexaminations
-                                                        .length !== 0 && (
-                                                        <X
-                                                            className="mt-3 cursor-pointer text-red-700"
-                                                            onClick={() =>
-                                                                handleOnExamination(
-                                                                    index,
-                                                                )
-                                                            }
-                                                            size={15}
-                                                        />
-                                                    )}
-                                                </div>
-                                            ),
-                                        )}
-                                    </div>
-
-                                    {/* On Investigations */}
-                                    <div>
-                                        <Button
-                                            type="button"
-                                            className="mb-2 w-full cursor-pointer justify-center text-white"
-                                            onClick={() => addInvestigation()}
-                                        >
-                                            <PlusIcon
-                                                className="cursor-pointer"
-                                                size={14}
-                                            />
-                                            Investigations
-                                        </Button>
-                                        {data.investigations.map(
-                                            (investigation, index) => (
-                                                <div
-                                                    key={index}
-                                                    className="mt-2 flex"
-                                                >
-                                                    <Input
-                                                        placeholder="Investigation"
-                                                        value={
-                                                            investigation.name
-                                                        }
-                                                        onChange={(e) =>
-                                                            updateInvestigation(
-                                                                index,
-                                                                "name",
-                                                                e.target.value,
-                                                            )
-                                                        }
-                                                    />
-                                                    {data.investigations
-                                                        .length !== 0 && (
-                                                        <X
-                                                            className="mt-3 cursor-pointer text-red-700"
-                                                            onClick={() =>
-                                                                handleInvestigation(
-                                                                    index,
-                                                                )
-                                                            }
-                                                            size={15}
-                                                        />
-                                                    )}
-                                                </div>
-                                            ),
-                                        )}
-                                    </div>
-
-                                    {/* Gyne. & Obs. History */}
-                                    <div>
-                                        <Button
-                                            type="button"
-                                            className="mb-2 w-full cursor-pointer justify-center text-white"
-                                            onClick={() => {
-                                                setShowAddGynaeHiModal(true);
-                                            }}
-                                        >
-                                            <PlusIcon
-                                                className="cursor-pointer"
-                                                size={14}
-                                            />{" "}
-                                            Gyne. & Obs. History
-                                        </Button>
-                                        {data.gynae_history && (
-                                            <GynaeHistorySidebar
-                                                gynaeHistory={
-                                                    data.gynae_history
-                                                }
-                                                setGynaeHistory={(newHistory) =>
-                                                    setData(
-                                                        "gynae_history",
-                                                        newHistory,
-                                                    )
-                                                }
-                                            />
-                                        )}
-                                    </div>
-
-                                    {/* Diagnosis */}
-                                    <div>
-                                        <label className="mb-1 block text-sm font-medium">
-                                            Diagnosis
-                                        </label>
-                                        <Textarea
-                                            className="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                                            rows={3}
-                                            value={data.diagnosis}
-                                            name="diagnosis"
-                                            onChange={(e) =>
-                                                setData(
-                                                    "diagnosis",
-                                                    e.target.value,
-                                                )
-                                            }
-                                            placeholder="Enter diagnosis here..."
-                                        />
-                                    </div>
-                                </>
-                            </div>
-                        </div>
-                    </aside>
-
-                    {/* Main Content */}
-                    <main className="flex-1 overflow-y-auto p-6">
-                        <div className="space-y-4 rounded-lg bg-white p-6 shadow">
-                            {/* Patient Select */}
-                            <PatientInfo selectedPatient={selectedPatient} />
-
-                            {/* Medicines */}
-                            <div>
-                                <Label className="mb-1 block text-sm font-medium">
-                                    Medicines
-                                </Label>
-
+                    <Panel>
+                        <div className="grid gap-6">
+                            <div className="grid gap-3">
+                                <h2 className="text-lg font-semibold text-foreground">
+                                    {t("Medicines", "ওষুধ")}
+                                </h2>
                                 <AddMedicine
-                                    editingMedication={editingMedication}
-                                    setEditingMedication={setEditingMedication}
-                                    medicines={medicines}
-                                    medicine_doses={
-                                        props?.doctor?.medicine_doses
-                                    }
-                                    medicine_durations={
-                                        props?.doctor?.medicine_durations
-                                    }
-                                    mimealtimeOption={mimealtimeOption}
-                                    editingIndex={editingIndex}
-                                    saveMedication={saveMedication}
+                                    medicine={medicine}
+                                    onChange={setMedicine}
+                                    isEditing={editing !== null}
+                                    onSave={saveMedicine}
+                                    onCancel={() => {
+                                        setMedicine(emptyMedicine);
+                                        setEditing(null);
+                                    }}
+                                    doses={doctor.medicine_doses}
+                                    durations={doctor.medicine_durations}
                                 />
-
-                                {/* Medications List */}
-
                                 <MedicationsList
                                     medications={data.medications}
-                                    onReorder={(newList) =>
-                                        setData("medications", newList)
-                                    }
-                                    setEditingIndex={setEditingIndex}
-                                    setEditingMedication={setEditingMedication}
-                                    handleMedicineRemove={handleMedicineRemove}
+                                    onReorder={(list) => {
+                                        setData("medications", list);
+                                        setEditing(null);
+                                    }}
+                                    onEdit={(index) => {
+                                        setEditing(index);
+                                        setMedicine(data.medications[index]);
+                                    }}
+                                    onRemove={(index) => {
+                                        setData(
+                                            "medications",
+                                            data.medications.filter(
+                                                (_, other) => other !== index,
+                                            ),
+                                        );
+
+                                        if (editing !== null) {
+                                            setEditing(null);
+                                            setMedicine(emptyMedicine);
+                                        }
+                                    }}
                                 />
                             </div>
 
-                            {/* Notes */}
-                            <InstructionSelector
-                                data={data}
-                                setData={setData}
-                                selectedInstructions={selectedInstructions}
-                                setSelectedInstructions={
-                                    setSelectedInstructions
+                            <NameList
+                                title={t(
+                                    "Recommended tests",
+                                    "প্রয়োজনীয় পরীক্ষা",
+                                )}
+                                placeholder={t(
+                                    "Name of the test",
+                                    "পরীক্ষার নাম",
+                                )}
+                                suggestions={COMMON_TESTS}
+                                list={data.investigations}
+                                onChange={(list) =>
+                                    setData("investigations", list)
                                 }
                             />
 
-                            {/* Followup Advice */}
-                            <div>
-                                <Label className="mb-1 block text-sm font-medium">
-                                    Followup Advice
-                                </Label>
-                                <Textarea
-                                    className="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                                    rows={2}
-                                    value={data.follow_up_advice}
-                                    onChange={(e) =>
-                                        setData(
-                                            "follow_up_advice",
-                                            e.target.value,
-                                        )
-                                    }
-                                    placeholder="Followup Advice..."
-                                />
-                            </div>
+                            <InstructionSelector
+                                value={data.instructions}
+                                onChange={(text) =>
+                                    setData("instructions", text)
+                                }
+                            />
 
-                            <div>
-                                <Label htmlFor="followup_date">
-                                    Followup Date
-                                </Label>
-                                <DateTimePicker
-                                    required={true}
-                                    onChange={(e) => {
-                                        onChangeDate(e);
-                                    }}
-                                    value={data.followup_date}
-                                    name="followup_date"
-                                    format="y-MM-dd"
-                                    className="w-full bg-white sm:w-auto"
-                                />
-
-                                {errors.followup_date && (
-                                    <InputError
-                                        className="mt-2 text-red-700"
-                                        message={errors.followup_date}
+                            <div className="grid gap-4 md:grid-cols-2">
+                                <div className="grid content-start gap-2">
+                                    <Field
+                                        label={t(
+                                            "Next visit",
+                                            "পরবর্তী সাক্ষাৎ",
+                                        )}
+                                    >
+                                        <input
+                                            type="date"
+                                            min={today()}
+                                            className={fieldClass}
+                                            value={data.followup_date}
+                                            onChange={(event) =>
+                                                setData(
+                                                    "followup_date",
+                                                    event.target.value,
+                                                )
+                                            }
+                                        />
+                                    </Field>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {NEXT_VISITS.map(
+                                            ([days, english, bangla]) => (
+                                                <Button
+                                                    key={days}
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        setData(
+                                                            "followup_date",
+                                                            inDays(days),
+                                                        )
+                                                    }
+                                                >
+                                                    {t(english, bangla)}
+                                                </Button>
+                                            ),
+                                        )}
+                                    </div>
+                                </div>
+                                <div className="grid content-start gap-1.5">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <label
+                                            htmlFor="follow-up-advice"
+                                            className="text-sm font-medium text-foreground"
+                                        >
+                                            {t(
+                                                "Advice for the next visit",
+                                                "পরবর্তী সাক্ষাতের পরামর্শ",
+                                            )}
+                                        </label>
+                                        <DictateButton
+                                            label={t(
+                                                "Advice for the next visit",
+                                                "পরবর্তী সাক্ষাতের পরামর্শ",
+                                            )}
+                                            value={data.follow_up_advice}
+                                            onChange={(text) =>
+                                                setData(
+                                                    "follow_up_advice",
+                                                    text,
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                    <textarea
+                                        id="follow-up-advice"
+                                        rows={3}
+                                        className={fieldClass}
+                                        value={data.follow_up_advice}
+                                        onChange={(event) =>
+                                            setData(
+                                                "follow_up_advice",
+                                                event.target.value,
+                                            )
+                                        }
                                     />
-                                )}
+                                </div>
                             </div>
 
-                            {/* Actions */}
-                            <div className="flex justify-end space-x-3">
+                            <div
+                                ref={messageBox}
+                                className="grid gap-3 border-t pt-5"
+                            >
+                                <Notice message={message} />
                                 <Button
-                                    onClick={(e) => saveAndNew(e)}
                                     type="button"
-                                    data-testid="save-and-new"
-                                    className="text-white"
-                                    disabled={loadingButton !== null}
+                                    size="lg"
+                                    className="justify-self-end"
+                                    disabled={processing}
+                                    onClick={save}
                                 >
-                                    {loadingButton === "saveNew" && (
-                                        <LoaderCircle className="h-4 w-4 animate-spin" />
+                                    {processing && (
+                                        <LoaderCircle
+                                            className="size-4 animate-spin"
+                                            aria-hidden="true"
+                                        />
                                     )}
-                                    Save and New
-                                </Button>
-                                <Button
-                                    onClick={(e) => onSubmit(e)}
-                                    type="button"
-                                    className="text-white"
-                                    disabled={loadingButton !== null}
-                                >
-                                    {loadingButton === "saveComplete" && (
-                                        <LoaderCircle className="h-4 w-4 animate-spin" />
+                                    {t(
+                                        "Issue prescription",
+                                        "প্রেসক্রিপশন ইস্যু করুন",
                                     )}
-                                    Save and Complete
                                 </Button>
                             </div>
                         </div>
-                    </main>
+                    </Panel>
                 </div>
-                <Footer content={props?.doctor?.chamber?.footer_info} />
-                <CommonModal
-                    onConfirm={handleAddvital}
-                    onCancel={handleAddvitalCancel}
-                    isOpen={showAddVitalModal}
-                    onClose={() => setShowAddVitalModal(false)}
-                    title="Add Vital"
-                >
-                    <AddVital
-                        vitalData={vitalData}
-                        setVitalData={setVitalData}
-                        onHandleChange={onHandleVitalChange}
-                    />
-                </CommonModal>
-                <ConfirmDialog
-                    title="Some Thing Messing"
-                    message={
-                        !data.patient_id
-                            ? "You have net selected any Patient?"
-                            : !data.appointment_id
-                              ? "This Patient have not any Appointment?"
-                              : !data.medications[0]?.medicine_id
-                                ? "You did not added any medicine!"
-                                : "You have net selected any Patient?"
-                    }
-                    onConfirm={handleConfirm}
-                    onCancel={handleCancel}
-                    isOpen={showConfirm}
-                />
-                <ConfirmDialog
-                    title="Select a Medicine"
-                    message="Please select a medicine before adding."
-                    onConfirm={() => setAddMedicineShowConfirm(false)}
-                    onCancel={() => setAddMedicineShowConfirm(false)}
-                    isOpen={addMedicineShowConfirm}
-                />
-
-                {/* Add Gynae History */}
-                <CommonModal
-                    onConfirm={handleGynaeHistory}
-                    onCancel={handleGynaeHistoryCancel}
-                    isOpen={showAddGynaeHiModal}
-                    onClose={() => setShowAddGynaeHiModal(false)}
-                    title="Gynae History"
-                >
-                    <GynaeHistoryForm
-                        data={data}
-                        setData={setData}
-                        errors={errors}
-                    />
-                </CommonModal>
+                {chamber?.footer_info && (
+                    <Footer content={chamber.footer_info} />
+                )}
             </div>
+
+            <CommonModal
+                isOpen={dialog === "vitals"}
+                title={t("Add vitals", "শারীরিক মাপ যোগ করুন")}
+                confirmText={t("Save", "সংরক্ষণ")}
+                cancelText={t("Cancel", "বাতিল")}
+                onConfirm={saveVitals}
+                onCancel={() => setDialog(null)}
+                onClose={() => setDialog(null)}
+            >
+                {vitals.hasErrors && (
+                    <Notice
+                        message={{
+                            kind: "bad",
+                            text: t(
+                                Object.values(vitals.errors)[0] ?? "",
+                                "সংরক্ষণ হয়নি। সংখ্যাগুলো ঠিক আছে কি না দেখুন।",
+                            ),
+                        }}
+                    />
+                )}
+                <AddVital
+                    vitalData={vitals.data}
+                    setVitalData={vitals.setData}
+                    onHandleChange={(event: {
+                        target: { name: string; value: string };
+                    }) =>
+                        vitals.setData(
+                            event.target.name as keyof typeof NO_VITALS,
+                            event.target.value,
+                        )
+                    }
+                />
+            </CommonModal>
+            <CommonModal
+                isOpen={dialog === "gynae"}
+                title={t(
+                    "Gynaecological history",
+                    "স্ত্রীরোগ সংক্রান্ত ইতিহাস",
+                )}
+                confirmText={t("Done", "হয়ে গেছে")}
+                cancelText={t("Close", "বন্ধ করুন")}
+                onConfirm={() => setDialog(null)}
+                onCancel={() => setDialog(null)}
+                onClose={() => setDialog(null)}
+            >
+                <GynaeHistoryForm data={data} setData={setData} />
+            </CommonModal>
         </AppLayout>
+    );
+}
+
+function RichText({ content }: { content: string | null }) {
+    return (
+        <div
+            className="ql-editor min-w-0 flex-1 basis-52 !p-0"
+            dangerouslySetInnerHTML={{ __html: content ?? "" }}
+        />
+    );
+}
+
+function NameList({
+    title,
+    placeholder,
+    list,
+    onChange,
+    suggestions = [],
+}: {
+    title: string;
+    placeholder: string;
+    list: Named[];
+    onChange: (list: Named[]) => void;
+    suggestions?: string[];
+}) {
+    const { t } = useText();
+    const change = (index: number, name: string) =>
+        onChange(
+            list.map((item, other) => (other === index ? { name } : item)),
+        );
+    const unused = suggestions.filter(
+        (name) => !list.some((item) => item.name === name),
+    );
+
+    return (
+        <div>
+            <div className="mb-2 flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-foreground">
+                    {title}
+                </h2>
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    aria-label={t(`Add: ${title}`, `যোগ করুন: ${title}`)}
+                    onClick={() => onChange([...list, { name: "" }])}
+                >
+                    <PlusIcon className="size-4" aria-hidden="true" />
+                    {t("Add", "যোগ")}
+                </Button>
+            </div>
+            {unused.length > 0 && (
+                <div className="mb-3 flex flex-wrap gap-1.5">
+                    {unused.map((name) => (
+                        <button
+                            key={name}
+                            type="button"
+                            className="rounded-full border border-input bg-background px-3 py-1 text-xs font-medium text-foreground hover:bg-accent"
+                            onClick={() =>
+                                onChange([...filled(list), { name }])
+                            }
+                        >
+                            + {name}
+                        </button>
+                    ))}
+                </div>
+            )}
+            <ul className="grid gap-2">
+                {list.map((item, index) => (
+                    <li key={index} className="flex items-center gap-1">
+                        <input
+                            className={fieldClass}
+                            aria-label={title}
+                            placeholder={placeholder}
+                            value={item.name ?? ""}
+                            onChange={(event) =>
+                                change(index, event.target.value)
+                            }
+                        />
+                        <DictateButton
+                            label={title}
+                            value={item.name}
+                            onChange={(name) => change(index, name)}
+                        />
+                        <button
+                            type="button"
+                            aria-label={t(
+                                `Remove: ${item.name || title}`,
+                                `বাদ দিন: ${item.name || title}`,
+                            )}
+                            className="rounded-md p-1.5 text-destructive hover:bg-accent"
+                            onClick={() =>
+                                onChange(
+                                    list.filter((_, other) => other !== index),
+                                )
+                            }
+                        >
+                            <X className="size-4" aria-hidden="true" />
+                        </button>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+function Vitals({
+    vital,
+    canAdd,
+    onAdd,
+}: {
+    vital: Vital | null;
+    canAdd: boolean;
+    onAdd: () => void;
+}) {
+    const { t } = useText();
+    const names: [string, string][] = [
+        ["blood_pressure", t("Blood pressure", "রক্তচাপ")],
+        ["heart_rate", t("Heart rate", "হৃদস্পন্দন")],
+        ["temperature", t("Temperature", "তাপমাত্রা")],
+        ["oxygen_saturation", "SpO₂"],
+        ["respiratory_rate", t("Breathing rate", "শ্বাসের হার")],
+        ["weight", t("Weight", "ওজন")],
+        ["height", t("Height", "উচ্চতা")],
+        ["bmi", "BMI"],
+        ["notes", t("Notes", "নোট")],
+    ];
+
+    return (
+        <div>
+            <div className="mb-2 flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-foreground">
+                    {t("Vitals", "শারীরিক মাপ")}
+                </h2>
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!canAdd}
+                    onClick={onAdd}
+                >
+                    <PlusIcon className="size-4" aria-hidden="true" />
+                    {vital ? t("New reading", "নতুন মাপ") : t("Add", "যোগ")}
+                </Button>
+            </div>
+            {vital && (
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+                    {names
+                        .filter(([key]) => vital[key])
+                        .map(([key, name]) => (
+                            <div key={key}>
+                                <dt className="text-xs text-muted-foreground">
+                                    {name}
+                                </dt>
+                                <dd className="text-foreground">
+                                    {vital[key]}
+                                </dd>
+                            </div>
+                        ))}
+                </dl>
+            )}
+        </div>
+    );
+}
+
+type Report = { id: number; category: string; title: string; date: string };
+
+/** The test reports the patient or a hospital has already uploaded. */
+function EarlierReports({ patientId }: { patientId: number }) {
+    const { t, date } = useText();
+    const [reports, setReports] = useState<Report[] | null>(null);
+    const [failed, setFailed] = useState(false);
+
+    useEffect(() => {
+        const request = new AbortController();
+        axios
+            .get<{ data: Report[] }>(
+                route("patients.reports.index", patientId),
+                { signal: request.signal },
+            )
+            .then(({ data }) => setReports(data.data))
+            .catch((error) => !axios.isCancel(error) && setFailed(true));
+
+        return () => request.abort();
+    }, [patientId]);
+
+    return (
+        <Panel title={t("Earlier test reports", "আগের পরীক্ষার রিপোর্ট")}>
+            {failed ? (
+                <Empty>
+                    {t(
+                        "The reports could not be loaded.",
+                        "রিপোর্ট আনা যায়নি।",
+                    )}
+                </Empty>
+            ) : reports?.length === 0 ? (
+                <Empty>{t("No reports yet.", "এখনো কোনো রিপোর্ট নেই।")}</Empty>
+            ) : (
+                <ul className="grid max-h-72 gap-3 overflow-y-auto text-sm">
+                    {reports?.map((report) => (
+                        <li key={report.id}>
+                            <a
+                                href={route("patients.reports.show", report.id)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 font-medium text-foreground underline-offset-2 hover:underline"
+                            >
+                                <FileText
+                                    className="size-4 text-muted-foreground"
+                                    aria-hidden="true"
+                                />
+                                {report.title}
+                            </a>
+                            <span className="block text-xs text-muted-foreground">
+                                {date(report.date)} · {report.category}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </Panel>
     );
 }

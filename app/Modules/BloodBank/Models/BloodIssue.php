@@ -4,6 +4,7 @@ namespace App\Modules\BloodBank\Models;
 
 use App\Models\Hospital;
 use App\Models\User;
+use App\Modules\BloodBank\Models\Concerns\BelongsToOwnHospital;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -11,6 +12,8 @@ use LogicException;
 /** One row per dispensed unit. This is the audit log, so rows can be amended (outcome) but never deleted. */
 class BloodIssue extends Model
 {
+    use BelongsToOwnHospital;
+
     protected $table = 'bb_blood_issues';
 
     protected $fillable = [

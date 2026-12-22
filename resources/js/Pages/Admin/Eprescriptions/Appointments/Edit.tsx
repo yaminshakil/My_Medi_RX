@@ -9,12 +9,14 @@ import { type BreadcrumbItem } from "@/types";
 import { Head, useForm } from "@inertiajs/react";
 import dayjs from "dayjs";
 import { useEffect, useState } from "react";
+import { useText } from "@/lib/bilingual";
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: "Edit Appointment", href: "/appointments" },
 ];
 
 export default function Edit(props) {
+    const { t } = useText();
     const [selectedChamber, setSelectedChamber] = useState(
         props.appointment.chamber,
     );
@@ -50,10 +52,11 @@ export default function Edit(props) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Book Appointment" />
+            <Head title={t("Book Appointment", "অ্যাপয়েন্টমেন্ট নিন")} />
             <div className="mx-auto max-w-6xl p-6 md:w-2/3">
                 <h2 className="mb-6 text-2xl font-bold">
-                    Update Appointment with {props.appointment.doctor.name}
+                    {t("Update Appointment with", "অ্যাপয়েন্টমেন্ট পরিবর্তন:")}{" "}
+                    {props.appointment.doctor.name}
                 </h2>
 
                 {/* Chamber Selection */}

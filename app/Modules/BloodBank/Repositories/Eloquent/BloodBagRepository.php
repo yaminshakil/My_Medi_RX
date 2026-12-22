@@ -71,7 +71,7 @@ class BloodBagRepository implements BloodBagRepositoryInterface
     {
         return BloodBag::query()
             ->available()
-            ->with('storageUnit:id,name')
+            ->with('storageUnit:id,name,hospital_id')
             ->where(function ($q) use ($windowsByComponent) {
                 // One OR-branch per component, because platelets (5 days) and plasma (1 year) need different windows.
                 foreach ($windowsByComponent as $component => $days) {

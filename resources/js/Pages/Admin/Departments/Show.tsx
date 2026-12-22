@@ -7,7 +7,7 @@ import { Label } from "@/Components/ui/label";
 import { Badge } from "@/Components/ui/badge";
 import type { Department, DoctorAssignment } from "./types";
 
-type DoctorOption = { id: number; name: string; email: string };
+type DoctorOption = { id: number; name: string };
 
 export default function Show({
     department,
@@ -148,10 +148,21 @@ export default function Show({
                                     <option value="">Select doctor</option>
                                     {availableDoctors.map((d) => (
                                         <option key={d.id} value={d.id}>
-                                            {d.name} ({d.email})
+                                            {d.name}
                                         </option>
                                     ))}
                                 </select>
+                                <p className="text-xs text-muted-foreground">
+                                    Doctors from your hospital's list.{" "}
+                                    <Link
+                                        className="font-medium text-primary underline"
+                                        href={route("hospital.doctors.index", {
+                                            hospital_id: department.hospital_id,
+                                        })}
+                                    >
+                                        Add a doctor by BMDC number
+                                    </Link>
+                                </p>
                                 {form.errors.user_id && (
                                     <p className="text-sm text-destructive">
                                         {form.errors.user_id}

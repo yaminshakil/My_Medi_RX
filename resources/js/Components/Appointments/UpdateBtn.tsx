@@ -1,7 +1,9 @@
 import { Button } from "@/Components/ui/button";
 import { LoaderCircle } from "lucide-react";
+import { useText } from "@/lib/bilingual";
 
 export default function UpdateBtn({ handleSubmit, processing }) {
+    const { t } = useText();
     return (
         <form onSubmit={handleSubmit}>
             <Button
@@ -12,7 +14,7 @@ export default function UpdateBtn({ handleSubmit, processing }) {
                 {processing && (
                     <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                Update Appointment
+                {t("Update Appointment", "অ্যাপয়েন্টমেন্ট হালনাগাদ করুন")}
             </Button>
         </form>
     );

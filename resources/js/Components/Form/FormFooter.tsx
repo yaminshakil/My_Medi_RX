@@ -1,9 +1,11 @@
+import { useWord } from "@/lib/words";
 import { Button } from "@/Components/ui/button";
 import { LoaderCircle } from "lucide-react";
 import { AppPageProps } from "@/types";
 import { usePage } from "@inertiajs/react";
 
 export default function FormFooter({ handleCancel, processing, submitTitle }) {
+    const word = useWord();
     const { translations } = usePage<AppPageProps>().props;
     return (
         <div className="flex justify-start gap-2">
@@ -19,7 +21,7 @@ export default function FormFooter({ handleCancel, processing, submitTitle }) {
                 {processing && (
                     <LoaderCircle className="h-4 w-4 animate-spin" />
                 )}
-                {submitTitle}
+                {word(submitTitle)}
             </Button>
         </div>
     );

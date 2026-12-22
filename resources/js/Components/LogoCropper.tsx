@@ -3,6 +3,7 @@ import { getCroppedImg } from "@/lib/imageCropper";
 import { Crop, Edit, RotateCw, Upload, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Cropper from "react-easy-crop";
+import { useText } from "@/lib/bilingual";
 
 const LogoCropper = ({
     setData,
@@ -10,6 +11,7 @@ const LogoCropper = ({
     initialImage = null,
     initialCropData = null,
 }) => {
+    const { t } = useText();
     const [image, setImage] = useState(null);
     const [crop, setCrop] = useState({ x: 0, y: 0 });
     const [zoom, setZoom] = useState(1);
@@ -163,7 +165,7 @@ const LogoCropper = ({
                     <div className="h-auto w-full overflow-hidden rounded-lg border">
                         <img
                             src={croppedImage}
-                            alt="Logo preview"
+                            alt={t("Logo preview", "লোগোর প্রিভিউ")}
                             className="h-full w-full object-contain"
                         />
                     </div>
@@ -174,7 +176,7 @@ const LogoCropper = ({
                             className="flex items-center rounded-md text-sm text-white"
                         >
                             <Edit className="mr-1 h-4 w-4" />
-                            Edit
+                            {t("Edit", "সম্পাদনা")}
                         </Button>
                         <Button
                             variant="destructive"
@@ -183,7 +185,7 @@ const LogoCropper = ({
                             className="flex cursor-pointer items-center text-white"
                         >
                             <X className="mr-1 h-4 w-4" />
-                            Remove
+                            {t("Remove", "সরান")}
                         </Button>
                     </div>
                 </div>
@@ -223,7 +225,7 @@ const LogoCropper = ({
 
                         <div className="flex items-center space-x-4">
                             <span className="text-sm text-gray-600">
-                                Rotate
+                                {t("Rotate", "ঘোরান")}
                             </span>
                             <Button
                                 type="button"
@@ -251,7 +253,7 @@ const LogoCropper = ({
                             className="flex items-center rounded-md px-4 py-2 text-white disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             <Crop className="mr-2 h-4 w-4" />
-                            Apply Crop
+                            {t("Apply Crop", "কাটা ছবি ব্যবহার করুন")}
                         </Button>
                         <Button
                             type="button"
@@ -259,7 +261,7 @@ const LogoCropper = ({
                             className="flex items-center rounded-md px-4 py-2 text-white"
                         >
                             <X className="mr-2 h-4 w-4" />
-                            Cancel
+                            {t("Cancel", "বাতিল")}
                         </Button>
                     </div>
                 </div>
@@ -267,10 +269,13 @@ const LogoCropper = ({
                 <div className="mt-2 rounded-lg border-2 border-dashed border-gray-300 p-8 text-center">
                     <Upload className="mx-auto mb-4 h-12 w-12 text-gray-400" />
                     <p className="mb-4 text-gray-600">
-                        Select a square logo image
+                        {t(
+                            "Select a square logo image",
+                            "চারকোনা একটি লোগোর ছবি দিন",
+                        )}
                     </p>
                     <p className="mb-4 text-sm text-gray-500">
-                        Recommended: 800×800px
+                        {t("Recommended: 800×800px", "ভালো মাপ: 800×800px")}
                     </p>
                     <input
                         ref={fileInputRef}
@@ -285,7 +290,7 @@ const LogoCropper = ({
                         className="inline-flex cursor-pointer items-center rounded-md bg-[var(--btn-base-color)] px-4 py-2 text-white hover:bg-[var(--btn-base-hover-color)]"
                     >
                         <Upload className="mr-2 h-4 w-4" />
-                        Select Logo
+                        {t("Select Logo", "লোগো বেছে নিন")}
                     </label>
                 </div>
             )}

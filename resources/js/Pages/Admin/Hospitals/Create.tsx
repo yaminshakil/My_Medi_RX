@@ -1,3 +1,4 @@
+import LocationFields from "@/Components/hospital/location-fields";
 import React, { useEffect, useState } from "react";
 import AppLayout from "@/Layouts/app-layout";
 import { Head, usePage, useForm, router } from "@inertiajs/react";
@@ -207,7 +208,6 @@ export default function Create(props) {
                                             onChange={onHandleChange}
                                             placeholder="Enter hospital email"
                                             type="email"
-                                            autoFocus
                                             required
                                         />
 
@@ -276,7 +276,6 @@ export default function Create(props) {
                                             value={data.registration_no}
                                             onChange={onHandleChange}
                                             placeholder="Enter hospital registration number"
-                                            autoFocus
                                             required
                                         />
 
@@ -391,21 +390,15 @@ export default function Create(props) {
                                     </div>
                                     <div className="space-y-2">
                                         <Label htmlFor="service_time">
-                                            Service Time
-                                            <span className="ml-1 text-destructive">
-                                                *
-                                            </span>
+                                            Opening hours
                                         </Label>
 
                                         <Input
-                                            type="datetime-local"
                                             id="service_time"
                                             name="service_time"
                                             value={data.service_time}
                                             onChange={onHandleChange}
-                                            placeholder="Enter service time"
-                                            autoFocus
-                                            required
+                                            placeholder="For example: Open 24 hours, or 8 AM to 10 PM"
                                         />
 
                                         {errors.service_time && (
@@ -449,53 +442,19 @@ export default function Create(props) {
                                         geographic information.
                                     </p>
                                 </div>
-                                <div className="grid gap-5 md:grid-cols-2">
-                                    {/* Website */}
-                                    <div className="space-y-2">
-                                        <Label htmlFor="hospital_url">
-                                            Latitude
-                                        </Label>
-
-                                        <Input
-                                            id="latitude"
-                                            name="latitude"
-                                            value={data.latitude}
-                                            onChange={onHandleChange}
-                                            placeholder="Enter Latitude"
-                                        />
-
-                                        {errors.latitude && (
-                                            <p className="text-sm text-destructive">
-                                                {errors.latitude}
-                                            </p>
-                                        )}
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="longitude">
-                                            Longitude
-                                            <span className="ml-1 text-destructive">
-                                                *
-                                            </span>
-                                        </Label>
-
-                                        <Input
-                                            id="longitude"
-                                            name="longitude"
-                                            value={data.longitude}
-                                            onChange={onHandleChange}
-                                            placeholder="Enter Longitude"
-                                            autoFocus
-                                            required
-                                        />
-
-                                        {errors.longitude && (
-                                            <p className="text-sm text-destructive">
-                                                {errors.longitude}
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-                                <div className="space-y-5">
+                                <LocationFields
+                                    latitude={data.latitude}
+                                    longitude={data.longitude}
+                                    errors={errors}
+                                    onChange={(latitude, longitude) =>
+                                        setData((current) => ({
+                                            ...current,
+                                            latitude,
+                                            longitude,
+                                        }))
+                                    }
+                                />
+                                <div className="mt-5 space-y-5">
                                     <div className="space-y-2">
                                         <Label htmlFor="address">
                                             Address

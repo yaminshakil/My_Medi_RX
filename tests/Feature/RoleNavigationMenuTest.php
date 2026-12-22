@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Doctor;
+use App\Models\Hospital;
 use App\Models\Menu;
 use App\Models\Patient;
 use App\Models\Pharmacy;
@@ -49,11 +50,11 @@ class RoleNavigationMenuTest extends TestCase
     public static function menus(): array
     {
         return [
-            'doctor'   => ['Doctor', ['/admin/dashboard', '/admin/appointments', '/admin/prescriptions', '/admin/patients', '/admin/chambers', '/admin/medical-specialties', '/admin/doctor/profile']],
-            'patient'  => ['Patient', ['/admin/dashboard', '/admin/appointments', '/admin/prescriptions', '/patient/medicines', '/patient/vaccinations', '/patient/blood-bank', '/patient/assistant', '/admin/pediatric-dose', '/patient/nearby', '/patient/records', '/patient/security', '/admin/pateint/profile']],
+            'doctor'   => ['Doctor', ['/admin/dashboard', '/admin/appointments', '/admin/prescriptions', '/admin/patients', '/admin/chambers', '/admin/medical-specialties', '/admin/doctor/profile', '/doctor/reports', '/doctor/attendance', '/admin/settings/devices']],
+            'patient'  => ['Patient', ['/admin/dashboard', '/admin/appointments', '/admin/prescriptions', '/patient/medicines', '/patient/vaccinations', '/patient/blood-bank', '/patient/assistant', '/admin/pediatric-dose', '/patient/nearby', '/patient/records', '/patient/security', '/patient/family', '/admin/pateint/profile']],
             'pharmacy' => ['Pharmacy', ['/admin/dashboard', '/admin/inventory']],
-            'hospital' => ['Hospital', ['/admin/dashboard']],
-            'admin'    => ['Admin', ['/admin/dashboard', '/admin/doctors', '/admin/medical-specialties', '/admin/patients', '/vaccination-schedules']],
+            'hospital' => ['Hospital', ['/admin/dashboard', '/admin/doctor-attendance', '/admin/hospitals', '/admin/hospital-appointments', '/admin/hospital-doctors', '/admin/hospital-prescriptions', '/blood-bank']],
+            'admin'    => ['Admin', ['/admin/dashboard', '/admin/doctors', '/admin/medical-specialties', '/admin/patients', '/vaccination-schedules', '/admin/doctor-attendance', '/admin/hospital-appointments', '/admin/hospital-doctors', '/admin/hospital-prescriptions', '/blood-bank']],
         ];
     }
 
@@ -64,6 +65,11 @@ class RoleNavigationMenuTest extends TestCase
     public function test_each_role_sees_its_own_links_and_every_one_opens(string $role, array $expected): void
     {
         $user = $this->userWithRole($role);
+
+        if ($role === 'Hospital') {
+            Hospital::factory()->ownedBy($user)->create();
+        }
+
         $links = $this->linksFor($user);
 
         $this->assertEqualsCanonicalizing($expected, $links);

@@ -1,3 +1,4 @@
+import LocationFields from "@/Components/hospital/location-fields";
 import React, { useEffect, useState } from "react";
 import AppLayout from "@/Layouts/app-layout";
 import { Head, usePage, useForm, router } from "@inertiajs/react";
@@ -52,15 +53,13 @@ export default function Edit(props) {
         division_id: hospital.data[0]?.division_id || "",
         sort_order: hospital.data[0]?.sort_order || "",
         status: hospital.data[0]?.status || 0,
-        prev_hospital_logo: hospital.data[0]?.hospital_logo || "",
         banner_url: null,
-        prev_banner_url: hospital.data[0]?.banner_url || "",
         banner_crop_data: hospital.data[0]?.banner_crop_data,
         registration_no: hospital.data[0]?.registration_no || "",
         service_time: hospital.data[0]?.service_time || "",
         organization_notice: hospital.data[0]?.organization_notice || "",
-        latitude: hospital.data[0]?.latitude || "00.000000",
-        longitude: hospital.data[0]?.longitude || "00.000000",
+        latitude: hospital.data[0]?.latitude || "",
+        longitude: hospital.data[0]?.longitude || "",
         verification_status: hospital.data[0]?.verification_status || "pending",
         verification_note: hospital.data[0]?.verification_note || "",
         hospital_email: hospital.data[0]?.hospital_email || "",
@@ -213,7 +212,6 @@ export default function Edit(props) {
                                             onChange={onHandleChange}
                                             placeholder="Enter hospital email"
                                             type="email"
-                                            autoFocus
                                             required
                                         />
 
@@ -282,7 +280,6 @@ export default function Edit(props) {
                                             value={data.registration_no}
                                             onChange={onHandleChange}
                                             placeholder="Enter hospital registration number"
-                                            autoFocus
                                             required
                                         />
 
@@ -398,7 +395,7 @@ export default function Edit(props) {
                                     {/* Website */}
                                     <div className="space-y-2">
                                         <Label htmlFor="service_time">
-                                            Service Time
+                                            Opening hours
                                         </Label>
 
                                         <Input
@@ -406,7 +403,7 @@ export default function Edit(props) {
                                             name="service_time"
                                             value={data.service_time}
                                             onChange={onHandleChange}
-                                            placeholder="Service Time"
+                                            placeholder="For example: Open 24 hours, or 8 AM to 10 PM"
                                         />
 
                                         {errors.service_time && (
@@ -430,54 +427,19 @@ export default function Edit(props) {
                                     </p>
                                 </div>
 
-                                <div className="grid gap-5 md:grid-cols-2">
-                                    {/* Website */}
-                                    <div className="space-y-2">
-                                        <Label htmlFor="hospital_url">
-                                            Latitude
-                                        </Label>
-
-                                        <Input
-                                            id="latitude"
-                                            name="latitude"
-                                            value={data.latitude}
-                                            onChange={onHandleChange}
-                                            placeholder="Enter Latitude"
-                                        />
-
-                                        {errors.latitude && (
-                                            <p className="text-sm text-destructive">
-                                                {errors.latitude}
-                                            </p>
-                                        )}
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="longitude">
-                                            Longitude
-                                            <span className="ml-1 text-destructive">
-                                                *
-                                            </span>
-                                        </Label>
-
-                                        <Input
-                                            id="longitude"
-                                            name="longitude"
-                                            value={data.longitude}
-                                            onChange={onHandleChange}
-                                            placeholder="Enter Longitude"
-                                            autoFocus
-                                            required
-                                        />
-
-                                        {errors.longitude && (
-                                            <p className="text-sm text-destructive">
-                                                {errors.longitude}
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="space-y-5">
+                                <LocationFields
+                                    latitude={data.latitude}
+                                    longitude={data.longitude}
+                                    errors={errors}
+                                    onChange={(latitude, longitude) =>
+                                        setData((current) => ({
+                                            ...current,
+                                            latitude,
+                                            longitude,
+                                        }))
+                                    }
+                                />
+                                <div className="mt-5 space-y-5">
                                     <div className="space-y-2">
                                         <Label htmlFor="address">
                                             Address

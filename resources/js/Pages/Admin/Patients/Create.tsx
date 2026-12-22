@@ -3,6 +3,7 @@ import { type BreadcrumbItem } from "@/types";
 import { Head, useForm } from "@inertiajs/react";
 import { FormEventHandler } from "react";
 import Form from "./Form";
+import { useText } from "@/lib/bilingual";
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -26,6 +27,7 @@ type PatientForm = {
 };
 
 export default function Create() {
+    const { t } = useText();
     const { data, setData, post, errors, processing } = useForm<PatientForm>({
         name: "",
         phone: "",
@@ -47,7 +49,7 @@ export default function Create() {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Patient Profile" />
+            <Head title={t("Patient Profile", "রোগীর প্রোফাইল")} />
             <div className="flex h-full flex-1 flex-col items-center gap-4 overflow-x-auto rounded-xl p-4">
                 <Form
                     data={data}

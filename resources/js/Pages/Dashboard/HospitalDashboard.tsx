@@ -1,9 +1,10 @@
 import Panel from "@/Components/dashboard/Panel";
 import StatCard from "@/Components/dashboard/StatCard";
+import { Button } from "@/Components/ui/button";
 import AppLayout from "@/Layouts/app-layout";
 import { cn } from "@/lib/utils";
 import { type BreadcrumbItem } from "@/types";
-import { Head, usePoll } from "@inertiajs/react";
+import { Head, Link, usePoll } from "@inertiajs/react";
 import {
     BadgeCheck,
     Building2,
@@ -29,6 +30,7 @@ type Hospital = {
     email: string | null;
     phone: string | null;
     verificationStatus: string;
+    setupUrl: string | null;
 };
 
 type Chamber = {
@@ -235,6 +237,34 @@ export default function HospitalDashboard({
                     )}
                 </section>
 
+                {(!hospital || hospital.setupUrl) && (
+                    <Panel
+                        title={
+                            hospital
+                                ? "Finish your verification"
+                                : "Register your hospital"
+                        }
+                    >
+                        <p className="text-sm text-muted-foreground">
+                            {hospital
+                                ? "Upload your medical licence and health authority approval. The hospital tools open as soon as an administrator approves them."
+                                : "Enter the hospital's details and place on the map, then upload its licences. An administrator reviews them."}
+                        </p>
+                        <Button asChild className="mt-4">
+                            <Link
+                                href={
+                                    hospital?.setupUrl ??
+                                    route("hospital.create")
+                                }
+                            >
+                                {hospital
+                                    ? "Open verification"
+                                    : "Register hospital"}
+                            </Link>
+                        </Button>
+                    </Panel>
+                )}
+
                 {live && (
                     <LiveOverview
                         live={live}
@@ -242,107 +272,109 @@ export default function HospitalDashboard({
                     />
                 )}
 
-                <section className="rounded-2xl border border-sidebar-border/70 bg-white shadow-sm dark:border-sidebar-border dark:bg-neutral-900">
-                    <div className="flex flex-col gap-1 border-b border-sidebar-border/70 px-5 py-4 dark:border-sidebar-border sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <h2 className="text-lg font-semibold text-foreground">
-                                Chambers and doctors
-                            </h2>
-                            <p className="text-sm text-muted-foreground">
-                                Doctors connected to your hospital through their
-                                chambers.
-                            </p>
+                {hospital && !hospital.setupUrl && (
+                    <section className="rounded-2xl border border-sidebar-border/70 bg-white shadow-sm dark:border-sidebar-border dark:bg-neutral-900">
+                        <div className="flex flex-col gap-1 border-b border-sidebar-border/70 px-5 py-4 dark:border-sidebar-border sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <h2 className="text-lg font-semibold text-foreground">
+                                    Chambers and doctors
+                                </h2>
+                                <p className="text-sm text-muted-foreground">
+                                    Doctors connected to your hospital through
+                                    their chambers.
+                                </p>
+                            </div>
+                            <span className="text-sm text-muted-foreground">
+                                {chambers.length} chambers
+                            </span>
                         </div>
-                        <span className="text-sm text-muted-foreground">
-                            {chambers.length} chambers
-                        </span>
-                    </div>
 
-                    {chambers.length > 0 ? (
-                        <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-3">
-                            {chambers.map((chamber) => (
-                                <article
-                                    key={chamber.id}
-                                    className="rounded-xl border border-sidebar-border/70 p-4 dark:border-sidebar-border"
-                                >
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div className="flex min-w-0 items-center gap-3">
-                                            <div className="rounded-lg bg-teal-50 p-2.5 text-teal-700 dark:bg-teal-950 dark:text-teal-300">
-                                                <Stethoscope
-                                                    className="size-5"
+                        {chambers.length > 0 ? (
+                            <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-3">
+                                {chambers.map((chamber) => (
+                                    <article
+                                        key={chamber.id}
+                                        className="rounded-xl border border-sidebar-border/70 p-4 dark:border-sidebar-border"
+                                    >
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="flex min-w-0 items-center gap-3">
+                                                <div className="rounded-lg bg-teal-50 p-2.5 text-teal-700 dark:bg-teal-950 dark:text-teal-300">
+                                                    <Stethoscope
+                                                        className="size-5"
+                                                        aria-hidden="true"
+                                                    />
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <h3 className="truncate font-semibold text-foreground">
+                                                        {chamber.name}
+                                                    </h3>
+                                                    <p className="mt-0.5 truncate text-sm text-muted-foreground">
+                                                        {chamber.doctor?.name ??
+                                                            "Doctor not assigned"}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <span
+                                                className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
+                                                    chamber.isActive
+                                                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                                                        : "bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
+                                                }`}
+                                            >
+                                                {chamber.isActive
+                                                    ? "Active"
+                                                    : "Inactive"}
+                                            </span>
+                                        </div>
+
+                                        <div className="mt-4 flex flex-col gap-2 border-t border-sidebar-border/70 pt-3 text-sm text-muted-foreground dark:border-sidebar-border">
+                                            <p className="flex items-start gap-2">
+                                                <MapPin
+                                                    className="mt-0.5 size-4 shrink-0"
                                                     aria-hidden="true"
                                                 />
-                                            </div>
-                                            <div className="min-w-0">
-                                                <h3 className="truncate font-semibold text-foreground">
-                                                    {chamber.name}
-                                                </h3>
-                                                <p className="mt-0.5 truncate text-sm text-muted-foreground">
-                                                    {chamber.doctor?.name ??
-                                                        "Doctor not assigned"}
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <span
-                                            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
-                                                chamber.isActive
-                                                    ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                                                    : "bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
-                                            }`}
-                                        >
-                                            {chamber.isActive
-                                                ? "Active"
-                                                : "Inactive"}
-                                        </span>
-                                    </div>
-
-                                    <div className="mt-4 flex flex-col gap-2 border-t border-sidebar-border/70 pt-3 text-sm text-muted-foreground dark:border-sidebar-border">
-                                        <p className="flex items-start gap-2">
-                                            <MapPin
-                                                className="mt-0.5 size-4 shrink-0"
-                                                aria-hidden="true"
-                                            />
-                                            <span>
-                                                {[chamber.address, chamber.city]
-                                                    .filter(Boolean)
-                                                    .join(", ") ||
-                                                    "No address provided"}
-                                            </span>
-                                        </p>
-                                        {chamber.doctor?.email && (
-                                            <p className="truncate pl-6">
-                                                {chamber.doctor.email}
+                                                <span>
+                                                    {[
+                                                        chamber.address,
+                                                        chamber.city,
+                                                    ]
+                                                        .filter(Boolean)
+                                                        .join(", ") ||
+                                                        "No address provided"}
+                                                </span>
                                             </p>
-                                        )}
-                                        <p className="pl-6 font-medium text-foreground">
-                                            {formatFee(chamber.fee)}{" "}
-                                            consultation fee
-                                        </p>
-                                    </div>
-                                </article>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="flex flex-col items-center px-6 py-12 text-center">
-                            <div className="rounded-full bg-teal-50 p-3 text-teal-700 dark:bg-teal-950 dark:text-teal-300">
-                                <Building2
-                                    className="size-6"
-                                    aria-hidden="true"
-                                />
+                                            {chamber.doctor?.email && (
+                                                <p className="truncate pl-6">
+                                                    {chamber.doctor.email}
+                                                </p>
+                                            )}
+                                            <p className="pl-6 font-medium text-foreground">
+                                                {formatFee(chamber.fee)}{" "}
+                                                consultation fee
+                                            </p>
+                                        </div>
+                                    </article>
+                                ))}
                             </div>
-                            <h3 className="mt-4 font-semibold text-foreground">
-                                {hospital
-                                    ? "No chambers linked yet"
-                                    : "Hospital profile not found"}
-                            </h3>
-                            <p className="mt-1 max-w-md text-sm text-muted-foreground">
-                                {hospital
-                                    ? "Once doctors are connected to your hospital, their chambers will appear here."
-                                    : "Ask your administrator to link a hospital profile to your account."}
-                            </p>
-                        </div>
-                    )}
-                </section>
+                        ) : (
+                            <div className="flex flex-col items-center px-6 py-12 text-center">
+                                <div className="rounded-full bg-teal-50 p-3 text-teal-700 dark:bg-teal-950 dark:text-teal-300">
+                                    <Building2
+                                        className="size-6"
+                                        aria-hidden="true"
+                                    />
+                                </div>
+                                <h3 className="mt-4 font-semibold text-foreground">
+                                    No doctors yet
+                                </h3>
+                                <p className="mt-1 max-w-md text-sm text-muted-foreground">
+                                    Add your doctors by BMDC number on the
+                                    Hospital Doctors page.
+                                </p>
+                            </div>
+                        )}
+                    </section>
+                )}
             </main>
         </AppLayout>
     );
@@ -401,7 +433,7 @@ function LiveOverview({
                     title="On duty today"
                     actions={
                         <span className="text-xs text-muted-foreground">
-                            From the duty roster
+                            From the roster and visiting hours
                         </span>
                     }
                     bodyClassName="p-0"

@@ -1,6 +1,7 @@
 import InputError from "@/Components/input-error";
 import { Input } from "@/Components/ui/input";
 import { Label } from "@/Components/ui/label";
+import { useText } from "@/lib/bilingual";
 
 /** Same clean-up the server does: " a 12345 " becomes "A-12345". */
 export function formatBmdc(value: string): string {
@@ -23,9 +24,13 @@ export default function BmdcNumberField({
     error,
     disabled,
 }: Props) {
+    const { t } = useText();
+
     return (
         <div className="grid gap-2">
-            <Label htmlFor="registration_no">BMDC registration number</Label>
+            <Label htmlFor="registration_no">
+                {t("BMDC registration number", "বিএমডিসি নিবন্ধন নম্বর")}
+            </Label>
             <Input
                 id="registration_no"
                 type="text"
@@ -34,7 +39,7 @@ export default function BmdcNumberField({
                 onChange={(e) => onChange(e.target.value)}
                 onBlur={(e) => onChange(formatBmdc(e.target.value))}
                 disabled={disabled}
-                placeholder="e.g. A-12345"
+                placeholder={t("e.g. A-12345", "যেমন A-12345")}
                 aria-invalid={!!error}
                 aria-describedby="registration_no_hint"
             />
@@ -42,10 +47,10 @@ export default function BmdcNumberField({
                 id="registration_no_hint"
                 className="text-xs text-muted-foreground"
             >
-                As printed on the Bangladesh Medical &amp; Dental Council
-                certificate: <strong>A-</strong> and digits for doctors (e.g.
-                A-12345), <strong>B-</strong> and digits for dentists (e.g.
-                B-1234).
+                {t(
+                    "As printed on the Bangladesh Medical & Dental Council certificate: A- and digits for doctors (e.g. A-12345), B- and digits for dentists (e.g. B-1234).",
+                    "বাংলাদেশ মেডিকেল ও ডেন্টাল কাউন্সিলের সনদে যেমন আছে: চিকিৎসকের জন্য A- ও সংখ্যা (যেমন A-12345), দন্ত চিকিৎসকের জন্য B- ও সংখ্যা (যেমন B-1234)।",
+                )}
             </p>
             <InputError message={error} />
         </div>

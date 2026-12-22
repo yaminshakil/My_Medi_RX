@@ -90,6 +90,23 @@ type Report = {
     trend: TrendRow[];
     doctors: DoctorRow[];
     departments: DepartmentRow[];
+    blood: {
+        group: string;
+        component: string;
+        in_stock: number;
+        collected: number;
+        issued: number;
+        discarded: number;
+        expired: number;
+    }[];
+    attendance: {
+        doctor_id: number;
+        name: string;
+        days: number;
+        visits: number;
+        hours: number;
+        open: number;
+    }[];
 };
 
 type Filters = {
@@ -519,6 +536,60 @@ export default function HospitalReports({
                                 ])}
                                 keys={report.departments.map(
                                     (row) => row.department_id ?? "unassigned",
+                                )}
+                            />
+                        </Panel>
+
+                        <Panel title="Blood bank" bodyClassName="p-0">
+                            <ReportTable
+                                empty="No blood units in this period."
+                                headers={[
+                                    "Blood group",
+                                    "Component",
+                                    "In stock now",
+                                    "Collected",
+                                    "Issued",
+                                    "Discarded",
+                                    "Expired",
+                                ]}
+                                rows={report.blood.map((row) => [
+                                    <span className="font-medium text-foreground">
+                                        {row.group}
+                                    </span>,
+                                    row.component,
+                                    row.in_stock,
+                                    row.collected,
+                                    row.issued,
+                                    row.discarded,
+                                    row.expired,
+                                ])}
+                                keys={report.blood.map(
+                                    (row) => `${row.group} ${row.component}`,
+                                )}
+                            />
+                        </Panel>
+
+                        <Panel title="Doctor attendance" bodyClassName="p-0">
+                            <ReportTable
+                                empty="No check-ins in this period."
+                                headers={[
+                                    "Doctor",
+                                    "Days",
+                                    "Check-ins",
+                                    "Hours",
+                                    "Not checked out",
+                                ]}
+                                rows={report.attendance.map((row) => [
+                                    <span className="font-medium text-foreground">
+                                        {row.name}
+                                    </span>,
+                                    row.days,
+                                    row.visits,
+                                    row.hours,
+                                    row.open,
+                                ])}
+                                keys={report.attendance.map(
+                                    (row) => row.doctor_id,
                                 )}
                             />
                         </Panel>

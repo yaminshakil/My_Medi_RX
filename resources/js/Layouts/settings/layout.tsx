@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { type NavItem } from "@/types";
 import { Link } from "@inertiajs/react";
 import { type PropsWithChildren } from "react";
+import { useText } from "@/lib/bilingual";
+import { useWord } from "@/lib/words";
 
 const sidebarNavItems: NavItem[] = [
     {
@@ -18,6 +20,11 @@ const sidebarNavItems: NavItem[] = [
         icon: null,
     },
     {
+        title: "Fingerprint sign-in",
+        href: route("devices.index"),
+        icon: null,
+    },
+    {
         title: "Appearance",
         href: route("appearance"),
         icon: null,
@@ -25,6 +32,8 @@ const sidebarNavItems: NavItem[] = [
 ];
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
+    const { t } = useText();
+    const word = useWord();
     // When server-side rendering, we only render the layout on the client...
     if (typeof window === "undefined") {
         return null;
@@ -35,8 +44,11 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     return (
         <div className="px-4 py-6">
             <Heading
-                title="Settings"
-                description="Manage your profile and account settings"
+                title={t("Settings", "সেটিংস")}
+                description={t(
+                    "Manage your profile and account settings",
+                    "আপনার প্রোফাইল ও অ্যাকাউন্ট সেটিংস",
+                )}
             />
 
             <div className="flex flex-col space-y-8 lg:flex-row lg:space-y-0 lg:space-x-12">
@@ -53,7 +65,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                 })}
                             >
                                 <Link href={item.href} prefetch>
-                                    {item.title}
+                                    {word(item.title)}
                                 </Link>
                             </Button>
                         ))}

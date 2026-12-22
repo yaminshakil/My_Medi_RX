@@ -106,7 +106,7 @@ class OpdQueueTest extends TestCase
         $patient = Patient::factory()->create();
 
         $this->actingAs($owner)
-            ->post('/admin/opd-queue/walk-in', ['chamber_id' => $chamber->id, 'patient_id' => $patient->id, 'priority' => 'urgent', 'notes' => 'High fever'])
+            ->post('/admin/opd-queue/walk-in', ['chamber_id' => $chamber->id, 'patient_id' => $patient->uuid, 'priority' => 'urgent', 'notes' => 'High fever'])
             ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('queue_tokens', [
@@ -119,7 +119,7 @@ class OpdQueueTest extends TestCase
         ]);
 
         $this->actingAs($owner)
-            ->post('/admin/opd-queue/walk-in', ['chamber_id' => $chamber->id, 'patient_id' => $patient->id])
+            ->post('/admin/opd-queue/walk-in', ['chamber_id' => $chamber->id, 'patient_id' => $patient->uuid])
             ->assertSessionHasErrors(['patient_id' => 'This patient is already in this doctor\'s queue.']);
     }
 
@@ -128,7 +128,7 @@ class OpdQueueTest extends TestCase
         [$owner] = $this->hospitalAccount();
 
         $this->actingAs($owner)
-            ->post('/admin/opd-queue/walk-in', ['chamber_id' => DoctorChamber::factory()->create()->id, 'patient_id' => Patient::factory()->create()->id])
+            ->post('/admin/opd-queue/walk-in', ['chamber_id' => DoctorChamber::factory()->create()->id, 'patient_id' => Patient::factory()->create()->uuid])
             ->assertSessionHasErrors(['chamber_id' => 'Choose a doctor who sees patients at this hospital.']);
     }
 

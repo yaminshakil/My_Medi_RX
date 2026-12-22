@@ -46,9 +46,9 @@ class PrescriptionService
         return $this->prescriptionRepo->createPrescription($patient_id, $appointment_id);
     }
 
-    public function getAllMedicine()
+    public function getAllMedicine(?string $search = null)
     {
-        return $this->prescriptionRepo->getAllMedicine();
+        return $this->prescriptionRepo->getAllMedicine($search);
     }
 
     public function searchPatients(?string $search, ?int $patientId = null)

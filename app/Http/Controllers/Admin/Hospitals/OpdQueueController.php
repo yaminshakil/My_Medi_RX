@@ -96,7 +96,7 @@ class OpdQueueController extends Controller
         $token = $this->queue->walkIn(
             $hospital,
             DoctorChamber::query()->findOrFail($request->integer('chamber_id')),
-            Patient::query()->findOrFail($request->integer('patient_id')),
+            Patient::query()->where('uuid', $request->string('patient_id'))->firstOrFail(),
             $request->user(),
             $request->input('priority', QueueToken::PRIORITY_NORMAL),
             $request->input('notes'),

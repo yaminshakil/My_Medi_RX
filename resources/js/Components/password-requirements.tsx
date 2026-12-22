@@ -1,5 +1,7 @@
 import { cn } from "@/lib/utils";
 import { Check, Circle } from "lucide-react";
+import { useText } from "@/lib/bilingual";
+import { useWord } from "@/lib/words";
 
 /**
  * The same checks the server applies (App\Providers\AppServiceProvider,
@@ -50,14 +52,16 @@ export default function PasswordRequirements({
     tone = "default",
     className,
 }: Props) {
+    const { t } = useText();
+    const word = useWord();
     const checks = PASSWORD_RULES.map((rule) => ({
-        label: rule.label,
+        label: word(rule.label),
         met: rule.test(password),
     }));
 
     if (confirmation !== undefined && confirmation !== "") {
         checks.push({
-            label: "Both passwords match",
+            label: t("Both passwords match", "দুটি পাসওয়ার্ড মিলেছে"),
             met: password !== "" && password === confirmation,
         });
     }
@@ -81,7 +85,7 @@ export default function PasswordRequirements({
                     tone === "onDark" ? "text-white" : "text-foreground",
                 )}
             >
-                Your password must contain:
+                {t("Your password must contain:", "পাসওয়ার্ডে থাকতে হবে:")}
             </p>
             <ul className="grid gap-0.5" aria-live="polite">
                 {checks.map((check) => (
@@ -103,14 +107,17 @@ export default function PasswordRequirements({
                         <span>
                             {check.label}
                             <span className="sr-only">
-                                {check.met ? " (done)" : " (not yet)"}
+                                {check.met
+                                    ? t("(done)", "(হয়েছে)")
+                                    : t("(not yet)", "(এখনো নয়)")}
                             </span>
                         </span>
                     </li>
                 ))}
             </ul>
             <span className="sr-only">
-                {metCount} of {checks.length} requirements met.
+                {metCount} {t("of", "/")} {checks.length}{" "}
+                {t("requirements met.", "টি শর্ত পূরণ হয়েছে।")}
             </span>
         </div>
     );

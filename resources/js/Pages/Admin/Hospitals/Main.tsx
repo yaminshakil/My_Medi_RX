@@ -249,22 +249,20 @@ export default function Index({ hospital }) {
                             : "badge--warning capitalize"
                     }`}
                 >
-                    {item.verification_status}
+                    {item.verification_status?.replace("_", " ")}
                 </span>
             ),
         },
         {
             key: "verification_url",
-            label: "Website",
+            label: "Documents",
             render: (item) =>
                 item.verification_url ? (
                     <a
                         href={item.verification_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
                         className="text-primary hover:underline"
                     >
-                        Verify
+                        Open verification
                     </a>
                 ) : (
                     "-"
@@ -278,7 +276,6 @@ export default function Index({ hospital }) {
             href: route("hospital.index"),
         },
     ];
-    console.log(hospital);
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Hospitals" />

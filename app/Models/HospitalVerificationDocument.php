@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Storage;
 
 class HospitalVerificationDocument extends Model
 {
@@ -28,8 +27,11 @@ class HospitalVerificationDocument extends Model
         'verified_at' => 'datetime',
     ];
 
+    protected $hidden = ['document_path'];
+
     protected $appends = [
         'document_url',
+        'document_type_label',
     ];
 
     public function hospital(): BelongsTo
@@ -42,10 +44,14 @@ class HospitalVerificationDocument extends Model
         return $this->belongsTo(User::class, 'verified_by');
     }
 
-    public function getDocumentUrlAttribute(): ?string
+    /** Licences are private: the link checks who is asking. */
+    public function getDocumentUrlAttribute(): string
     {
-        return $this->document_path
-            ? Storage::url($this->document_path)
-            : null;
+        return route('hospital.verification.documents.file', $this->id);
+    }
+
+    public function getDocumentTypeLabelAttribute(): string
+    {
+        return config("hospital.document_types.{$this->document_type}", $this->document_type);
     }
 }

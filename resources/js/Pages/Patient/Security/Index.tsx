@@ -10,7 +10,12 @@ import {
 import { Button } from "@/Components/ui/button";
 import AppLayout from "@/Layouts/app-layout";
 import { useText } from "@/lib/bilingual";
-import { addDevice, hasDeviceLock, wasCancelled } from "@/lib/passkey";
+import {
+    addDevice,
+    hasDeviceLock,
+    thisDevice,
+    wasCancelled,
+} from "@/lib/passkey";
 import { problem } from "@/lib/patient-api";
 import { Head, router } from "@inertiajs/react";
 import { Fingerprint } from "lucide-react";
@@ -24,22 +29,6 @@ type Device = {
 };
 
 type Props = { locked: boolean; minutes: number; devices: Device[] };
-
-const DEVICE_NAMES: [RegExp, string][] = [
-    [/iPhone/, "iPhone"],
-    [/iPad/, "iPad"],
-    [/Android/, "Android"],
-    [/Windows/, "Windows"],
-    [/Mac/, "Mac"],
-];
-
-function thisDevice(): string {
-    return (
-        DEVICE_NAMES.find(([pattern]) =>
-            pattern.test(navigator.userAgent),
-        )?.[1] ?? "Device"
-    );
-}
 
 export default function Security({ locked, minutes, devices }: Props) {
     const text = useText();

@@ -6,6 +6,7 @@ import { Label } from "@/Components/ui/label";
 import { Textarea } from "@/Components/ui/textarea";
 import { router } from "@inertiajs/react";
 import { Select } from "antd";
+import { useText } from "@/lib/bilingual";
 
 export default function Form({
     data,
@@ -16,6 +17,7 @@ export default function Form({
     submitTitle,
     initialImage,
 }) {
+    const { t } = useText();
     const bloodgroup = [
         { value: "A+", label: "A+" },
         { value: "A-", label: "A-" },
@@ -28,16 +30,16 @@ export default function Form({
     ];
 
     const options = [
-        { label: "Male", value: "male" },
-        { label: "Female", value: "female" },
-        { label: "Other", value: "other" },
+        { label: t("Male", "পুরুষ"), value: "male" },
+        { label: t("Female", "মহিলা"), value: "female" },
+        { label: t("Other", "অন্যান্য"), value: "other" },
     ];
 
     const maritalstatusoptions = [
-        { label: "Single", value: "single" },
-        { label: "Married", value: "married" },
-        { label: "Divorced", value: "divorced" },
-        { label: "Widowed", value: "widowed" },
+        { label: t("Single", "অবিবাহিত"), value: "single" },
+        { label: t("Married", "বিবাহিত"), value: "married" },
+        { label: t("Divorced", "তালাকপ্রাপ্ত"), value: "divorced" },
+        { label: t("Widowed", "বিধবা/বিপত্নীক"), value: "widowed" },
     ];
 
     const onHandleChange = (event) => {
@@ -54,26 +56,26 @@ export default function Form({
     };
 
     const calculateAge = (dob: string): number => {
-    if (!dob) return 0;
+        if (!dob) return 0;
 
-    const birthDate = new Date(dob);
-    const today = new Date();
+        const birthDate = new Date(dob);
+        const today = new Date();
 
-    if (birthDate > today) return 0;
+        if (birthDate > today) return 0;
 
-    let age = today.getFullYear() - birthDate.getFullYear();
+        let age = today.getFullYear() - birthDate.getFullYear();
 
-    const monthDiff = today.getMonth() - birthDate.getMonth();
+        const monthDiff = today.getMonth() - birthDate.getMonth();
 
-    if (
-        monthDiff < 0 ||
-        (monthDiff === 0 && today.getDate() < birthDate.getDate())
-    ) {
-        age--;
-    }
+        if (
+            monthDiff < 0 ||
+            (monthDiff === 0 && today.getDate() < birthDate.getDate())
+        ) {
+            age--;
+        }
 
-    return age;
-};
+        return age;
+    };
 
     return (
         <form
@@ -83,11 +85,13 @@ export default function Form({
         >
             <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-3">
                 <h1 className="col-span-1 text-left text-xl font-extrabold md:col-span-3">
-                    Profile
+                    {t("Profile", "প্রোফাইল")}
                 </h1>
                 {/* Left Column - Profile Image */}
                 <div className="flex flex-col items-center gap-4 rounded-lg border p-4">
-                    <Label htmlFor="profile_image">Profile Image</Label>
+                    <Label htmlFor="profile_image">
+                        {t("Profile Image", "প্রোফাইলের ছবি")}
+                    </Label>
                     <LogoCropper
                         data={data}
                         setData={setData}
@@ -103,12 +107,12 @@ export default function Form({
                 <div className="flex flex-col gap-4 rounded-lg border p-4">
                     <div>
                         <Label className="block text-sm font-medium text-gray-700 after:text-red-500 after:content-['*']">
-                            Name
+                            {t("Name", "নাম")}
                         </Label>
                         <Input
                             type="text"
                             name="name"
-                            placeholder="Name"
+                            placeholder={t("Name", "নাম")}
                             value={data.name}
                             onChange={onHandleChange}
                             className="w-full border p-2"
@@ -124,12 +128,12 @@ export default function Form({
                     </div>
                     <div>
                         <Label className="block text-sm font-medium text-gray-700 after:text-red-500 after:content-['*']">
-                            Phone
+                            {t("Phone", "ফোন")}
                         </Label>
                         <Input
                             type="text"
                             name="phone"
-                            placeholder="Phone"
+                            placeholder={t("Phone", "ফোন")}
                             value={data.phone}
                             onChange={onHandleChange}
                             className="w-full border p-2"
@@ -146,12 +150,12 @@ export default function Form({
 
                     <div>
                         <Label className="block text-sm font-medium text-gray-700 after:text-red-500 after:content-['*']">
-                            Email
+                            {t("Email", "ইমেইল")}
                         </Label>
                         <Input
                             type="text"
                             name="email"
-                            placeholder="Email"
+                            placeholder={t("Email", "ইমেইল")}
                             value={data.email}
                             onChange={onHandleChange}
                             className="w-full border p-2"
@@ -168,10 +172,10 @@ export default function Form({
 
                     <div>
                         <Label className="block text-sm font-medium text-gray-700 after:text-red-500 after:content-['*']">
-                            Gender
+                            {t("Gender", "লিঙ্গ")}
                         </Label>
                         <Select
-                            placeholder="Select Gender"
+                            placeholder={t("Select Gender", "লিঙ্গ বেছে নিন")}
                             showSearch
                             optionFilterProp="label"
                             disabled={processing}
@@ -190,10 +194,13 @@ export default function Form({
 
                     <div>
                         <Label className="block text-sm font-medium text-gray-700">
-                            Blood Group
+                            {t("Blood Group", "রক্তের গ্রুপ")}
                         </Label>
                         <Select
-                            placeholder="Select Blood Group"
+                            placeholder={t(
+                                "Select Blood Group",
+                                "রক্তের গ্রুপ বেছে নিন",
+                            )}
                             optionFilterProp="label"
                             disabled={processing}
                             value={data.blood_group || undefined}
@@ -214,10 +221,13 @@ export default function Form({
                 <div className="flex flex-col gap-4 rounded-lg border p-4">
                     <div>
                         <Label className="block text-sm font-medium text-gray-700">
-                            Marital status
+                            {t("Marital status", "বৈবাহিক অবস্থা")}
                         </Label>
                         <Select
-                            placeholder="Select Marital status"
+                            placeholder={t(
+                                "Select Marital status",
+                                "বৈবাহিক অবস্থা বেছে নিন",
+                            )}
                             optionFilterProp="label"
                             disabled={processing}
                             value={data.marital_status || undefined}
@@ -235,12 +245,12 @@ export default function Form({
 
                     <div>
                         <Label className="block text-sm font-medium text-gray-700">
-                            Address
+                            {t("Address", "ঠিকানা")}
                         </Label>
                         <Textarea
                             name="address"
                             className="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                            placeholder="Address"
+                            placeholder={t("Address", "ঠিকানা")}
                             rows="3"
                             value={data.address}
                             onChange={(e) => setData("address", e.target.value)}
@@ -252,13 +262,13 @@ export default function Form({
                     </div>
                     <div>
                         <Label className="block text-sm font-medium text-gray-700">
-                            City
+                            {t("City", "শহর")}
                         </Label>
                         <Input
                             type="text"
                             name="city"
                             className="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                            placeholder="City"
+                            placeholder={t("City", "শহর")}
                             value={data.city}
                             onChange={onHandleChange}
                             disabled={processing}
@@ -274,7 +284,7 @@ export default function Form({
                             htmlFor="date_of_birth"
                             className="after:text-red-500 after:content-['*']"
                         >
-                            Date of Birth
+                            {t("Date of Birth", "জন্ম তারিখ")}
                         </Label>
                         <Input
                             id="date_of_birth"
@@ -304,7 +314,7 @@ export default function Form({
                             htmlFor="age"
                             className="after:text-red-500 after:content-['*']"
                         >
-                            Age
+                            {t("Age", "বয়স")}
                         </Label>
                         <Input
                             id="age"

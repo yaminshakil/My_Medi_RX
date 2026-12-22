@@ -1,3 +1,4 @@
+import { useText } from "@/lib/bilingual";
 import { Select } from "antd";
 
 const { Option, OptGroup } = Select;
@@ -19,12 +20,14 @@ interface Props {
 }
 
 export default function SpecialtiesSelect({ groups, value, onChange }: Props) {
+    const { t } = useText();
+
     return (
         <Select
             mode="multiple"
             value={value}
             onChange={onChange}
-            placeholder="Select Specialties"
+            placeholder={t("Select specialties", "বিশেষত্ব বেছে নিন")}
             style={{ width: "100%" }}
             optionLabelProp="label"
             showSearch

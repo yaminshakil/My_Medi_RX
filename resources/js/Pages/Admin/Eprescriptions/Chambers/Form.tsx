@@ -1,3 +1,4 @@
+import { useWord } from "@/lib/words";
 import FormFooter from "@/Components/Form/FormFooter";
 import InputError from "@/Components/input-error";
 import LogoCropper from "@/Components/LogoCropper";
@@ -16,6 +17,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/Components/ui/select";
+import { useText } from "@/lib/bilingual";
 
 export default function Form({
     data,
@@ -28,6 +30,8 @@ export default function Form({
     initialImage,
     hospitals,
 }) {
+    const { t } = useText();
+    const word = useWord();
     // handle change for a specific row
     const [loadingHospitals, setLoadingHospitals] = useState(false);
     const handleChange = (index, field, value) => {
@@ -91,14 +95,14 @@ export default function Form({
             <div className="grid w-full grid-cols-1 gap-6 md:grid-cols-2">
                 <h1 className="col-span-1 items-start !text-left font-extrabold md:col-span-3">
                     {" "}
-                    {heading}
+                    {word(heading)}
                 </h1>
                 <div className="flex flex-col items-center gap-4 rounded-lg border p-4">
                     <h2 className="col-span-3 mb-2 text-left text-xl font-extrabold">
-                        Chamber Info
+                        {t("Chamber Info", "চেম্বারের তথ্য")}
                     </h2>
                     <div className="w-[300px]">
-                        <Label>Chamber Logo</Label>
+                        <Label>{t("Chamber Logo", "চেম্বারের লোগো")}</Label>
                         <LogoCropper
                             data={data}
                             setData={setData}
@@ -115,7 +119,7 @@ export default function Form({
                             htmlFor="name"
                             className="block text-sm font-medium text-gray-700 after:text-red-500 after:content-['*']"
                         >
-                            Name
+                            {t("Name", "নাম")}
                         </Label>
                         <Input
                             id="name"
@@ -126,18 +130,23 @@ export default function Form({
                             required
                             autoComplete="name"
                             tabIndex={1}
-                            placeholder="Name"
+                            placeholder={t("Name", "নাম")}
                             disabled={processing}
                         />
                         {data.name == "" && errors.name && (
                             <InputError
                                 className="mt-2 text-red-700"
-                                message="Name field is required"
+                                message={t(
+                                    "Name field is required",
+                                    "নাম দিতে হবে",
+                                )}
                             />
                         )}
                     </div>
                     <div className="mt-4 w-full">
-                        <Label htmlFor="hospital_type_id">Hospital</Label>
+                        <Label htmlFor="hospital_type_id">
+                            {t("Hospital", "হাসপাতাল")}
+                        </Label>
 
                         <Select
                             value={data.hospital_id?.toString() ?? ""}
@@ -147,8 +156,14 @@ export default function Form({
                                 <SelectValue
                                     placeholder={
                                         loadingHospitals
-                                            ? "Loading hospital ..."
-                                            : "Select Hospital"
+                                            ? t(
+                                                  "Loading hospital ...",
+                                                  "হাসপাতাল আনা হচ্ছে…",
+                                              )
+                                            : t(
+                                                  "Select Hospital",
+                                                  "হাসপাতাল বেছে নিন",
+                                              )
                                     }
                                 />
                             </SelectTrigger>
@@ -176,7 +191,7 @@ export default function Form({
                             htmlFor="city"
                             className="block text-sm font-medium text-gray-700 after:text-red-500 after:content-['*']"
                         >
-                            City
+                            {t("City", "শহর")}
                         </Label>
                         <div className="flex w-full items-center gap-2">
                             <div className="flex-1">
@@ -189,7 +204,7 @@ export default function Form({
                                     required
                                     autoComplete="city"
                                     tabIndex={2}
-                                    placeholder="City"
+                                    placeholder={t("City", "শহর")}
                                     disabled={processing}
                                 />
                             </div>
@@ -207,7 +222,7 @@ export default function Form({
                             htmlFor="address"
                             className="block text-sm font-medium text-gray-700 after:text-red-500 after:content-['*']"
                         >
-                            Address
+                            {t("Address", "ঠিকানা")}
                         </Label>
                         <div className="flex w-full items-center gap-2">
                             <div className="flex-1">
@@ -218,7 +233,7 @@ export default function Form({
                                         setData("address", e.target.value)
                                     }
                                     disabled={processing}
-                                    placeholder="Address"
+                                    placeholder={t("Address", "ঠিকানা")}
                                     tabIndex={3}
                                 />
                             </div>
@@ -235,7 +250,7 @@ export default function Form({
                             htmlFor="fee"
                             className="block text-sm font-medium text-gray-700 after:text-red-500 after:content-['*']"
                         >
-                            Fee
+                            {t("Fee", "ফি")}
                         </Label>
                         <Input
                             id="fee"
@@ -259,7 +274,7 @@ export default function Form({
                             htmlFor="followup_fee"
                             className="block text-sm font-medium text-gray-700 after:text-red-500 after:content-['*']"
                         >
-                            Followup Fee
+                            {t("Followup Fee", "ফলো-আপ ফি")}
                         </Label>
                         <Input
                             id="followup_fee"
@@ -282,7 +297,7 @@ export default function Form({
                             htmlFor="report_fee"
                             className="block text-sm font-medium text-gray-700"
                         >
-                            Report Fee
+                            {t("Report Fee", "রিপোর্ট দেখানোর ফি")}
                         </Label>
                         <Input
                             id="report_fee"
@@ -300,7 +315,7 @@ export default function Form({
                             htmlFor="appoinment_limit"
                             className="block text-sm font-medium text-gray-700"
                         >
-                            Appoinment Limit
+                            {t("Appointment Limit", "অ্যাপয়েন্টমেন্টের সীমা")}
                         </Label>
                         <Input
                             type="number"
@@ -318,11 +333,14 @@ export default function Form({
                 </div>
                 <div className="flex flex-col items-center gap-4 rounded-lg border p-4">
                     <h2 className="col-span-3 mb-2 text-left text-xl font-extrabold">
-                        Prescription Info
+                        {t("Prescription Info", "প্রেসক্রিপশনের তথ্য")}
                     </h2>
                     <div className="card mt-4">
                         <Label className="block text-sm font-medium text-gray-700 after:text-red-500 after:content-['*']">
-                            Presctiption Header Left
+                            {t(
+                                "Prescription Header Left",
+                                "প্রেসক্রিপশনের উপরে বাঁ দিক",
+                            )}
                         </Label>
                         <Editor
                             value={data.header_left}
@@ -341,7 +359,10 @@ export default function Form({
                     </div>
                     <div className="card mt-4">
                         <Label className="block text-sm font-medium text-gray-700 after:text-red-500 after:content-['*']">
-                            Presctiption Header Right
+                            {t(
+                                "Prescription Header Right",
+                                "প্রেসক্রিপশনের উপরে ডান দিক",
+                            )}
                         </Label>
                         <Editor
                             value={data.header_right}
@@ -360,7 +381,10 @@ export default function Form({
                     </div>
                     <div className="card mt-4">
                         <label className="block text-sm font-medium text-gray-700 after:text-red-500 after:content-['*']">
-                            Presctiption Footer
+                            {t(
+                                "Prescription Footer",
+                                "প্রেসক্রিপশনের নিচের অংশ",
+                            )}
                         </label>
                         <Editor
                             value={data.footer_info}
@@ -380,7 +404,9 @@ export default function Form({
                 </div>
             </div>
             <div className="mt-4 mb-2">
-                <h2 className="text-xl font-bold">Set Weekly Schedule</h2>
+                <h2 className="text-xl font-bold">
+                    {t("Set Weekly Schedule", "সাপ্তাহিক সময়সূচি")}
+                </h2>
                 <div className="space-y-4">
                     {data.schedules.map((row, index) => (
                         <ScheduleRow
@@ -399,7 +425,7 @@ export default function Form({
                     onClick={addRow}
                     className="mt-4 border px-4 py-2 text-white"
                 >
-                    + Add More
+                    {t("+ Add More", "+ আরও যোগ করুন")}
                 </Button>
             </div>
             <FormFooter

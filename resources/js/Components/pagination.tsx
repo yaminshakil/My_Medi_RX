@@ -1,6 +1,7 @@
 import { AppPageProps } from "@/types";
 import { Link, usePage } from "@inertiajs/react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { useText } from "@/lib/bilingual";
 
 /**
  * Many list pages render the pagination inside the table's horizontal scroll
@@ -38,6 +39,7 @@ function useVisibleScrollWidth() {
 }
 
 export const Pagination = ({ items }) => {
+    const { t } = useText();
     const { translations } = usePage<AppPageProps>().props;
     const common = {
         Showing: "Showing",
@@ -69,7 +71,7 @@ export const Pagination = ({ items }) => {
                 {common.entries}
             </p>
             <nav
-                aria-label="Pagination"
+                aria-label={t("Pagination", "পাতা")}
                 className="flex flex-wrap justify-center gap-1"
             >
                 {items.links.map((link, index) => (
@@ -84,7 +86,11 @@ export const Pagination = ({ items }) => {
                         href={link.url || "#"}
                         key={index}
                         preserveScroll
-                        dangerouslySetInnerHTML={{ __html: link.label }}
+                        dangerouslySetInnerHTML={{
+                            __html: link.label
+                                .replace("Previous", t("Previous", "আগের"))
+                                .replace("Next", t("Next", "পরের")),
+                        }}
                     />
                 ))}
             </nav>

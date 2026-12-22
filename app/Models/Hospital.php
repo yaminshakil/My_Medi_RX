@@ -87,6 +87,16 @@ class Hospital extends Model
         });
     }
 
+    public function isApproved(): bool
+    {
+        return $this->verification_status === 'approved';
+    }
+
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
     public function chambers(): HasMany
     {
         return $this->hasMany(DoctorChamber::class, 'hospital_id');

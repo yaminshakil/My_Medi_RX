@@ -7,6 +7,7 @@ use App\Http\Requests\Doctor\CreateDoctorProfileRequest;
 use App\Http\Requests\Doctor\UpdateDoctorProfileRequest;
 use App\Modules\BloodBank\Models\BloodDonor;
 use App\Services\Doctors\DoctorService;
+use App\Services\Doctors\SignatureService;
 use App\Services\Profile\ProfileServices;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -50,6 +51,7 @@ class ProfileController extends Controller
             return Inertia::render('Profile/Doctor/Edit', [
                 'doctor'      => $doctor,
                 'specialties' => $specialties,
+                'signature'   => app(SignatureService::class)->image($doctor->signature_path),
             ]);
         } else {
             return Inertia::render('Profile/Doctor/Create', [

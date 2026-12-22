@@ -416,7 +416,7 @@ function WalkInPanel({
     const submit = (event: FormEvent) => {
         event.preventDefault();
         onSubmit({
-            patient_id: patient?.id,
+            patient_id: patient?.uuid,
             chamber_id: chamberId,
             priority,
             notes: notes || null,

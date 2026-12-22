@@ -2,17 +2,23 @@ import { Appearance, useAppearance } from "@/Components/hooks/use-appearance";
 import { cn } from "@/lib/utils";
 import { LucideIcon, Monitor, Moon, Sun } from "lucide-react";
 import { HTMLAttributes } from "react";
+import { useText } from "@/lib/bilingual";
 
 export default function AppearanceToggleTab({
     className = "",
     ...props
 }: HTMLAttributes<HTMLDivElement>) {
+    const { t } = useText();
     const { appearance, updateAppearance } = useAppearance();
 
     const tabs: { value: Appearance; icon: LucideIcon; label: string }[] = [
-        { value: "light", icon: Sun, label: "Light" },
-        { value: "dark", icon: Moon, label: "Dark" },
-        { value: "system", icon: Monitor, label: "System" },
+        { value: "light", icon: Sun, label: t("Light", "হালকা") },
+        { value: "dark", icon: Moon, label: t("Dark", "গাঢ়") },
+        {
+            value: "system",
+            icon: Monitor,
+            label: t("System", "ডিভাইস অনুযায়ী"),
+        },
     ];
 
     return (

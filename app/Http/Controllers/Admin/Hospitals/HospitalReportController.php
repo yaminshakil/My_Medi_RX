@@ -116,6 +116,19 @@ class HospitalReportController extends Controller
             $write([$row['name'], $row['doctors'], $row['appointments'], $row['completed'], $rate($row['share_of_visits']), $row['rostered_shifts'], $row['rostered_hours'], $row['visits_per_shift'], $rate($row['fulfilment_rate'])]);
         }
 
+        $write([]);
+
+        $write(['Blood group', 'Component', 'In stock now', 'Collected', 'Issued', 'Discarded', 'Expired']);
+        foreach ($report['blood'] as $row) {
+            $write([$row['group'], $row['component'], $row['in_stock'], $row['collected'], $row['issued'], $row['discarded'], $row['expired']]);
+        }
+        $write([]);
+
+        $write(['Doctor attendance', 'Days', 'Check-ins', 'Hours', 'Not checked out']);
+        foreach ($report['attendance'] as $row) {
+            $write([$row['name'], $row['days'], $row['visits'], $row['hours'], $row['open']]);
+        }
+
         fclose($output);
     }
 

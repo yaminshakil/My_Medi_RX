@@ -1,8 +1,10 @@
 import { Button } from "@/Components/ui/button";
 import { router } from "@inertiajs/react";
 import { useEffect, useRef, useState } from "react";
+import { useText } from "@/lib/bilingual";
 
 export default function DoctorMoreDropdown({ assistant }) {
+    const { t } = useText();
     const [open, setOpen] = useState(false);
     const dropdownRef = useRef(null);
 
@@ -35,7 +37,7 @@ export default function DoctorMoreDropdown({ assistant }) {
                 className="ml-2 cursor-pointer"
             >
                 <span className="text-xl leading-none">⋮</span>
-                <span className="text-xs">More</span>
+                <span className="text-xs">{t("More", "আরও")}</span>
             </Button>
 
             {/* Dropdown */}
@@ -46,8 +48,8 @@ export default function DoctorMoreDropdown({ assistant }) {
                         className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
                     >
                         {assistant.active
-                            ? "Mark as Inactive"
-                            : "Mark as Active"}
+                            ? t("Mark as Inactive", "বন্ধ করুন")
+                            : t("Mark as Active", "চালু করুন")}
                     </button>
                 </div>
             )}

@@ -18,6 +18,7 @@ import { type BreadcrumbItem } from "@/types";
 import { Head, router, useForm, usePage } from "@inertiajs/react";
 import { FormEventHandler, useEffect, useState } from "react";
 import { ToastContainer, toast } from "react-toastify";
+import { useText } from "@/lib/bilingual";
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -27,6 +28,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function Index() {
+    const { t } = useText();
     const { durations, flash, filters } = usePage().props;
     const [isOpen, setIsOpen] = useState(false);
     const [editId, setEditId] = useState(null);
@@ -124,17 +126,19 @@ export default function Index() {
 
     const columns = [
         { key: "#", label: "#", render: (item) => item.id },
-        { key: "name", label: "Name" },
-        { key: "days", label: "Days" },
+        { key: "name", label: t("Name", "নাম") },
+        { key: "days", label: t("Days", "দিন") },
         {
             key: "is_active",
-            label: "Status",
+            label: t("Status", "অবস্থা"),
             className: "text-center",
             render: (item) => (
                 <span
                     className={`badge ${item.is_active ? "badge--success" : "badge--warning"}`}
                 >
-                    {item.is_active ? "Active" : "Inactive"}
+                    {item.is_active
+                        ? t("Active", "চালু")
+                        : t("Inactive", "বন্ধ")}
                 </span>
             ),
         },
@@ -147,7 +151,7 @@ export default function Index() {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <ToastContainer />
-            <Head title="Medicine Durations" />
+            <Head title={t("Medicine Durations", "ওষুধের মেয়াদ")} />
             <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
                 {/* Header */}
                 <PageHeader
@@ -155,7 +159,7 @@ export default function Index() {
                     perPageItem={filters.per_page}
                     handlePerPageChange={handlePerPageChange}
                     handleSearch={handleSearch}
-                    placeholder="Search Duration ..."
+                    placeholder={t("Search Duration ...", "মেয়াদ খুঁজুন…")}
                     handleReset={handleReset}
                     handleCreate={handleCreate}
                     canCreate={canCreate}
@@ -188,7 +192,12 @@ export default function Index() {
                     <DialogContent aria-describedby="dialog-description">
                         <DialogHeader>
                             <DialogTitle>
-                                {editId ? "Edit Duration" : "Add New Duration"}
+                                {editId
+                                    ? t("Edit Duration", "মেয়াদ সম্পাদনা")
+                                    : t(
+                                          "Add New Duration",
+                                          "নতুন মেয়াদ যোগ করুন",
+                                      )}
                             </DialogTitle>
                         </DialogHeader>
                         <form
@@ -198,14 +207,14 @@ export default function Index() {
                             className="w-full space-y-4 border p-4 shadow-md sm:rounded-lg"
                         >
                             <div>
-                                <Label htmlFor="name">Name</Label>
+                                <Label htmlFor="name">{t("Name", "নাম")}</Label>
                                 <Input
                                     id="name"
                                     value={data.name}
                                     onChange={(e) =>
                                         setData("name", e.target.value)
                                     }
-                                    placeholder="e.g. 5 days"
+                                    placeholder={t("e.g. 5 days", "যেমন ৫ দিন")}
                                 />
                                 {errors.name && (
                                     <div className="mt-1 text-sm text-red-600">
@@ -215,7 +224,12 @@ export default function Index() {
                             </div>
 
                             <div>
-                                <Label htmlFor="days">Days (optional)</Label>
+                                <Label htmlFor="days">
+                                    {t(
+                                        "Days (optional)",
+                                        "দিন (না দিলেও চলবে)",
+                                    )}
+                                </Label>
                                 <Input
                                     id="days"
                                     type="number"
@@ -240,7 +254,7 @@ export default function Index() {
                                         setData("is_active", val)
                                     }
                                 />
-                                <Label>Active</Label>
+                                <Label>{t("Active", "চালু")}</Label>
                             </div>
 
                             <div className="flex justify-end space-x-2 pt-3">
@@ -248,10 +262,12 @@ export default function Index() {
                                     type="button"
                                     onClick={() => setIsOpen(false)}
                                 >
-                                    Cancel
+                                    {t("Cancel", "বাতিল")}
                                 </Button>
                                 <Button type="submit" disabled={processing}>
-                                    {editId ? "Update" : "Create"}
+                                    {editId
+                                        ? t("Update", "হালনাগাদ করুন")
+                                        : t("Create", "তৈরি করুন")}
                                 </Button>
                             </div>
                         </form>
@@ -261,8 +277,11 @@ export default function Index() {
             {confirmDelete && (
                 <ConfirmDialog
                     isOpen={!!confirmDelete}
-                    title="Delete Duration"
-                    message={`Are you sure you want to delete <b>${confirmDelete.name}</b>?`}
+                    title={t("Delete Duration", "মেয়াদ মুছুন")}
+                    message={t(
+                        `Are you sure you want to delete <b>${confirmDelete.name}</b>?`,
+                        `<b>${confirmDelete.name}</b> মুছতে চান?`,
+                    )}
                     onConfirm={() => handleConfirmDelete(confirmDelete.id)}
                     onCancel={() => setConfirmDelete(null)}
                 />

@@ -98,4 +98,23 @@ class ProfileTest extends TestCase
 
         $this->assertNotNull($user->fresh());
     }
+
+    public function test_a_mobile_number_is_saved_in_one_form_and_belongs_to_one_account(): void
+    {
+        $user = User::factory()->create();
+        $details = ['first_name' => 'Test', 'last_name' => 'User', 'email' => $user->email];
+
+        $this->actingAs($user)
+            ->patch('/admin/settings/profile', [...$details, 'mobile' => '+880 1712-345678'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('01712345678', $user->refresh()->mobile);
+
+        User::factory()->create(['mobile' => '8801812345678']);
+
+        foreach (['01812345678', '12345'] as $refused) {
+            $this->patch('/admin/settings/profile', [...$details, 'mobile' => $refused])
+                ->assertSessionHasErrors('mobile');
+        }
+        $this->assertSame('01712345678', $user->refresh()->mobile);
+    }
 }

@@ -66,6 +66,7 @@ class DoctorAnalyticsService
     private function prescriptionSummary(User $doctor, CarbonInterface $from, CarbonInterface $to): array
     {
         $summary = $this->prescriptionLogsQuery($doctor)
+            ->reorder()
             ->where('status', 'issued')
             ->whereBetween('created_at', [$from, $to])
             ->selectRaw('COUNT(DISTINCT patient_id) AS patients')

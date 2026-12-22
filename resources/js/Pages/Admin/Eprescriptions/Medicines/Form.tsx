@@ -1,8 +1,10 @@
+import { useWord } from "@/lib/words";
 import MainForm from "@/Components/Form/MainForm";
 import { Input } from "@/Components/ui/input";
 import { Label } from "@/Components/ui/label";
 import { router } from "@inertiajs/react";
 import { Select } from "antd";
+import { useText } from "@/lib/bilingual";
 
 export default function Form({
     data,
@@ -14,6 +16,8 @@ export default function Form({
     heading,
     submitTitle = "Create",
 }) {
+    const { t } = useText();
+    const word = useWord();
     const handleCancel = () => {
         router.get(route("medicines.index"));
     };
@@ -24,13 +28,15 @@ export default function Form({
             processing={processing}
             submitTitle={submitTitle}
         >
-            <h1 className="items-start !text-left font-extrabold">{heading}</h1>
+            <h1 className="items-start !text-left font-extrabold">
+                {word(heading)}
+            </h1>
             <div>
                 <Label
                     htmlFor="brand_name"
                     className="block text-sm font-medium"
                 >
-                    Brand Name
+                    {t("Brand Name", "ব্র্যান্ড নাম")}
                 </Label>
                 <Input
                     id="brand_name"
@@ -50,7 +56,7 @@ export default function Form({
                     htmlFor="generic_name"
                     className="block text-sm font-medium"
                 >
-                    Generic Name
+                    {t("Generic Name", "জেনেরিক নাম")}
                 </Label>
                 <Input
                     id="generic_name"
@@ -66,7 +72,7 @@ export default function Form({
 
             <div>
                 <Label htmlFor="strength" className="block text-sm font-medium">
-                    Strength
+                    {t("Strength", "মাত্রা")}
                 </Label>
                 <Input
                     id="strength"
@@ -83,7 +89,7 @@ export default function Form({
 
             <div>
                 <Label htmlFor="type" className="block text-sm font-medium">
-                    Type
+                    {t("Type", "ধরন")}
                 </Label>
                 <Input
                     id="type"
@@ -103,11 +109,14 @@ export default function Form({
                     htmlFor="manufacturer_id"
                     className="block text-sm font-medium"
                 >
-                    Manufacturer
+                    {t("Manufacturer", "প্রস্তুতকারক")}
                 </Label>
                 <Select
                     id="manufacturer_id"
-                    placeholder="Select Manufacturer"
+                    placeholder={t(
+                        "Select Manufacturer",
+                        "প্রস্তুতকারক বেছে নিন",
+                    )}
                     allowClear
                     showSearch
                     optionFilterProp="label"

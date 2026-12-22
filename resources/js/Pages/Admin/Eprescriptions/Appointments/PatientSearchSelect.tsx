@@ -3,10 +3,14 @@ import { useAutoFocusError } from "@/lib/utils";
 import { Card, Select } from "antd";
 import type { BaseSelectRef } from "antd/es/select";
 import { useRef } from "react";
+import { useText } from "@/lib/bilingual";
+import { useWord } from "@/lib/words";
 
 const { Option } = Select;
 
 const PatientSearchSelect = ({ patients, data, setData, errors }) => {
+    const { t } = useText();
+    const word = useWord();
     const selectedPatient = patients.find((p) => p.id === data.patient_id);
     const refs = {
         patient_id: useRef<BaseSelectRef | null>(null),
@@ -15,7 +19,9 @@ const PatientSearchSelect = ({ patients, data, setData, errors }) => {
 
     return (
         <div>
-            <label className="text-lg font-bold">Select Patient</label>
+            <label className="text-lg font-bold">
+                {t("Select Patient", "রোগী বেছে নিন")}
+            </label>
             <Select
                 ref={(el) => {
                     refs.patient_id.current = el;
@@ -23,7 +29,10 @@ const PatientSearchSelect = ({ patients, data, setData, errors }) => {
                 allowClear
                 showSearch
                 style={{ width: "100%" }}
-                placeholder="Search by name or mobile"
+                placeholder={t(
+                    "Search by name or mobile",
+                    "নাম বা মোবাইল দিয়ে খুঁজুন",
+                )}
                 value={data.patient_id}
                 onChange={(values) => setData("patient_id", values)}
                 filterOption={(input, option) => {
@@ -55,16 +64,19 @@ const PatientSearchSelect = ({ patients, data, setData, errors }) => {
                     size="small"
                 >
                     <p>
-                        <strong>ID:</strong> {selectedPatient.patient_number}
+                        <strong>{t("ID:", "আইডি:")}</strong>{" "}
+                        {selectedPatient.patient_number}
                     </p>
                     <p>
-                        <strong>Mobile:</strong> {selectedPatient.mobile}
+                        <strong>{t("Mobile:", "মোবাইল:")}</strong>{" "}
+                        {selectedPatient.mobile}
                     </p>
                     <p>
-                        <strong>Gender:</strong> {selectedPatient.gender}
+                        <strong>{t("Gender:", "লিঙ্গ:")}</strong>{" "}
+                        {word(selectedPatient.gender)}
                     </p>
                     <p>
-                        <strong>Blood Group:</strong>{" "}
+                        <strong>{t("Blood Group:", "রক্তের গ্রুপ:")}</strong>{" "}
                         {selectedPatient.blood_group}
                     </p>
                 </Card>

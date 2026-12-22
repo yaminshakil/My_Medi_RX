@@ -34,7 +34,7 @@ class PhysicianController extends Controller
 
     public function store(StorePhysicianRequest $request): RedirectResponse
     {
-        $this->physicians->create($request->validated());
+        $this->physicians->create([...$request->validated(), 'hospital_id' => $request->user()->hospital?->id]);
 
         return back()->with('success', 'Physician added.');
     }

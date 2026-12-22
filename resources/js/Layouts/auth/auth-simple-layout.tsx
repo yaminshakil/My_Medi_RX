@@ -1,4 +1,5 @@
 import AppearanceToggleDropdown from "@/Components/appearance-dropdown";
+import LanguageSwitcher from "@/Components/LanguageSwitcher";
 import { Link, usePage } from "@inertiajs/react";
 import { type PropsWithChildren } from "react";
 
@@ -33,7 +34,10 @@ export default function AuthSimpleLayout({
                 className="absolute inset-0 bg-gradient-to-br from-blue-950/35 via-slate-900/20 to-blue-900/40 dark:from-black/75 dark:via-black/65 dark:to-blue-950/75"
             />
 
-            <AppearanceToggleDropdown className="absolute top-4 right-4 z-10 rounded-md bg-card/90 text-foreground shadow-sm backdrop-blur" />
+            <div className="absolute top-4 right-4 z-10 flex gap-1 rounded-md bg-card/90 text-foreground shadow-sm backdrop-blur">
+                <LanguageSwitcher />
+                <AppearanceToggleDropdown />
+            </div>
 
             <div className="relative w-full max-w-md rounded-2xl border border-border bg-card/95 p-6 text-card-foreground shadow-[var(--shadow-card)] backdrop-blur sm:p-8">
                 <div className="flex flex-col">
@@ -42,7 +46,10 @@ export default function AuthSimpleLayout({
                             href="/"
                             className="flex flex-col items-center gap-2 font-medium"
                         >
-                            <div className="mb-2 flex w-36 items-center justify-center overflow-hidden rounded-xl bg-white p-2 shadow-sm ring-1 ring-black/5">
+                            <div
+                                className="mb-2 flex w-36 items-center justify-center overflow-hidden rounded-xl p-2 shadow-sm ring-1 ring-black/5"
+                                style={{ backgroundColor: "#ffffff" }}
+                            >
                                 <img
                                     src={logoUrl}
                                     alt="MediRx"

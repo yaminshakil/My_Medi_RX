@@ -3,6 +3,7 @@ import { LoaderCircle } from "lucide-react";
 import { FormEventHandler } from "react";
 
 import InputError from "@/Components/input-error";
+import QuickSignIn from "@/Components/quick-sign-in";
 import TextLink from "@/Components/text-link";
 import { Button } from "@/Components/ui/button";
 import {
@@ -16,8 +17,9 @@ import { Checkbox } from "@/Components/ui/checkbox";
 import { Input } from "@/Components/ui/input";
 import { Label } from "@/Components/ui/label";
 import AuthLayout from "@/Layouts/auth-layout";
-import { Eye, EyeOff, Lock } from "lucide-react";
-import React, { useState } from "react";
+import { useText } from "@/lib/bilingual";
+import { Eye, EyeOff } from "lucide-react";
+import { useState } from "react";
 
 type LoginForm = {
     email: string;
@@ -35,11 +37,18 @@ const errorClass =
     "rounded-md bg-red-50 px-2.5 py-1.5 text-red-700 dark:bg-red-950/80 dark:text-red-200";
 
 export default function Login({ status, canResetPassword }: LoginProps) {
-    const [password, setPassword] = useState("");
+    const { t } = useText();
     const [showPassword, setShowPassword] = useState(false);
-    const { data, setData, post, processing, errors, reset } = useForm<
-        Required<LoginForm>
-    >({
+    const {
+        data,
+        setData,
+        post,
+        processing,
+        errors,
+        reset,
+        setError,
+        clearErrors,
+    } = useForm<Required<LoginForm>>({
         email: "",
         password: "",
         remember: false,
@@ -58,14 +67,20 @@ export default function Login({ status, canResetPassword }: LoginProps) {
 
     return (
         <AuthLayout title="" description="">
-            <Head title="Log in" />
+            <Head title={t("Log in", "লগ ইন")} />
             <Card className="w-full max-w-sm bg-[var(--base-color)]">
                 <CardHeader>
                     <CardTitle className="text-center text-white">
-                        Login to your account
+                        {t(
+                            "Login to your account",
+                            "আপনার অ্যাকাউন্টে লগ ইন করুন",
+                        )}
                     </CardTitle>
                     <CardDescription className="text-center text-white">
-                        Welcome, please sign in to your dashboard
+                        {t(
+                            "Welcome, please sign in to your dashboard",
+                            "স্বাগতম, ড্যাশবোর্ডে যেতে সাইন ইন করুন",
+                        )}
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -73,20 +88,27 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                         <div className="grid gap-6">
                             <div className="grid gap-2">
                                 <Label htmlFor="email" className="text-white">
-                                    Email address
+                                    {t(
+                                        "Email or mobile number",
+                                        "ইমেইল বা মোবাইল নম্বর",
+                                    )}
                                 </Label>
                                 <Input
                                     id="email"
-                                    type="email"
+                                    type="text"
                                     required
                                     autoFocus
                                     tabIndex={1}
-                                    autoComplete="email"
+                                    autoComplete="username"
                                     value={data.email}
-                                    onChange={(e) =>
-                                        setData("email", e.target.value)
-                                    }
-                                    placeholder="name@example.com"
+                                    onChange={(e) => {
+                                        setData("email", e.target.value);
+                                        clearErrors("email");
+                                    }}
+                                    placeholder={t(
+                                        "name@example.com or 01712345678",
+                                        "name@example.com বা 01712345678",
+                                    )}
                                     aria-invalid={!!errors.email}
                                 />
                                 <InputError
@@ -101,7 +123,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                         htmlFor="password"
                                         className="text-white"
                                     >
-                                        Password
+                                        {t("Password", "পাসওয়ার্ড")}
                                     </Label>
                                     {canResetPassword && (
                                         <TextLink
@@ -109,7 +131,10 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                             className="ml-auto text-sm text-white"
                                             tabIndex={5}
                                         >
-                                            Forgot password?
+                                            {t(
+                                                "Forgot password?",
+                                                "পাসওয়ার্ড ভুলে গেছেন?",
+                                            )}
                                         </TextLink>
                                     )}
                                 </div>
@@ -126,7 +151,10 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                         onChange={(e) =>
                                             setData("password", e.target.value)
                                         }
-                                        placeholder="Password"
+                                        placeholder={t(
+                                            "Password",
+                                            "পাসওয়ার্ড",
+                                        )}
                                         className="pr-10"
                                         aria-invalid={!!errors.password}
                                     />
@@ -136,8 +164,14 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                         onClick={togglePasswordVisibility}
                                         aria-label={
                                             showPassword
-                                                ? "Hide password"
-                                                : "Show password"
+                                                ? t(
+                                                      "Hide password",
+                                                      "পাসওয়ার্ড লুকান",
+                                                  )
+                                                : t(
+                                                      "Show password",
+                                                      "পাসওয়ার্ড দেখান",
+                                                  )
                                         }
                                         className="absolute right-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors focus:outline-none p-1 rounded-md"
                                     >
@@ -168,7 +202,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                     htmlFor="remember"
                                     className="text-white"
                                 >
-                                    Remember me
+                                    {t("Remember me", "মনে রাখুন")}
                                 </Label>
                             </div>
 
@@ -181,18 +215,33 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                                 {processing && (
                                     <LoaderCircle className="h-4 w-4 animate-spin" />
                                 )}
-                                Log in
+                                {t("Log in", "লগ ইন")}
                             </Button>
                         </div>
 
+                        <QuickSignIn
+                            identity={data.email}
+                            remember={data.remember}
+                            onIdentityMissing={() => {
+                                setError(
+                                    "email",
+                                    t(
+                                        "Enter your email or mobile number first.",
+                                        "আগে আপনার ইমেইল বা মোবাইল নম্বর লিখুন।",
+                                    ),
+                                );
+                                document.getElementById("email")?.focus();
+                            }}
+                        />
+
                         <div className="text-center text-sm text-muted-foreground text-white">
-                            Don't have an account?{" "}
+                            {t("Don't have an account?", "অ্যাকাউন্ট নেই?")}{" "}
                             <TextLink
                                 href={route("register")}
                                 className="text-white"
                                 tabIndex={5}
                             >
-                                Sign up
+                                {t("Sign up", "নিবন্ধন করুন")}
                             </TextLink>
                         </div>
                     </form>

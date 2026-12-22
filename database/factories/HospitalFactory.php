@@ -19,10 +19,20 @@ class HospitalFactory extends Factory
     public function definition(): array
     {
         return [
-            'hospital_name' => fake()->company().' Hospital',
-            'mobile_number' => fake()->numerify('017########'),
-            'address'       => fake()->streetAddress(),
+            'hospital_name'       => fake()->company().' Hospital',
+            'mobile_number'       => fake()->numerify('017########'),
+            'address'             => fake()->streetAddress(),
+            'status'              => 1,
+            'verification_status' => 'approved',
         ];
+    }
+
+    /**
+     * Registered, but an administrator has not approved it yet.
+     */
+    public function awaitingReview(): static
+    {
+        return $this->state(fn (): array => ['status' => 0, 'verification_status' => 'pending']);
     }
 
     /**

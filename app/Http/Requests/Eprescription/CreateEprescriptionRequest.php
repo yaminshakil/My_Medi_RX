@@ -39,6 +39,7 @@ class CreateEprescriptionRequest extends FormRequest
             'medications.*.advice'      => 'nullable|string',
             'medications.*.meal_time'   => 'nullable|string',
             'vital_id'                  => 'nullable|exists:vitals,id',
+            'language'                  => 'nullable|in:en,bn',
             'instructions'              => 'nullable|string',
             'follow_up_advice'          => 'nullable|string',
             'status'                    => 'required|in:draft,issued,completed,cancelled',

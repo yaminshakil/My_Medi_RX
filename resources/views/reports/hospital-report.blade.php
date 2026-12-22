@@ -138,6 +138,62 @@
         </tbody>
     </table>
 
+    <h2>Blood bank</h2>
+    <table class="metrics">
+        <thead>
+            <tr>
+                <th>Blood group</th>
+                <th>Component</th>
+                <th class="num">In stock now</th>
+                <th class="num">Collected</th>
+                <th class="num">Issued</th>
+                <th class="num">Discarded</th>
+                <th class="num">Expired</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($report['blood'] as $row)
+                <tr>
+                    <td>{{ $row['group'] }}</td>
+                    <td>{{ $row['component'] }}</td>
+                    <td class="num">{{ $row['in_stock'] }}</td>
+                    <td class="num">{{ $row['collected'] }}</td>
+                    <td class="num">{{ $row['issued'] }}</td>
+                    <td class="num">{{ $row['discarded'] }}</td>
+                    <td class="num">{{ $row['expired'] }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="7" class="muted">No blood units in this period.</td></tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    <h2>Doctor attendance</h2>
+    <table class="metrics">
+        <thead>
+            <tr>
+                <th>Doctor</th>
+                <th class="num">Days</th>
+                <th class="num">Check-ins</th>
+                <th class="num">Hours</th>
+                <th class="num">Not checked out</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($report['attendance'] as $row)
+                <tr>
+                    <td>{{ $row['name'] }}</td>
+                    <td class="num">{{ $row['days'] }}</td>
+                    <td class="num">{{ $row['visits'] }}</td>
+                    <td class="num">{{ $row['hours'] }}</td>
+                    <td class="num">{{ $row['open'] }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="5" class="muted">No check-ins in this period.</td></tr>
+            @endforelse
+        </tbody>
+    </table>
+
     <p class="note">
         A visit is a completed appointment. Fulfilment rate = completed ÷ (completed + cancelled + no-shows); appointments still pending or confirmed are left out.
         An appointment counts toward the department the doctor was rostered in that day, otherwise the doctor's first department at this hospital.

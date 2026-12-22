@@ -1,7 +1,9 @@
 import { Button } from "@/Components/ui/button";
 import { LoaderCircle } from "lucide-react";
+import { useText } from "@/lib/bilingual";
 
 export default function ConfirmBtn({ handleSubmit, processing }) {
+    const { t } = useText();
     return (
         <form onSubmit={handleSubmit}>
             <Button
@@ -12,7 +14,7 @@ export default function ConfirmBtn({ handleSubmit, processing }) {
                 {processing && (
                     <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                Confirm Appointment
+                {t("Confirm Appointment", "অ্যাপয়েন্টমেন্ট নিশ্চিত করুন")}
             </Button>
         </form>
     );

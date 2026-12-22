@@ -6,6 +6,7 @@ use App\Models\Passkey;
 use App\Models\User;
 use App\Services\WebPush\WebPushCrypto;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -37,6 +38,36 @@ class PasskeyService
     public function siteId(): string
     {
         return (string) parse_url(config('app.url'), PHP_URL_HOST);
+    }
+
+    /**
+     * What the browser needs to ask for a fingerprint or face. Without a user, any device already added may answer.
+     *
+     * @return array{challenge: string, site: array{id: string, name: string}, user: array{id: string, name: string}|null, algorithms: list<int>, credentials: Collection<int, string>}
+     */
+    public function options(Session $session, ?User $user = null): array
+    {
+        return [
+            'challenge'   => $this->challenge($session),
+            'site'        => ['id' => $this->siteId(), 'name' => config('app.name')],
+            'user'        => $user ? ['id' => hash('sha256', 'passkey|'.$user->uuid), 'name' => $user->email] : null,
+            'algorithms'  => self::ALGORITHMS,
+            'credentials' => $user ? $user->passkeys()->pluck('credential_id') : collect(),
+        ];
+    }
+
+    /**
+     * The account a device signs in to, once its answer is proven.
+     *
+     * @param  array{credential_id: string, client_data: string, authenticator_data: string, signature: string}  $data
+     */
+    public function owner(Session $session, array $data): User
+    {
+        $user = Passkey::query()->with('user')->where('credential_id', $data['credential_id'])->first()?->user
+            ?? $this->fail('This device is not set up for sign-in. Use your password, then add the device in Settings.');
+        $this->verify($user, $session, $data);
+
+        return $user;
     }
 
     /**

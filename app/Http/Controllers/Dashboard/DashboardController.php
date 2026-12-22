@@ -77,8 +77,8 @@ class DashboardController extends Controller
         } elseif ($user->hasRole('Hospital')) {
             $hospital = $user->hospital()
                 ->withCount([
-                    'chambers',
-                    'chambers as active_chambers_count' => fn (Builder $query) => $query->where('is_active', true),
+                    'chambers'                          => fn (Builder $query) => $query->whereNull('ended_at'),
+                    'chambers as active_chambers_count' => fn (Builder $query) => $query->whereNull('ended_at')->where('is_active', true),
                 ])
                 ->first();
 
@@ -104,13 +104,14 @@ class DashboardController extends Controller
                     'email'              => $hospital->email,
                     'phone'              => $hospital->phone_number ?? $hospital->mobile_number,
                     'verificationStatus' => $hospital->verification_status,
+                    'setupUrl'           => $hospital->isApproved() ? null : route('hospital.verification', $hospital->uuid),
                 ],
                 'stats' => function () use ($hospital): array {
                     $hospitalAppointments = Appointment::query()
                         ->whereIn('chamber_id', $hospital->chambers()->select('id'));
 
                     return [
-                        'totalDoctors'        => $hospital->chambers()->distinct()->count('doctor_id'),
+                        'totalDoctors'        => $hospital->chambers()->whereNull('ended_at')->distinct()->count('doctor_id'),
                         'totalChambers'       => $hospital->chambers_count,
                         'activeChambers'      => $hospital->active_chambers_count,
                         'todayAppointments'   => (clone $hospitalAppointments)->whereDate('appointment_date', today())->count(),
@@ -129,7 +130,7 @@ class DashboardController extends Controller
                         'email' => $chamber->doctor->email,
                     ],
                 ])->values(),
-                'live' => fn (): array => $this->hospitalDashboard->live($hospital),
+                'live' => fn (): ?array => $hospital->isApproved() ? $this->hospitalDashboard->live($hospital) : null,
             ]);
         }
     }
@@ -139,7 +140,7 @@ class DashboardController extends Controller
      */
     private function hospitalChambers(Hospital $hospital): Collection
     {
-        return $hospital->chambers()
+        return $hospital->chambers()->whereNull('ended_at')
             ->with('doctor:id,name,first_name,last_name,email')
             ->orderBy('name')
             ->get([

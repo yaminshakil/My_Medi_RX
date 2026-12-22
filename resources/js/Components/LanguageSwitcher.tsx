@@ -1,4 +1,5 @@
 import { Button } from "@/Components/ui/button";
+import { useText } from "@/lib/bilingual";
 import { router, usePage } from "@inertiajs/react";
 import { Languages } from "lucide-react";
 
@@ -15,6 +16,7 @@ interface LanguageProps {
 /** Icon button that moves to the next available language on each click. */
 export default function LanguageSwitcher() {
     const { locale, languages } = usePage().props as unknown as LanguageProps;
+    const { t } = useText();
 
     if (languages.length < 2) {
         return null;
@@ -36,12 +38,14 @@ export default function LanguageSwitcher() {
             type="button"
             variant="ghost"
             size="icon"
-            title="Change language"
+            title={t("Change language", "ভাষা বদলান")}
             className="h-9 w-9 rounded-md"
             onClick={switchLanguage}
         >
             <Languages className="h-5 w-5" />
-            <span className="sr-only">Change language</span>
+            <span className="sr-only">
+                {t("Change language", "ভাষা বদলান")}
+            </span>
         </Button>
     );
 }

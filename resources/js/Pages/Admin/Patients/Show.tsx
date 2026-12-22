@@ -1,4 +1,7 @@
 import { AdminPageHeader } from "@/Components/AdminPageHeader";
+import PatientRecord, {
+    type PatientRecordProps,
+} from "@/Components/doctor/patient-record";
 import { Avatar, AvatarFallback, AvatarImage } from "@/Components/ui/avatar";
 import { Badge } from "@/Components/ui/badge";
 import { Button } from "@/Components/ui/button";
@@ -23,6 +26,9 @@ import {
     Stethoscope,
     UserRound,
 } from "lucide-react";
+import { useText } from "@/lib/bilingual";
+import { howLong } from "@/lib/prescription";
+import { useWord } from "@/lib/words";
 
 interface VitalRecord {
     id: number;
@@ -64,11 +70,12 @@ interface PrescriptionRecord {
     medications: PrescriptionMedication[];
 }
 
-interface PatientRecord {
+interface PatientDetails {
     id: number;
     patient_number: string;
     name: string;
     date_of_birth: string | null;
+    age: number | null;
     gender: string | null;
     marital_status: string | null;
     phone: string;
@@ -90,44 +97,14 @@ interface PatientRecord {
     prescriptions: PrescriptionRecord[];
 }
 
-interface ShowProps {
-    patient: PatientRecord;
+interface ShowProps extends PatientRecordProps {
+    patient: PatientDetails;
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: "Patients", href: "/admin/patients" },
     { title: "Patient Details", href: "" },
 ];
-
-function formatDate(date: string | null | undefined): string {
-    if (!date) {
-        return "Not recorded";
-    }
-
-    const parsedDate = new Date(date);
-
-    return Number.isNaN(parsedDate.getTime())
-        ? date
-        : parsedDate.toLocaleDateString("en-GB", {
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-          });
-}
-
-function formatDateTime(date: string): string {
-    const parsedDate = new Date(date);
-
-    return Number.isNaN(parsedDate.getTime())
-        ? date
-        : parsedDate.toLocaleString("en-GB", {
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-          });
-}
 
 function getInitials(name: string): string {
     return name
@@ -161,6 +138,7 @@ function InfoRow({
 }
 
 function PrescriptionStatus({ status }: { status: string }) {
+    const word = useWord();
     const normalizedStatus = status.toLowerCase();
     const variant =
         normalizedStatus === "cancelled"
@@ -171,16 +149,20 @@ function PrescriptionStatus({ status }: { status: string }) {
 
     return (
         <Badge variant={variant} className="capitalize">
-            {normalizedStatus}
+            {word(normalizedStatus)}
         </Badge>
     );
 }
 
-function formatMetric(value: number | string | null, unit: string): string {
-    return value === null || value === "" ? "Not recorded" : `${value}${unit}`;
-}
-
-export default function Show({ patient }: ShowProps) {
+export default function Show({ patient, ...record }: ShowProps) {
+    const { t, date, dateTime, number, isBangla } = useText();
+    const word = useWord();
+    const notRecorded = t("Not recorded", "লেখা নেই");
+    const formatDate = (value: string | null | undefined) =>
+        value ? date(value) : notRecorded;
+    const formatDateTime = dateTime;
+    const formatMetric = (value: number | string | null, unit: string) =>
+        value === null || value === "" ? notRecorded : `${value}${unit}`;
     const vitals = patient.vitals ?? [];
     const prescriptions = patient.prescriptions ?? [];
     const latestVital = vitals[0];
@@ -196,12 +178,16 @@ export default function Show({ patient }: ShowProps) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={`Patient - ${patient.name}`} />
+            <Head title={`${t("Patient", "রোগী")} - ${patient.name}`} />
 
             <div className="flex h-full flex-1 flex-col gap-6 overflow-x-auto rounded-xl p-4">
                 <AdminPageHeader
                     breadcrumbs={breadcrumbs}
-                    description="Patient profile, vital signs, and prescription history"
+                    title={word("Patient Details")}
+                    description={t(
+                        "Patient profile, vital signs, and prescription history",
+                        "রোগীর প্রোফাইল, শারীরিক মাপ ও প্রেসক্রিপশনের ইতিহাস",
+                    )}
                     actions={
                         <Button
                             variant="outline"
@@ -211,7 +197,7 @@ export default function Show({ patient }: ShowProps) {
                             }
                             className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
                         >
-                            Edit Patient
+                            {t("Edit Patient", "রোগীর তথ্য সম্পাদনা")}
                         </Button>
                     }
                 />
@@ -254,7 +240,7 @@ export default function Show({ patient }: ShowProps) {
                                         )}
                                         <span className="flex items-center gap-1">
                                             <Calendar className="size-4" />
-                                            Registered{" "}
+                                            {t("Registered", "নিবন্ধিত")}{" "}
                                             {formatDate(patient.created_at)}
                                         </span>
                                     </div>
@@ -266,7 +252,7 @@ export default function Show({ patient }: ShowProps) {
                                         {prescriptions.length}
                                     </p>
                                     <p className="text-xs text-muted-foreground">
-                                        Prescriptions
+                                        {t("Prescriptions", "প্রেসক্রিপশন")}
                                     </p>
                                 </div>
                                 <div>
@@ -274,7 +260,7 @@ export default function Show({ patient }: ShowProps) {
                                         {vitals.length}
                                     </p>
                                     <p className="text-xs text-muted-foreground">
-                                        Vital records
+                                        {t("Vital records", "মাপের সংখ্যা")}
                                     </p>
                                 </div>
                                 <div>
@@ -282,7 +268,7 @@ export default function Show({ patient }: ShowProps) {
                                         {patient.blood_group || "—"}
                                     </p>
                                     <p className="text-xs text-muted-foreground">
-                                        Blood group
+                                        {t("Blood group", "রক্তের গ্রুপ")}
                                     </p>
                                 </div>
                             </div>
@@ -295,31 +281,52 @@ export default function Show({ patient }: ShowProps) {
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-lg">
                                 <UserRound className="size-5" />
-                                Patient information
+                                {t("Patient information", "রোগীর তথ্য")}
                             </CardTitle>
                             <CardDescription>
-                                Demographic and contact details
+                                {t(
+                                    "Demographic and contact details",
+                                    "ব্যক্তিগত ও যোগাযোগের তথ্য",
+                                )}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-5 sm:grid-cols-2">
+                            {patient.date_of_birth || !patient.age ? (
+                                <InfoRow
+                                    label={t("Date of birth", "জন্ম তারিখ")}
+                                    value={formatDate(patient.date_of_birth)}
+                                />
+                            ) : (
+                                <InfoRow
+                                    label={t("Age", "বয়স")}
+                                    value={t(
+                                        `${patient.age} years`,
+                                        `${number(patient.age)} বছর`,
+                                    )}
+                                />
+                            )}
                             <InfoRow
-                                label="Date of birth"
-                                value={formatDate(patient.date_of_birth)}
+                                label={t("Gender", "লিঙ্গ")}
+                                value={word(patient.gender)}
                             />
-                            <InfoRow label="Gender" value={patient.gender} />
                             <InfoRow
-                                label="Marital status"
-                                value={patient.marital_status}
+                                label={t("Marital status", "বৈবাহিক অবস্থা")}
+                                value={word(patient.marital_status)}
                             />
                             <InfoRow
-                                label="Relationship"
-                                value={patient.relationship}
+                                label={t("Relationship", "সম্পর্ক")}
+                                value={word(patient.relationship)}
                             />
-                            <InfoRow label="Address" value={patientAddress} />
                             <InfoRow
-                                label="Portal account"
+                                label={t("Address", "ঠিকানা")}
+                                value={patientAddress}
+                            />
+                            <InfoRow
+                                label={t("Portal account", "অ্যাকাউন্ট")}
                                 value={
-                                    patient.user_id ? "Linked" : "Not linked"
+                                    patient.user_id
+                                        ? t("Linked", "যুক্ত")
+                                        : t("Not linked", "যুক্ত নয়")
                                 }
                             />
                         </CardContent>
@@ -329,45 +336,59 @@ export default function Show({ patient }: ShowProps) {
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-lg">
                                 <Phone className="size-5" />
-                                Emergency contact
+                                {t("Emergency contact", "জরুরি যোগাযোগ")}
                             </CardTitle>
                             <CardDescription>
-                                Contact details to use in an emergency
+                                {t(
+                                    "Contact details to use in an emergency",
+                                    "জরুরি প্রয়োজনে যাঁকে জানাতে হবে",
+                                )}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-5 sm:grid-cols-2">
                             <InfoRow
-                                label="Name"
+                                label={t("Name", "নাম")}
                                 value={patient.emergency_contact_name}
                             />
                             <InfoRow
-                                label="Relationship"
+                                label={t("Relationship", "সম্পর্ক")}
                                 value={patient.emergency_contact_relationship}
                             />
                             <InfoRow
-                                label="Phone"
+                                label={t("Phone", "ফোন")}
                                 value={patient.emergency_contact_phone}
                             />
                             {!patient.emergency_contact_name &&
                                 !patient.emergency_contact_phone && (
                                     <p className="text-sm text-muted-foreground sm:col-span-2">
-                                        No emergency contact recorded.
+                                        {t(
+                                            "No emergency contact recorded.",
+                                            "জরুরি যোগাযোগের তথ্য নেই।",
+                                        )}
                                     </p>
                                 )}
                         </CardContent>
                     </Card>
                 </div>
 
+                <PatientRecord patientId={patient.id} {...record} />
+
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-lg">
                             <HeartPulse className="size-5" />
-                            Vital signs
+                            {t("Vital signs", "শারীরিক মাপ")}
                         </CardTitle>
                         <CardDescription>
                             {latestVital
-                                ? `Most recent record: ${formatDateTime(latestVital.created_at)}`
-                                : "No vital signs have been recorded."}
+                                ? t(
+                                      `Most recent record: ${formatDateTime(latestVital.created_at)}`,
+                                      `সর্বশেষ মাপ: ${formatDateTime(latestVital.created_at)}`,
+                                  )
+                                : t(
+                                      "No vital signs have been recorded.",
+                                      "কোনো মাপ লেখা নেই।",
+                                  )}
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -376,56 +397,71 @@ export default function Show({ patient }: ShowProps) {
                                 {vitals.map((vital) => {
                                     const metrics = [
                                         {
-                                            label: "Blood pressure",
+                                            label: t(
+                                                "Blood pressure",
+                                                "রক্তচাপ",
+                                            ),
                                             value: formatMetric(
                                                 vital.blood_pressure,
                                                 "",
                                             ),
                                         },
                                         {
-                                            label: "Heart rate",
+                                            label: t(
+                                                "Heart rate",
+                                                "হৃদস্পন্দন",
+                                            ),
                                             value: formatMetric(
                                                 vital.heart_rate,
                                                 " bpm",
                                             ),
                                         },
                                         {
-                                            label: "Temperature",
+                                            label: t(
+                                                "Temperature",
+                                                "তাপমাত্রা",
+                                            ),
                                             value: formatMetric(
                                                 vital.temperature,
                                                 " °C",
                                             ),
                                         },
                                         {
-                                            label: "Respiratory rate",
+                                            label: t(
+                                                "Respiratory rate",
+                                                "শ্বাসের হার",
+                                            ),
                                             value: formatMetric(
                                                 vital.respiratory_rate,
                                                 " /min",
                                             ),
                                         },
                                         {
-                                            label: "Oxygen saturation",
+                                            label: t(
+                                                "Oxygen saturation",
+                                                "রক্তে অক্সিজেন",
+                                            ),
                                             value: formatMetric(
                                                 vital.oxygen_saturation,
                                                 "%",
                                             ),
                                         },
                                         {
-                                            label: "Weight",
+                                            label: t("Weight", "ওজন"),
                                             value: formatMetric(
                                                 vital.weight,
                                                 " kg",
                                             ),
                                         },
                                         {
-                                            label: "Height",
+                                            label: t("Height", "উচ্চতা"),
                                             value: formatMetric(
                                                 vital.height,
                                                 " cm",
                                             ),
                                         },
                                         {
-                                            label: "BMI",
+                                            label: t("BMI", "বিএমআই"),
                                             value: formatMetric(vital.bmi, ""),
                                         },
                                     ];
@@ -438,7 +474,10 @@ export default function Show({ patient }: ShowProps) {
                                             <div className="mb-3 flex items-center justify-between gap-3">
                                                 <p className="flex items-center gap-2 font-medium">
                                                     <Activity className="size-4 text-muted-foreground" />
-                                                    Vitals record
+                                                    {t(
+                                                        "Vitals record",
+                                                        "মাপের রেকর্ড",
+                                                    )}
                                                 </p>
                                                 <span className="text-xs text-muted-foreground">
                                                     {formatDateTime(
@@ -469,7 +508,10 @@ export default function Show({ patient }: ShowProps) {
                             </div>
                         ) : (
                             <p className="py-8 text-center text-sm text-muted-foreground">
-                                No vital signs recorded.
+                                {t(
+                                    "No vital signs recorded.",
+                                    "কোনো মাপ লেখা নেই।",
+                                )}
                             </p>
                         )}
                     </CardContent>
@@ -479,10 +521,11 @@ export default function Show({ patient }: ShowProps) {
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-lg">
                             <ClipboardList className="size-5" />
-                            Prescription history
+                            {t("Prescription history", "প্রেসক্রিপশনের ইতিহাস")}
                         </CardTitle>
                         <CardDescription>
-                            {prescriptions.length} prescription(s)
+                            {number(prescriptions.length)}{" "}
+                            {t("prescription(s)", "টি প্রেসক্রিপশন")}
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -502,7 +545,10 @@ export default function Show({ patient }: ShowProps) {
                                                 </p>
                                                 <p className="mt-1 text-sm text-muted-foreground">
                                                     {prescription.diagnosis ||
-                                                        "No diagnosis recorded"}
+                                                        t(
+                                                            "No diagnosis recorded",
+                                                            "রোগ নির্ণয় লেখা নেই",
+                                                        )}
                                                 </p>
                                             </div>
                                             <PrescriptionStatus
@@ -511,19 +557,19 @@ export default function Show({ patient }: ShowProps) {
                                         </div>
                                         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
                                             <span>
-                                                Issued:{" "}
+                                                {t("Issued:", "ইস্যু:")}{" "}
                                                 {formatDateTime(
                                                     prescription.created_at,
                                                 )}
                                             </span>
                                             {prescription.doctor && (
                                                 <span>
-                                                    Doctor:{" "}
+                                                    {t("Doctor:", "ডাক্তার:")}{" "}
                                                     {prescription.doctor.name}
                                                 </span>
                                             )}
                                             <span>
-                                                Follow-up:{" "}
+                                                {t("Follow-up:", "ফলো-আপ:")}{" "}
                                                 {formatDate(
                                                     prescription.followup_date,
                                                 )}
@@ -547,7 +593,10 @@ export default function Show({ patient }: ShowProps) {
                                                                         medication
                                                                             .medicine
                                                                             ?.generic_name ||
-                                                                        "Medicine"}
+                                                                        t(
+                                                                            "Medicine",
+                                                                            "ওষুধ",
+                                                                        )}
                                                                     {medication.strength
                                                                         ? ` · ${medication.strength}`
                                                                         : ""}
@@ -555,7 +604,10 @@ export default function Show({ patient }: ShowProps) {
                                                                 <p className="text-xs text-muted-foreground">
                                                                     {[
                                                                         medication.dosage,
-                                                                        medication.duration,
+                                                                        howLong(
+                                                                            medication.duration,
+                                                                            isBangla,
+                                                                        ),
                                                                         medication.meal_time,
                                                                         medication.advice,
                                                                     ]
@@ -565,7 +617,10 @@ export default function Show({ patient }: ShowProps) {
                                                                         .join(
                                                                             " · ",
                                                                         ) ||
-                                                                        "No instructions recorded"}
+                                                                        t(
+                                                                            "No instructions recorded",
+                                                                            "কোনো নির্দেশনা নেই",
+                                                                        )}
                                                                 </p>
                                                             </div>
                                                         </div>
@@ -579,7 +634,12 @@ export default function Show({ patient }: ShowProps) {
                         ) : (
                             <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-muted-foreground">
                                 <Stethoscope className="size-5" />
-                                <p>No prescriptions found for this patient.</p>
+                                <p>
+                                    {t(
+                                        "No prescriptions found for this patient.",
+                                        "এই রোগীর কোনো প্রেসক্রিপশন নেই।",
+                                    )}
+                                </p>
                             </div>
                         )}
                     </CardContent>

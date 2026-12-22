@@ -32,6 +32,8 @@ class HospitalStoreRequest extends FormRequest
                 'max:255',
             ],
 
+            'hospital_email' => ['nullable', 'email', 'max:255'],
+
             'mobile_number' => [
                 'required',
                 'string',
@@ -87,12 +89,16 @@ class HospitalStoreRequest extends FormRequest
             ],
 
             'latitude' => [
+                // Patients, doctors' attendance and blood donors are matched by this position.
+                Rule::requiredIf(! $this->is('api/*')),
                 'nullable',
                 'numeric',
                 'between:-90,90',
             ],
 
             'longitude' => [
+                // Patients, doctors' attendance and blood donors are matched by this position.
+                Rule::requiredIf(! $this->is('api/*')),
                 'nullable',
                 'numeric',
                 'between:-180,180',
@@ -118,23 +124,11 @@ class HospitalStoreRequest extends FormRequest
                 'nullable',
                 Rule::when($this->hasFile('hospital_logo'), ['image', 'max:2048']),
             ],
-            'prev_hospital_logo' => [
-                'sometimes',
-                'nullable',
-                Rule::when($this->hasFile('prev_hospital_logo'), ['image', 'max:2048']),
-            ],
-
             'banner_url' => [
                 'sometimes',
                 'nullable',
                 Rule::when($this->hasFile('banner_url'), ['image', 'max:5120']),
             ],
-            'prev_banner_url' => [
-                'sometimes',
-                'nullable',
-                Rule::when($this->hasFile('prev_banner_url'), ['image', 'max:5120']),
-            ],
-
             'hospital_url' => [
                 'nullable',
                 'url',
@@ -150,6 +144,22 @@ class HospitalStoreRequest extends FormRequest
                 'nullable',
                 'integer',
             ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'hospital_name.required'    => 'Enter the hospital name.',
+            'hospital_type_id.required' => 'Choose the type of hospital.',
+            'mobile_number.required'    => 'Enter a contact number.',
+            'address.required'          => 'Enter the address.',
+            'latitude.required'         => 'Set the hospital on the map: use your current location or enter the latitude.',
+            'longitude.required'        => 'Set the hospital on the map: use your current location or enter the longitude.',
+            'hospital_url.url'          => 'Enter the full website address, starting with https://.',
         ];
     }
 }
