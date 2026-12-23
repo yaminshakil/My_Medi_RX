@@ -23,7 +23,7 @@ configureEcho({
     broadcaster: "pusher",
 });
 
-const appName = import.meta.env.VITE_APP_NAME || "Laravel";
+const tabTitle = "Medi Rx - IT Health Solutions";
 
 // Preloaded pages contain the signed-in user's details. Drop them whenever the
 // user changes, so the next person to log in never sees the previous user's page.
@@ -43,7 +43,7 @@ router.on("navigate", ({ detail: { page } }) => {
 });
 
 createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
+    title: () => tabTitle,
     resolve: (name) =>
         resolvePageComponent(
             `./Pages/${name}.tsx`,

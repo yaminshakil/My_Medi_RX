@@ -11,7 +11,7 @@ export default function FilterSelect({
     onChange: (value: string) => void;
 }) {
     return (
-        <label className="flex items-center gap-2 text-sm font-medium">
+        <label className="flex max-w-full items-center gap-2 text-sm font-medium">
             {label}
             <select
                 value={value}

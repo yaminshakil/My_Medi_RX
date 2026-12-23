@@ -55,7 +55,7 @@
             }
         </style>
 
-        <title inertia>{{ $appSettings['site_title'] ?? config('app.name') }}</title>
+        <title inertia>Medi Rx - IT Health Solutions</title>
 
 
         <link rel="icon" href="{{ ($appSettings['favicon'] ?? '') ? asset('storage/' . $appSettings['favicon']) : asset('default/favicon.ico')  }}" type="image/x-icon"/>

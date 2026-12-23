@@ -214,14 +214,14 @@ export default function Index({ doctors, canManage, specialties = [] }) {
                         <Table
                             items={doctors.data}
                             columns={columns}
-                            canEdit={canEdit}
-                            canDelete={canDelete}
-                            onEdit={handleEdit}
-                            onDelete={handleDelete}
-                            renderActions={(doctor) => (
+                            renderActions={(item) => (
                                 <MoreDropdown
-                                    doctor={doctor?.doctor}
+                                    doctor={item.doctor}
                                     canManage={canManage}
+                                    canEdit={canEdit}
+                                    canDelete={canDelete}
+                                    onEdit={() => handleEdit(item)}
+                                    onDelete={() => handleDelete(item)}
                                 />
                             )}
                             emptyMessage="No Doctor found."
