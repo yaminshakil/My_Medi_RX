@@ -6,8 +6,8 @@ export function ConfirmDialog({ message, onConfirm, onCancel, isOpen, title }) {
     if (!isOpen) return null;
 
     return (
-        <div className="bg-opacity-50 fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-            <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-lg">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <div className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-lg bg-white p-4 break-words sm:p-6 shadow-lg">
                 <h2 className="mb-4 text-xl font-semibold">{title}</h2>
                 <div className="mb-6">
                     <svg
@@ -27,10 +27,10 @@ export function ConfirmDialog({ message, onConfirm, onCancel, isOpen, title }) {
                     </svg>
                     <div dangerouslySetInnerHTML={{ __html: message }} />
                 </div>
-                <div className="flex justify-end space-x-4">
+                <div className="flex flex-wrap justify-end gap-3">
                     <Button
                         onClick={onCancel}
-                        className="ms-3 cursor-pointer rounded-lg border border-gray-200 bg-gray-200 px-5 py-2.5 text-sm font-medium text-gray-900 hover:bg-gray-300 hover:text-blue-700 focus:z-10 focus:ring-4 focus:ring-gray-100 focus:outline-none dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white dark:focus:ring-gray-700"
+                        className="cursor-pointer rounded-lg border border-gray-200 bg-gray-200 px-5 py-2.5 text-sm font-medium text-gray-900 hover:bg-gray-300 hover:text-blue-700 focus:z-10 focus:ring-4 focus:ring-gray-100 focus:outline-none dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-white dark:focus:ring-gray-700"
                     >
                         {t("No, cancel", "না, বাতিল")}
                     </Button>

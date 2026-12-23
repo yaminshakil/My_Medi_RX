@@ -53,7 +53,7 @@ export default function Edit(props) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={t("Book Appointment", "অ্যাপয়েন্টমেন্ট নিন")} />
-            <div className="mx-auto max-w-6xl p-6 md:w-2/3">
+            <div className="mx-auto w-full max-w-6xl p-6 xl:w-2/3">
                 <h2 className="mb-6 text-2xl font-bold">
                     {t("Update Appointment with", "অ্যাপয়েন্টমেন্ট পরিবর্তন:")}{" "}
                     {props.appointment.doctor.name}
@@ -70,7 +70,7 @@ export default function Edit(props) {
 
                 {/* Calendar */}
                 {selectedChamber && (
-                    <div className="mb-6 grid grid-cols-1 items-start gap-6 rounded-xl bg-white p-4 shadow md:grid-cols-2">
+                    <div className="mb-6 grid grid-cols-1 items-start gap-6 rounded-xl bg-white p-4 shadow lg:grid-cols-2">
                         <AppointmentCalendar
                             data={data}
                             setData={setData}

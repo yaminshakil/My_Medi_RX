@@ -23,7 +23,7 @@ export default function AuthSimpleLayout({
 
     return (
         <div
-            className="relative flex min-h-svh flex-col items-center justify-center bg-background bg-cover bg-center bg-no-repeat p-4 sm:p-6 md:p-10"
+            className="relative flex min-h-svh flex-col items-center justify-center bg-background bg-cover bg-center bg-no-repeat p-4 pt-18 sm:p-6 sm:pt-18 md:p-10"
             style={{
                 backgroundImage: `url('/images/bg.jpg')`,
             }}

@@ -158,7 +158,7 @@ export default function AvailableTimeSlot({
             )}
 
             {day && day.slots.length > 0 && (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3">
                     {day.slots.map((slot) => {
                         const isSelected = data.appointment_time === slot.time;
                         const disabled = slot.status !== "available";

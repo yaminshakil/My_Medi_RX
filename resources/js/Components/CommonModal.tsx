@@ -48,11 +48,11 @@ export function CommonModal({
     return (
         <div
             data-testid="common-modal"
-            className="bg-opacity-50 fixed inset-0 z-50 flex min-h-screen items-center justify-center bg-black p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
             onClick={handleBackdropClick}
         >
             <div
-                className={`w-full rounded-lg bg-white shadow-xl ${sizeClasses[size]} flex max-h-[90vh] flex-col overflow-hidden`}
+                className={`w-full rounded-lg bg-white shadow-xl ${sizeClasses[size]} flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden`}
             >
                 {/* Header */}
                 <div className="flex items-center justify-between border-b border-gray-200 p-4">
@@ -64,7 +64,8 @@ export function CommonModal({
                         <button
                             data-testid="common-modal-close"
                             onClick={onClose}
-                            className="text-gray-400 transition-colors hover:text-gray-600"
+                            aria-label="Close"
+                            className="-m-2 p-2 text-gray-400 transition-colors hover:text-gray-600"
                         >
                             ✕
                         </button>

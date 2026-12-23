@@ -15,7 +15,7 @@ export default function Result({ message }: { message: string }) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Payment status" />
-            <div className="mx-auto max-w-xl space-y-4 p-8 text-center">
+            <div className="mx-auto w-full max-w-xl space-y-4 p-8 text-center">
                 <h1 className="text-2xl font-semibold">Payment status</h1>
                 <p className="text-muted-foreground">{message}</p>
                 <div className="flex justify-center gap-3">

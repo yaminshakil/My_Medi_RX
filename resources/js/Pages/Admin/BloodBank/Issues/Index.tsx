@@ -50,7 +50,7 @@ export default function Index({ issues, filters, components, physicians }) {
             }
         >
             <Card>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
                     <input
                         type="search"
                         value={search}
@@ -75,7 +75,7 @@ export default function Index({ issues, filters, components, physicians }) {
                         options={physicians}
                         placeholder="All physicians"
                     />
-                    <div className="flex gap-2">
+                    <div className="grid grid-cols-2 gap-2 sm:col-span-2">
                         <input
                             type="date"
                             aria-label="From date"

@@ -56,20 +56,20 @@ export default function QueueDisplay({ hospital, doctors }: Props) {
     }, [doctors]);
 
     return (
-        <div className="min-h-svh bg-slate-950 p-6 text-white lg:p-10">
+        <div className="min-h-svh bg-slate-950 p-4 sm:p-6 text-white lg:p-10">
             <Head title="Waiting room" />
 
-            <header className="mb-8 flex items-end justify-between gap-4">
+            <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <p className="text-sm font-medium tracking-widest text-sky-300 uppercase">
                         Now serving
                     </p>
-                    <h1 className="text-3xl font-bold lg:text-4xl">
+                    <h1 className="text-2xl font-bold break-words sm:text-3xl lg:text-4xl">
                         {hospital.hospital_name}
                     </h1>
                 </div>
                 <div className="flex items-center gap-4">
-                    <p className="text-4xl font-semibold tabular-nums lg:text-5xl">
+                    <p className="text-3xl font-semibold tabular-nums lg:text-5xl">
                         {clock.toLocaleTimeString(undefined, {
                             hour: "2-digit",
                             minute: "2-digit",

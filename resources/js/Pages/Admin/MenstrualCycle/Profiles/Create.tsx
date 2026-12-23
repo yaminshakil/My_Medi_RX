@@ -14,7 +14,7 @@ export default function Create() {
                 )}
             />
 
-            <div className="mx-auto max-w-2xl space-y-5 p-4 md:p-6">
+            <div className="mx-auto w-full max-w-2xl space-y-5 p-4 md:p-6">
                 <div>
                     <h1 className="text-2xl font-semibold">
                         {t(

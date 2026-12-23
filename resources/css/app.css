@@ -173,6 +173,27 @@
     body {
         @apply bg-background text-foreground;
         text-rendering: optimizeLegibility;
+        /* Long emails, links and names wrap instead of leaving the screen. */
+        overflow-wrap: break-word;
+    }
+
+    /* Keeps screen-reader text inside a wide table from widening the page. */
+    .overflow-x-auto,
+    .overflow-auto {
+        position: relative;
+    }
+
+    /* A wide child (table, chart, long name) scrolls or wraps instead of stretching the grid. */
+    .grid > * {
+        min-width: 0;
+    }
+
+    /* Without this a long option keeps a field wider than a phone. */
+    input,
+    select,
+    textarea {
+        min-width: 0;
+        max-width: 100%;
     }
 
     h1,
@@ -180,6 +201,15 @@
     h3,
     h4 {
         letter-spacing: -0.01em;
+    }
+}
+
+/* iPhones zoom the whole page in when a focused field has smaller text. */
+@media (width < 48rem) and (pointer: coarse) {
+    input:not([type="checkbox"], [type="radio"], [type="range"]),
+    select,
+    textarea {
+        font-size: 1rem !important;
     }
 }
 

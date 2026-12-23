@@ -164,6 +164,7 @@ export default function Vaccinations({ hasProfile }: { hasProfile: boolean }) {
                                         <Button
                                             key={other.child_id ?? "me"}
                                             type="button"
+                                            className="h-auto min-h-9 max-w-full whitespace-normal"
                                             variant={
                                                 other === person
                                                     ? "default"

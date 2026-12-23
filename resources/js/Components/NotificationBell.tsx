@@ -146,7 +146,7 @@ export default function NotificationBell() {
 
             {/* Dropdown Menu */}
             {isOpen && (
-                <div className="absolute right-0 top-12 z-50 w-80 overflow-hidden rounded-lg border bg-white shadow-lg">
+                <div className="fixed inset-x-3 top-16 z-50 overflow-hidden sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-80 rounded-lg border bg-white shadow-lg">
                     <div className="border-b p-3 font-semibold text-gray-800 flex justify-between items-center">
                         <span>Notifications</span>
                         {unreadCount > 0 && (
@@ -156,7 +156,7 @@ export default function NotificationBell() {
                         )}
                     </div>
 
-                    <div className="max-h-96 overflow-y-auto">
+                    <div className="max-h-[min(24rem,70dvh)] overflow-y-auto">
                         {items.length === 0 ? (
                             <div className="p-5 text-center text-sm text-gray-500">
                                 No new notifications

@@ -136,6 +136,13 @@
         }
 
         }
+     /* Phones only: the printed page keeps its own layout. */
+     @media screen and (max-width: 767px) {
+        body { padding: 12px; overflow-wrap: anywhere; }
+        .rx-patient { flex-wrap: wrap; gap: 4px 16px; }
+        body .rx-columns { display: block; }
+        .rx-table { overflow-x: auto; overflow-wrap: normal; }
+     }
     </style>
 </head>
 <body class="bg-white text-gray-800 text-[12px] min-h-screen flex flex-col relative">
@@ -169,7 +176,7 @@
         </header>
 
         <!-- Patient Info -->
-        <section class="flex justify-between items-center text-xs mb-4">
+        <section class="rx-patient flex justify-between items-center text-xs mb-4">
             <div>{{ $t('Name', 'নাম') }}: <strong>{{ $prescription->patient?->name ?? '-' }}</strong></div>
             <div>{{ $t('ID', 'আইডি') }}: <strong>{{ $prescription->patient?->patient_number ?? '-' }}</strong></div>
             <div>{{ $t('Age', 'বয়স') }}: <strong>{{ $age instanceof \DateInterval ? $digits($age->format($t('%y Yrs, %m Mo', '%y বছর, %m মাস'))) : '-' }}</strong></div>
@@ -179,7 +186,7 @@
 
         <!-- Content with Sidebar -->
          <div class="flex-1 flex flex-col pb-10">
-            <div class="grid grid-cols-4 gap-4 flex-1">
+            <div class="rx-columns grid grid-cols-4 gap-4 flex-1">
             <!-- Sidebar -->
             <aside class="col-span-1 border-r pr-3">
                 <div class="mb-3">
@@ -302,7 +309,7 @@
 
             <!-- Main Content -->
             <section class="col-span-3">
-                <div class="mb-4">
+                <div class="rx-table mb-4">
                     <h2 class="text-base-color font-semibold border-b pb-1 mb-2">{{ $t('Medicine', 'ওষুধ') }}</h2>
                     <table class="w-full border border-gray-300 text-xs">
                         <thead class="bg-gray-100">

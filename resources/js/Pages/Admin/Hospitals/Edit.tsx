@@ -127,7 +127,7 @@ export default function Edit(props) {
         <AppLayout>
             <Head title="Edit Hospital" />
 
-            <div className="container mx-auto max-w-6xl px-4 py-8">
+            <div className="container mx-auto w-full max-w-6xl px-4 py-8">
                 {/* Page Header */}
                 <div className="mb-6 flex items-center gap-3">
                     <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10">

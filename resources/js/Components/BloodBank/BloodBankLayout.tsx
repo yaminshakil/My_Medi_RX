@@ -35,11 +35,15 @@ export default function BloodBankLayout({
             <Head title={title} />
             <div className="py-6">
                 <div className="space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h2 className="text-xl font-semibold text-slate-800 px-4 sm:px-6 lg:px-8">
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+                        <h2 className="text-xl font-semibold text-slate-800">
                             {title}
                         </h2>
-                        {actions}
+                        {actions && (
+                            <div className="flex flex-wrap items-center gap-2">
+                                {actions}
+                            </div>
+                        )}
                     </div>
                     <nav
                         className="-mb-px px-4 sm:px-6 lg:px-8 flex gap-1 overflow-x-auto"

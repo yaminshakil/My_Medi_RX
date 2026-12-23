@@ -201,7 +201,7 @@ export default function PatientDashboard() {
 
                 <section className="grid gap-6 xl:grid-cols-2">
                     <article className="rounded-xl border border-sidebar-border/70 bg-card p-5 dark:border-sidebar-border">
-                        <div className="flex items-center justify-between gap-4">
+                        <div className="flex flex-wrap items-center justify-between gap-4">
                             <div>
                                 <h2 className="text-lg font-semibold text-foreground">
                                     {t("Medication overview", "ওষুধের সারাংশ")}

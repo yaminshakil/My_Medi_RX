@@ -436,7 +436,7 @@ export default function Index({
                                             <button
                                                 type="button"
                                                 onClick={() => selectBank(bank)}
-                                                className="mt-3 text-xs text-muted-foreground hover:text-rose-700"
+                                                className="mt-1 py-2 text-xs text-muted-foreground hover:text-rose-700"
                                             >
                                                 {t(
                                                     "View live stock and map",
@@ -1014,7 +1014,7 @@ export default function Index({
                                 <button
                                     type="button"
                                     onClick={useCurrentLocation}
-                                    className="text-sm font-semibold text-rose-700 hover:underline"
+                                    className="py-2 text-sm font-semibold text-rose-700 hover:underline"
                                 >
                                     {t(
                                         "Use my current location",

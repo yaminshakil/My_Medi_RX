@@ -78,7 +78,7 @@ export default function Show({
     return (
         <AppLayout>
             <Head title={department.name} />
-            <div className="mx-auto max-w-6xl space-y-6 p-6">
+            <div className="mx-auto w-full max-w-6xl space-y-6 p-6">
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div>
                         <h1 className="text-2xl font-semibold">

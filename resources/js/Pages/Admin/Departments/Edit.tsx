@@ -14,7 +14,7 @@ export default function Edit({
     return (
         <AppLayout>
             <Head title={`Edit ${department.name}`} />
-            <div className="mx-auto max-w-5xl space-y-6 p-6">
+            <div className="mx-auto w-full max-w-5xl space-y-6 p-6">
                 <div>
                     <h1 className="text-2xl font-semibold">Edit Department</h1>
                     <p className="text-sm text-muted-foreground">
