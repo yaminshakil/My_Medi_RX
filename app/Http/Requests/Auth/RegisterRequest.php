@@ -71,7 +71,7 @@ class RegisterRequest extends FormRequest
                 'required',
                 'string',
                 new BmdcNumber,
-                Rule::unique('doctors', 'registration_no'),
+                Rule::unique('doctors', 'registration_no')->withoutTrashed(),
             ],
         ];
     }

@@ -109,8 +109,9 @@ class PregnancyProfileController extends Controller
             'user_id' => [
                 'required',
                 'integer',
-                Rule::exists('patients', 'user_id'),
+                Rule::exists('patients', 'user_id')->withoutTrashed(),
                 Rule::unique('pregnancy_profiles', 'user_id')
+                    ->withoutTrashed()
                     ->ignore($profile?->id),
             ],
             'last_menstrual_period' => [

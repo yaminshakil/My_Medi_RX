@@ -6,11 +6,16 @@ use App\Traits\HasTranslations;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class MedicalSpecialty extends Model
 {
     use HasFactory;
     use HasTranslations;
+    use SoftDeletes;
+
+    /** Set by the database: 1 until deleted, so a deleted row does not block a new one. */
+    protected $hidden = ['live'];
 
     protected $fillable = ['name', 'icon', 'description', 'parent_id', 'is_surgical'];
 

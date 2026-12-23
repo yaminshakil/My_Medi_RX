@@ -14,7 +14,7 @@ class DoctorShiftRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'hospital_id' => ['required', 'integer', 'exists:hospitals,id'],
+            'hospital_id' => ['required', 'integer', 'exists:hospitals,id,deleted_at,NULL'],
             'name'        => ['required', 'string', 'max:100'],
             'start_time'  => ['required', 'date_format:H:i'],
             'end_time'    => ['required', 'date_format:H:i', 'different:start_time'],

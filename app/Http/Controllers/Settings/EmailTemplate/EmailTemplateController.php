@@ -33,7 +33,7 @@ class EmailTemplateController extends Controller
     {
         $data = $request->validate([
             'name'    => 'required|string|max:255',
-            'slug'    => 'required|string|max:255|unique:email_templates,slug',
+            'slug'    => 'required|string|max:255|unique:email_templates,slug,NULL,id,deleted_at,NULL',
             'subject' => 'required|string',
             'body'    => 'required|string',
         ]);

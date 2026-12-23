@@ -30,7 +30,7 @@ class PharmacyStockMovement extends Model
 
     public function inventoryItem(): BelongsTo
     {
-        return $this->belongsTo(PharmacyInventoryItem::class, 'pharmacy_inventory_item_id');
+        return $this->belongsTo(PharmacyInventoryItem::class, 'pharmacy_inventory_item_id')->withTrashed();
     }
 
     public function batch(): BelongsTo
@@ -40,7 +40,7 @@ class PharmacyStockMovement extends Model
 
     public function supplier(): BelongsTo
     {
-        return $this->belongsTo(PharmacySupplier::class, 'pharmacy_supplier_id');
+        return $this->belongsTo(PharmacySupplier::class, 'pharmacy_supplier_id')->withTrashed();
     }
 
     public function order(): BelongsTo

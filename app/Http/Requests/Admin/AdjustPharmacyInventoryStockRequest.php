@@ -31,7 +31,7 @@ class AdjustPharmacyInventoryStockRequest extends FormRequest
             'reason'    => ['nullable', Rule::in(PharmacyInventoryAdminService::REASONS[$this->input('direction') === 'increase' ? 'increase' : 'decrease'])],
             'batch_id'  => ['nullable', 'integer', Rule::exists('pharmacy_stock_batches', 'id')
                 ->where('pharmacy_inventory_item_id', $this->route('inventoryItem')?->id)],
-            'supplier_id' => ['nullable', 'integer', Rule::exists('pharmacy_suppliers', 'id')
+            'supplier_id' => ['nullable', 'integer', Rule::exists('pharmacy_suppliers', 'id')->withoutTrashed()
                 ->where('pharmacy_id', $this->route('inventoryItem')?->pharmacy_id)],
             'note' => ['nullable', 'string', 'max:500'],
         ];

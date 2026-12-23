@@ -17,7 +17,7 @@ class PediatricDoseController extends Controller
     public function calculate(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'medicineId'     => ['required', 'integer', 'exists:medicines,id'],
+            'medicineId'     => ['required', 'integer', 'exists:medicines,id,deleted_at,NULL'],
             'formulation'    => ['required', 'string', 'max:150'],
             'indication'     => ['required', 'string', 'max:150'],
             'childWeightKg'  => ['required', 'numeric', 'gt:0', 'lte:300'],

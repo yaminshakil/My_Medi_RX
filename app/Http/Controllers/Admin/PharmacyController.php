@@ -161,17 +161,7 @@ class PharmacyController extends Controller
 
     public function destroy(Pharmacy $pharmacy): RedirectResponse
     {
-        $logo = $pharmacy->logo;
-        $licenseDocuments = $pharmacy->licenses()->pluck('document');
-        $pharmacistDocuments = $pharmacy->pharmacists()->pluck('registration_document');
-
         DB::transaction(fn () => $pharmacy->delete());
-
-        if ($logo !== null) {
-            Storage::disk('public')->delete($logo);
-        }
-        Storage::disk('local')->delete($licenseDocuments->filter()->all());
-        Storage::disk('local')->delete($pharmacistDocuments->filter()->all());
 
         return to_route('admin.pharmacies.index')->with('success', 'Pharmacy deleted.');
     }
@@ -265,7 +255,7 @@ class PharmacyController extends Controller
         $slug = $baseSlug;
         $suffix = 1;
 
-        while (Pharmacy::query()->where('slug', $slug)->exists()) {
+        while (Pharmacy::withTrashed()->where('slug', $slug)->exists()) {
             $slug = $baseSlug.'-'.$suffix;
             $suffix++;
         }

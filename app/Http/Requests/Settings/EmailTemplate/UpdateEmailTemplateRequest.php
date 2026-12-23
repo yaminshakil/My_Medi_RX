@@ -26,7 +26,7 @@ class UpdateEmailTemplateRequest extends FormRequest
 
         return [
             'name'    => 'required|string|max:255',
-            'slug'    => 'required|string|max:255|unique:email_templates,slug,'.$templateId,
+            'slug'    => 'required|string|max:255|unique:email_templates,slug,'.$templateId.',id,deleted_at,NULL',
             'subject' => 'required|string',
             'body'    => 'required|string',
         ];

@@ -26,7 +26,7 @@ class SharePrescriptionWithPharmacyRequest extends FormRequest
             'pharmacy_id' => [
                 'required',
                 'integer',
-                Rule::exists('pharmacies', 'id')->where('status', 'approved'),
+                Rule::exists('pharmacies', 'id')->withoutTrashed()->where('status', 'approved'),
             ],
         ];
     }

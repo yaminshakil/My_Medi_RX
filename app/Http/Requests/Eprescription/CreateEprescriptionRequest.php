@@ -30,7 +30,7 @@ class CreateEprescriptionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'patient_id'                => 'required|exists:patients,id',
+            'patient_id'                => 'required|exists:patients,id,deleted_at,NULL',
             'followup_date'             => 'required|date',
             'is_followup'               => 'nullable|boolean',
             'diagnosis'                 => 'nullable|string',
@@ -38,14 +38,14 @@ class CreateEprescriptionRequest extends FormRequest
             'symptoms.*.name'           => 'required|string',
             'medications'               => 'required|array|min:1',
             'medications.*.type'        => 'required|string',
-            'medications.*.medicine_id' => 'required|exists:medicines,id',
+            'medications.*.medicine_id' => 'required|exists:medicines,id,deleted_at,NULL',
             'medications.*.strength'    => 'required|string',
             'medications.*.dosage'      => 'required|string',
             'medications.*.frequency'   => 'nullable|string',
             'medications.*.duration'    => 'required|string',
             'medications.*.advice'      => 'nullable|string',
             'medications.*.meal_time'   => 'nullable|string',
-            'vital_id'                  => ['nullable', Rule::exists('vitals', 'id')->where('patient_id', $this->input('patient_id'))],
+            'vital_id'                  => ['nullable', Rule::exists('vitals', 'id')->withoutTrashed()->where('patient_id', $this->input('patient_id'))],
             'language'                  => 'nullable|in:en,bn',
             'instructions'              => 'nullable|string',
             'follow_up_advice'          => 'nullable|string',
@@ -55,7 +55,7 @@ class CreateEprescriptionRequest extends FormRequest
             'appointment_id'            => [
                 'required',
                 // The visit must be this patient's, and with the doctor who is writing.
-                Rule::exists('appointments', 'id')
+                Rule::exists('appointments', 'id')->withoutTrashed()
                     ->where('patient_id', $this->input('patient_id'))
                     ->when($this->user()->hasRole('Doctor'), fn (Exists $rule) => $rule->where('doctor_id', $this->user()->id)),
             ],

@@ -23,7 +23,7 @@ class StorePatientEmergencyRequestRequest extends FormRequest
             'hospital_id' => [
                 'required',
                 'integer',
-                Rule::exists('hospitals', 'id')->where('verification_status', 'approved'),
+                Rule::exists('hospitals', 'id')->withoutTrashed()->where('verification_status', 'approved'),
             ],
             'blood_group'  => ['required', Rule::in(BloodGroup::values())],
             'component'    => ['required', Rule::in(BloodComponent::values())],

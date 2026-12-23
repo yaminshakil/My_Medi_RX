@@ -374,6 +374,7 @@ class OpdQueueService
     private function roomFor(Hospital $hospital, int $doctorId, CarbonImmutable $date): ?string
     {
         $rosterRoom = DB::table('doctor_rosters')
+            ->whereNull('deleted_at')
             ->where('hospital_id', $hospital->id)
             ->where('doctor_id', $doctorId)
             ->whereDate('roster_date', $date->toDateString())

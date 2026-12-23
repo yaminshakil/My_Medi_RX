@@ -11,8 +11,8 @@ class AppointmentNumberService
     {
         $datePart = Carbon::now()->format('Ymd');
 
-        // Count today's orders
-        $countToday = Appointment::whereDate('created_at', Carbon::today())->count() + 1;
+        // Deleted ones keep their number
+        $countToday = Appointment::withTrashed()->whereDate('created_at', Carbon::today())->count() + 1;
 
         // Format the serial number
         $serial = str_pad($countToday, 4, '0', STR_PAD_LEFT);

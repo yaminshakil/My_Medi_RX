@@ -14,8 +14,8 @@ class DoctorLeaveRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'hospital_id' => ['required', 'integer', 'exists:hospitals,id'],
-            'doctor_id'   => ['required', 'integer', 'exists:users,id'],
+            'hospital_id' => ['required', 'integer', 'exists:hospitals,id,deleted_at,NULL'],
+            'doctor_id'   => ['required', 'integer', 'exists:users,id,deleted_at,NULL'],
             'start_date'  => ['required', 'date'],
             'end_date'    => ['required', 'date', 'after_or_equal:start_date'],
             'start_time'  => ['nullable', 'date_format:H:i', 'required_with:end_time'],

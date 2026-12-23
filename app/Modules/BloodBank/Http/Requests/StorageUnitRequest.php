@@ -38,7 +38,7 @@ class StorageUnitRequest extends FormRequest
             ],
             'capacity'    => ['nullable', 'integer', 'min:1', 'max:65535'],
             'is_active'   => ['required', 'boolean'],
-            'hospital_id' => ['required', 'integer', Rule::exists('hospitals', 'id')],
+            'hospital_id' => ['required', 'integer', Rule::exists('hospitals', 'id')->withoutTrashed()],
         ];
     }
 }

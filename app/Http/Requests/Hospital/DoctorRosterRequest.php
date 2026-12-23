@@ -14,10 +14,10 @@ class DoctorRosterRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'hospital_id'   => ['required', 'integer', 'exists:hospitals,id'],
-            'department_id' => ['required', 'integer', 'exists:departments,id'],
-            'doctor_id'     => ['required', 'integer', 'exists:users,id'],
-            'shift_id'      => ['nullable', 'integer', 'exists:doctor_shifts,id'],
+            'hospital_id'   => ['required', 'integer', 'exists:hospitals,id,deleted_at,NULL'],
+            'department_id' => ['required', 'integer', 'exists:departments,id,deleted_at,NULL'],
+            'doctor_id'     => ['required', 'integer', 'exists:users,id,deleted_at,NULL'],
+            'shift_id'      => ['nullable', 'integer', 'exists:doctor_shifts,id,deleted_at,NULL'],
             'roster_date'   => ['required', 'date'],
             'start_time'    => ['required', 'date_format:H:i'],
             'end_time'      => ['required', 'date_format:H:i', 'different:start_time'],

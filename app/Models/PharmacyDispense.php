@@ -30,7 +30,7 @@ class PharmacyDispense extends Model
 
     public function pharmacy(): BelongsTo
     {
-        return $this->belongsTo(Pharmacy::class);
+        return $this->belongsTo(Pharmacy::class)->withTrashed();
     }
 
     public function prescriptionOrder(): BelongsTo
@@ -40,7 +40,7 @@ class PharmacyDispense extends Model
 
     public function inventoryItem(): BelongsTo
     {
-        return $this->belongsTo(PharmacyInventoryItem::class, 'pharmacy_inventory_item_id');
+        return $this->belongsTo(PharmacyInventoryItem::class, 'pharmacy_inventory_item_id')->withTrashed();
     }
 
     public function dispensedBy(): BelongsTo

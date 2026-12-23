@@ -256,6 +256,7 @@ class HospitalReportService
             ->get(['id', 'name', 'code']);
 
         $rosters = DB::table('doctor_rosters')
+            ->whereNull('deleted_at')
             ->where('hospital_id', $hospital->id)
             ->whereDate('roster_date', '>=', $from->toDateString())
             ->whereDate('roster_date', '<=', $to->toDateString())

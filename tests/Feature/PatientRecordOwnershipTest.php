@@ -64,7 +64,7 @@ class PatientRecordOwnershipTest extends TestCase
         $this->put(route('appointments.update', $appointment->id), $this->appointmentData($appointment))->assertRedirect(route('appointments.index'));
         $this->delete(route('appointments.destroy', $appointment->id))->assertRedirect();
 
-        $this->assertDatabaseMissing('appointments', ['id' => $appointment->id]);
+        $this->assertSoftDeleted($appointment);
     }
 
     public function test_a_patient_cannot_open_or_delete_another_patients_prescription(): void

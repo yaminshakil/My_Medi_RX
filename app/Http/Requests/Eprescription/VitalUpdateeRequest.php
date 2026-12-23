@@ -23,7 +23,7 @@ class VitalUpdateeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'patient_id'        => 'required|exists:patients,id',
+            'patient_id'        => 'required|exists:patients,id,deleted_at,NULL',
             'blood_pressure'    => 'nullable|string',
             'heart_rate'        => 'nullable|integer',
             'temperature'       => 'nullable|numeric',

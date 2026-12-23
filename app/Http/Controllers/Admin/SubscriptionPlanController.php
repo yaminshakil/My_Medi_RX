@@ -66,7 +66,7 @@ class SubscriptionPlanController extends Controller
      */
     private function rules(?SubscriptionPlan $plan = null): array
     {
-        $slugRule = Rule::unique('subscription_plans', 'slug');
+        $slugRule = Rule::unique('subscription_plans', 'slug')->withoutTrashed();
 
         if ($plan !== null) {
             $slugRule->ignore($plan);

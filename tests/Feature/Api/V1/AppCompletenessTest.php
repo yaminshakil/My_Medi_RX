@@ -117,7 +117,7 @@ class AppCompletenessTest extends TestCase
         $this->deleteJson("/api/v1/appointments/{$theirs->id}")->assertForbidden();
         $this->assertModelExists($theirs);
         $this->deleteJson("/api/v1/appointments/{$mine->id}")->assertOk();
-        $this->assertModelMissing($mine);
+        $this->assertSoftDeleted($mine);
     }
 
     public function test_a_pharmacy_cannot_open_an_appointment(): void

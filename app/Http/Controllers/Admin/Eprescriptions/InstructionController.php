@@ -34,7 +34,7 @@ class InstructionController extends Controller
     {
         try {
             $validated = $request->validate([
-                'text' => 'required|string|max:255|unique:instructions,text',
+                'text' => 'required|string|max:255|unique:instructions,text,NULL,id,deleted_at,NULL',
             ]);
 
             $validated += ['doctor_id' => auth()->id()];
@@ -56,7 +56,7 @@ class InstructionController extends Controller
     public function update(Request $request, Instruction $instruction)
     {
         $validated = $request->validate([
-            'text' => 'required|string|max:255|unique:instructions,text,'.$instruction->id,
+            'text' => 'required|string|max:255|unique:instructions,text,'.$instruction->id.',id,deleted_at,NULL',
         ]);
 
         $instruction->update($validated);

@@ -40,7 +40,6 @@ class PharmacyCredentialController extends Controller
         }
 
         $license->delete();
-        Storage::disk('local')->delete($license->document);
 
         return to_route('pharmacy.profile')->with('success', 'Licence removed.');
     }
@@ -73,7 +72,6 @@ class PharmacyCredentialController extends Controller
         }
 
         $pharmacist->delete();
-        Storage::disk('local')->delete($pharmacist->registration_document);
 
         return to_route('pharmacy.profile')->with('success', 'Pharmacist removed.');
     }

@@ -73,7 +73,7 @@ class AccountDeletionTest extends TestCase
         $this->assertModelExists($this->line);
         $this->assertSame($name, $this->prescription->fresh()->doctor->name);
         $this->assertSame('cancelled', $visit->fresh()->status);
-        $this->assertDatabaseMissing('doctors', ['registration_no' => 'A-12345']);
+        $this->assertSoftDeleted('doctors', ['registration_no' => 'A-12345']);
         $this->assertFalse(DoctorChamber::query()->where('doctor_id', $this->doctor->id)->where('is_active', true)->exists());
 
         foreach (['prescriptions.index', 'appointments.index', 'patients.index', 'dashboard'] as $page) {

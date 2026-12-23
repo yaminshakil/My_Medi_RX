@@ -67,9 +67,7 @@ class PharmacistController extends Controller
 
     public function destroy(Pharmacy $pharmacy, Pharmacist $pharmacist): RedirectResponse
     {
-        $document = $pharmacist->registration_document;
         $pharmacist->delete();
-        Storage::disk('local')->delete($document);
 
         return back()->with('success', 'Pharmacist deleted.');
     }

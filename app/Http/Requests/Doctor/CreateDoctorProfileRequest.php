@@ -38,7 +38,7 @@ class CreateDoctorProfileRequest extends FormRequest
             'experience_years'     => 'nullable|integer|min:0',
             'bio'                  => 'nullable|string',
             'specialization_ids'   => ['required', 'array'], // must be an array if present
-            'specialization_ids.*' => ['integer', 'exists:medical_specialties,id'], // each item must exist
+            'specialization_ids.*' => ['integer', 'exists:medical_specialties,id,deleted_at,NULL'], // each item must exist
             'social'               => ['nullable', 'array'],
             'social.facebook'      => ['nullable', 'url'],
             'social.linkedin'      => ['nullable', 'url'],

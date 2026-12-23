@@ -485,7 +485,7 @@ class PharmacyInventoryItemControllerTest extends TestCase
             ->delete(route('admin.inventory.destroy', $item))
             ->assertRedirect(route('admin.inventory.index'));
 
-        $this->assertDatabaseMissing('pharmacy_inventory_items', ['id' => $item->id]);
+        $this->assertSoftDeleted($item);
     }
 
     public function test_admin_cannot_delete_inventory_with_dispense_history(): void

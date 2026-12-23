@@ -27,7 +27,7 @@ class UpdateMedicineRequest extends FormRequest
             'generic_name'    => 'required|string|max:500',
             'strength'        => 'required|string|max:500',
             'type'            => 'required|string|max:50',
-            'manufacturer_id' => 'required|exists:manufacturers,id',
+            'manufacturer_id' => 'required|exists:manufacturers,id,deleted_at,NULL',
             'is_active'       => 'nullable|integer',
         ];
     }

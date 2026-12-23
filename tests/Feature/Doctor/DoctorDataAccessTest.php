@@ -70,7 +70,7 @@ class DoctorDataAccessTest extends TestCase
         $this->putJson("/api/v1/doctors/$kind/$mine->id", $form)->assertOk();
         $this->assertDatabaseHas($table, ['id' => $mine->id, 'doctor_id' => $this->doctor->doctor->id] + $this->form($kind));
         $this->deleteJson("/api/v1/doctors/$kind/$mine->id")->assertOk();
-        $this->assertModelMissing($mine);
+        $this->assertSoftDeleted($mine);
     }
 
     public function test_a_doctor_browses_only_their_own_patients(): void

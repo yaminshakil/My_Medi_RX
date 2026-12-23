@@ -88,7 +88,7 @@ class PharmacyInventoryCsvService
                 }
 
                 $validator = Validator::make($row, [
-                    'pharmacy_id'         => ['required', 'integer', 'exists:pharmacies,id'],
+                    'pharmacy_id'         => ['required', 'integer', 'exists:pharmacies,id,deleted_at,NULL'],
                     'medicine_name'       => ['required', 'string', 'max:255'],
                     'generic_name'        => ['nullable', 'string', 'max:255'],
                     'strength'            => ['nullable', 'string', 'max:100'],

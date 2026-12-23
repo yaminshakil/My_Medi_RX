@@ -241,6 +241,7 @@ class PediatricDoseCalculationService
     {
         return PediatricDoseRule::query()
             ->approved()
+            ->whereRelation('medicine', 'deleted_at', null)
             ->with('medicine')
             ->orderBy('medicine_id')
             ->get()

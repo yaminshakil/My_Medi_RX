@@ -61,7 +61,7 @@ class SubscriptionController extends Controller
 
     public function activateFree(Request $request)
     {
-        $validated = $request->validate(['plan_id' => ['required', 'integer', 'exists:subscription_plans,id']]);
+        $validated = $request->validate(['plan_id' => ['required', 'integer', 'exists:subscription_plans,id,deleted_at,NULL']]);
         $user = $request->user();
         $role = $user->getRoleNames()->first() ?? 'Patient';
         $plan = SubscriptionPlan::query()->whereKey($validated['plan_id'])->where('is_active', true)->firstOrFail();
@@ -74,7 +74,7 @@ class SubscriptionController extends Controller
 
     public function checkout(Request $request)
     {
-        $validated = $request->validate(['plan_id' => ['required', 'integer', 'exists:subscription_plans,id']]);
+        $validated = $request->validate(['plan_id' => ['required', 'integer', 'exists:subscription_plans,id,deleted_at,NULL']]);
         $user = $request->user();
         $role = $user->getRoleNames()->first() ?? 'Patient';
         $plan = SubscriptionPlan::query()->whereKey($validated['plan_id'])->where('is_active', true)->firstOrFail();

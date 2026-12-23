@@ -70,7 +70,7 @@ class ImmunizationController extends Controller
     public function destroyChild(Request $request, int $child): JsonResponse
     {
         $child = $this->patient($request)->children()->findOrFail($child);
-        $child->vaccinationRecords()->forceDelete();
+        $child->vaccinationRecords()->delete();
         $child->delete();
 
         return response()->json(['message' => 'Child removed.']);
@@ -92,7 +92,7 @@ class ImmunizationController extends Controller
     public function planOptional(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'vaccine_id' => ['required', 'integer', Rule::exists('vaccines', 'id')->where('is_active', true)],
+            'vaccine_id' => ['required', 'integer', Rule::exists('vaccines', 'id')->withoutTrashed()->where('is_active', true)],
             'start_date' => ['required', 'date', 'after_or_equal:today'],
         ]);
         $added = $this->plans->planOptional($this->patient($request), Vaccine::findOrFail($data['vaccine_id']), $data['start_date']);

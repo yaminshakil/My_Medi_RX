@@ -139,7 +139,7 @@ export default function Index({ schedules, vaccines, filters }: Props) {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>Delete vaccination schedule?</AlertDialogTitle>
-                        <AlertDialogDescription>This action cannot be undone. Existing vaccination records may reference this schedule, so deletion may be restricted by the database.</AlertDialogDescription>
+                        <AlertDialogDescription>It will no longer be offered for new vaccinations. Existing vaccination records stay as they are.</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>

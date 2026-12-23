@@ -52,7 +52,7 @@ class MedicineCatalogAccessTest extends TestCase
             ->deleteJson("/api/v1/manufacturers/{$manufacturer->id}")
             ->assertOk();
 
-        $this->assertDatabaseMissing('manufacturers', ['id' => $manufacturer->id]);
+        $this->assertSoftDeleted($manufacturer);
     }
 
     public function test_patient_can_still_read_the_manufacturer_list(): void

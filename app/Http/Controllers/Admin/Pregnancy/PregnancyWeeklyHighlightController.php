@@ -69,7 +69,7 @@ class PregnancyWeeklyHighlightController extends Controller
                 'required',
                 'integer',
                 'between:1,42',
-                'unique:pregnancy_weekly_highlights,week,'.($highlight?->id ?? 'NULL'),
+                'unique:pregnancy_weekly_highlights,week,'.($highlight?->id ?? 'NULL').',id,deleted_at,NULL',
             ],
             'fruit_name'          => ['required', 'string', 'max:100'],
             'approx_length_cm'    => ['nullable', 'numeric', 'gt:0', 'max:300'],

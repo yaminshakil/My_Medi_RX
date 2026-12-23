@@ -98,7 +98,6 @@ class HospitalVerificationController extends Controller
             return back()->with('error', 'An approved document cannot be deleted. Upload the new one instead.');
         }
 
-        Storage::disk(self::DISK)->delete($document->document_path);
         $document->delete();
 
         return back()->with('success', 'Document deleted.');

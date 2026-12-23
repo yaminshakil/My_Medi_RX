@@ -68,8 +68,8 @@ class VaccinationScheduleController extends Controller
         $data = $request->validate([
             'vaccine_id' => [
                 'required',
-                'exists:vaccines,id',
-                Rule::exists('vaccines', 'id')->where('is_active', true),
+                'exists:vaccines,id,deleted_at,NULL',
+                Rule::exists('vaccines', 'id')->withoutTrashed()->where('is_active', true),
             ],
             'schedule_name'        => ['nullable', 'string', 'max:255'],
             'dose_number'          => ['required', 'integer', 'min:1'],
@@ -102,8 +102,8 @@ class VaccinationScheduleController extends Controller
         $data = $request->validate([
             'vaccine_id' => [
                 'required',
-                'exists:vaccines,id',
-                Rule::exists('vaccines', 'id')->where('is_active', true),
+                'exists:vaccines,id,deleted_at,NULL',
+                Rule::exists('vaccines', 'id')->withoutTrashed()->where('is_active', true),
             ],
             'schedule_name'        => ['nullable', 'string', 'max:255'],
             'dose_number'          => ['required', 'integer', 'min:1'],

@@ -173,7 +173,7 @@ class SubscriptionPlanControllerTest extends TestCase
             ->assertOk()
             ->assertJsonPath('message', 'Subscription plan deleted.');
 
-        $this->assertDatabaseMissing('subscription_plans', ['id' => $plan->id]);
+        $this->assertSoftDeleted($plan);
     }
 
     public function test_admin_deactivates_a_plan_with_subscription_history_instead_of_deleting_it(): void

@@ -7,11 +7,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PharmacySupplier extends Model
 {
     /** @use HasFactory<PharmacySupplierFactory> */
     use HasFactory;
+
+    use SoftDeletes;
 
     protected $fillable = ['pharmacy_id', 'company_name', 'agent_name', 'phone', 'email', 'address', 'notes', 'is_active'];
 

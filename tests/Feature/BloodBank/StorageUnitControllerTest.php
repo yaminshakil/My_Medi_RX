@@ -164,7 +164,7 @@ class StorageUnitControllerTest extends TestCase
             ->assertRedirect(route('blood-bank.storage-units.index'))
             ->assertSessionHas('success', 'Storage unit deleted.');
 
-        $this->assertDatabaseMissing('bb_storage_units', ['id' => $unit->id]);
+        $this->assertSoftDeleted($unit);
     }
 
     public function test_storage_unit_with_blood_bags_cannot_be_deleted(): void

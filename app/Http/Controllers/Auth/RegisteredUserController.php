@@ -81,7 +81,7 @@ class RegisteredUserController extends Controller
                 'required',
                 'string',
                 new BmdcNumber,
-                'unique:doctors,registration_no',
+                'unique:doctors,registration_no,NULL,id,deleted_at,NULL',
             ],
         ], self::MESSAGES);
 

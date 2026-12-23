@@ -35,8 +35,8 @@ class UserObserver
 
             PatientCaregiver::query()->where('user_id', $user->id)->delete();
             AiChatSession::query()->where('user_id', $user->id)->delete();
-            MenstrualCycleProfile::query()->where('user_id', $user->id)->delete();
-            PregnancyProfile::query()->where('user_id', $user->id)->delete();
+            MenstrualCycleProfile::withTrashed()->where('user_id', $user->id)->forceDelete();
+            PregnancyProfile::withTrashed()->where('user_id', $user->id)->forceDelete();
 
             foreach (Patient::withTrashed()->where('user_id', $user->id)->get() as $patient) {
                 $patient->caregivers()->delete();

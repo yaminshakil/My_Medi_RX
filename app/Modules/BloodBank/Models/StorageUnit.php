@@ -7,10 +7,12 @@ use App\Modules\BloodBank\Models\Concerns\BelongsToOwnHospital;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class StorageUnit extends Model
 {
     use BelongsToOwnHospital;
+    use SoftDeletes;
 
     protected $table = 'bb_storage_units';
 

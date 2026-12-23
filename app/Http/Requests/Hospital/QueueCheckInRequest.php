@@ -23,7 +23,7 @@ class QueueCheckInRequest extends FormRequest
     {
         return [
             'hospital_id'    => ['nullable', 'integer'],
-            'appointment_id' => ['required', 'integer', 'exists:appointments,id'],
+            'appointment_id' => ['required', 'integer', 'exists:appointments,id,deleted_at,NULL'],
             'priority'       => ['nullable', 'in:'.QueueToken::PRIORITY_NORMAL.','.QueueToken::PRIORITY_URGENT],
         ];
     }

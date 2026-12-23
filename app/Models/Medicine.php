@@ -5,11 +5,13 @@ namespace App\Models;
 use App\Traits\HasTranslations;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Medicine extends Model
 {
     use HasFactory;
     use HasTranslations;
+    use SoftDeletes;
 
     protected $fillable = [
         'brand_name',
@@ -25,6 +27,6 @@ class Medicine extends Model
 
     public function manufacturer()
     {
-        return $this->belongsTo(Manufacturer::class);
+        return $this->belongsTo(Manufacturer::class)->withTrashed();
     }
 }

@@ -32,7 +32,7 @@ class PharmacyPrescriptionOrder extends Model
 
     public function pharmacy(): BelongsTo
     {
-        return $this->belongsTo(Pharmacy::class);
+        return $this->belongsTo(Pharmacy::class)->withTrashed();
     }
 
     public function prescription(): BelongsTo

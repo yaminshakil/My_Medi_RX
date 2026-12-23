@@ -282,7 +282,7 @@ class PediatricDoseRuleController extends Controller
     private function validatedRule(Request $request): array
     {
         return $request->validate([
-            'medicine_id'             => ['required', 'integer', 'exists:medicines,id'],
+            'medicine_id'             => ['required', 'integer', 'exists:medicines,id,deleted_at,NULL'],
             'formulation'             => ['required', 'string', 'max:150'],
             'indication'              => ['required', 'string', 'max:150'],
             'concentration_mg'        => ['required', 'numeric', 'gt:0'],

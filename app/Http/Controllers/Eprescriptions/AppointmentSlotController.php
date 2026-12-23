@@ -19,7 +19,7 @@ class AppointmentSlotController extends Controller
     public function __invoke(Request $request, AppointmentBookingRules $rules): JsonResponse
     {
         $validated = $request->validate([
-            'chamber_id' => ['required', 'integer', 'exists:doctor_chambers,id'],
+            'chamber_id' => ['required', 'integer', 'exists:doctor_chambers,id,deleted_at,NULL'],
             'date'       => ['required', 'date_format:Y-m-d'],
             'ignore'     => ['nullable', 'integer'],
         ]);

@@ -62,6 +62,6 @@ class VaccinationRecord extends Model
         return $this->belongsTo(
             VaccinationSchedule::class,
             'vaccination_schedule_id'
-        );
+        )->withTrashed();
     }
 }

@@ -26,7 +26,7 @@ class SavePharmacyRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id'                => ['required', 'integer', Rule::exists('users', 'id'), Rule::unique('pharmacies', 'user_id')->ignore($this->route('pharmacy'))],
+            'user_id'                => ['required', 'integer', Rule::exists('users', 'id')->withoutTrashed(), Rule::unique('pharmacies', 'user_id')->withoutTrashed()->ignore($this->route('pharmacy'))],
             'name'                   => ['required', 'string', 'max:255'],
             'phone'                  => ['nullable', 'string', 'max:30'],
             'email'                  => ['nullable', 'email', 'max:255'],

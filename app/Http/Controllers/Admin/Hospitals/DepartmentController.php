@@ -155,7 +155,7 @@ class DepartmentController extends Controller
         $this->authorizeHospital($request, (int) $department->hospital_id);
 
         $data = $request->validate([
-            'user_id'            => ['required', 'integer', 'exists:users,id'],
+            'user_id'            => ['required', 'integer', 'exists:users,id,deleted_at,NULL'],
             'room_number'        => ['nullable', 'string', 'max:50'],
             'extension_number'   => ['nullable', 'string', 'max:50'],
             'is_department_head' => ['required', 'boolean'],

@@ -52,9 +52,7 @@ class PharmacyLicenseController extends Controller
 
     public function destroy(Pharmacy $pharmacy, PharmacyLicense $license): RedirectResponse
     {
-        $document = $license->document;
         $license->delete();
-        Storage::disk('local')->delete($document);
 
         return back()->with('success', 'License deleted.');
     }

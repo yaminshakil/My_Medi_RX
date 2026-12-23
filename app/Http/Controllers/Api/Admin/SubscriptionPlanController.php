@@ -56,7 +56,7 @@ class SubscriptionPlanController extends Controller
     {
         return $request->validate([
             'name'          => ['required', 'string', 'max:150'],
-            'slug'          => ['nullable', 'string', 'max:180', Rule::unique('subscription_plans', 'slug')->ignore($plan?->id)],
+            'slug'          => ['nullable', 'string', 'max:180', Rule::unique('subscription_plans', 'slug')->withoutTrashed()->ignore($plan?->id)],
             'description'   => ['nullable', 'string', 'max:2000'],
             'price'         => ['required', 'numeric', 'min:0', 'max:99999999'],
             'billing_cycle' => ['required', Rule::in(['monthly', 'quarterly', 'half_yearly', 'yearly', 'custom'])],

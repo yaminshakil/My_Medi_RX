@@ -70,6 +70,8 @@ class MedicalSpecialtyRepository implements MedicalSpecialtyRepositoryInterface
 
     public function delete(MedicalSpecialty $specialty): bool
     {
+        $specialty->children()->update(['parent_id' => null]);
+
         return $specialty->delete();
     }
 }

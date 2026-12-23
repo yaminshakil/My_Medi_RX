@@ -39,7 +39,7 @@ class AttendanceService
             ->where(fn (Builder $query) => $query
                 ->whereIn('id', $doctor->chambers()->whereNull('ended_at')->select('hospital_id'))
                 ->orWhereIn('id', $doctor->departments()->select('departments.hospital_id'))
-                ->orWhereIn('id', DB::table('doctor_rosters')->where('doctor_id', $doctor->id)->select('hospital_id')))
+                ->orWhereIn('id', DB::table('doctor_rosters')->whereNull('deleted_at')->where('doctor_id', $doctor->id)->select('hospital_id')))
             ->orderBy('hospital_name')
             ->get(['id', 'hospital_name', 'address', 'latitude', 'longitude', 'attendance_radius']);
     }

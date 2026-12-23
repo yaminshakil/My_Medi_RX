@@ -44,7 +44,7 @@ trait ValidatesDoctorDetails
         return [
             ...$rules,
             new BmdcNumber,
-            Rule::unique('doctors', 'registration_no')->ignore($doctor?->id),
+            Rule::unique('doctors', 'registration_no')->withoutTrashed()->ignore($doctor?->id),
         ];
     }
 

@@ -4,9 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class DoctorRoster extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'hospital_id', 'department_id', 'doctor_id', 'shift_id',
         'roster_date', 'start_time', 'end_time', 'room_label',
@@ -35,7 +38,7 @@ class DoctorRoster extends Model
 
     public function shift(): BelongsTo
     {
-        return $this->belongsTo(DoctorShift::class, 'shift_id');
+        return $this->belongsTo(DoctorShift::class, 'shift_id')->withTrashed();
     }
 
     public function creator(): BelongsTo

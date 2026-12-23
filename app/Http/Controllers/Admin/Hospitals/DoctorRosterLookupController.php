@@ -40,7 +40,7 @@ class DoctorRosterLookupController extends Controller
         );
 
         $validated = $request->validate([
-            'hospital_id' => ['required', 'integer', 'exists:hospitals,id'],
+            'hospital_id' => ['required', 'integer', 'exists:hospitals,id,deleted_at,NULL'],
         ]);
 
         abort_unless(

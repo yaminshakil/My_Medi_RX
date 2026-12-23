@@ -75,7 +75,7 @@ class PharmacyInventoryCsvController extends Controller
         $filters = $request->validate([
             'search'      => ['nullable', 'string', 'max:100'],
             'pharmacy_id' => $isAdmin
-                ? ['nullable', 'integer', 'exists:pharmacies,id']
+                ? ['nullable', 'integer', 'exists:pharmacies,id,deleted_at,NULL']
                 : ['prohibited'],
             'stock_status' => ['nullable', Rule::in(['all', 'low', 'out', 'expiring', 'expired'])],
         ]);

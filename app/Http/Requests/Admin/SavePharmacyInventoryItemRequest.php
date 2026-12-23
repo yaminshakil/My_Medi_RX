@@ -35,7 +35,7 @@ class SavePharmacyInventoryItemRequest extends FormRequest
 
         return [
             'pharmacy_id' => $isCreating && $isAdmin
-                ? ['required', 'integer', 'exists:pharmacies,id']
+                ? ['required', 'integer', 'exists:pharmacies,id,deleted_at,NULL']
                 : ['prohibited'],
             'medicine_name'         => ['required', 'string', 'max:255'],
             'generic_name'          => ['nullable', 'string', 'max:255'],

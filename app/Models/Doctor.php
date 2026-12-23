@@ -6,11 +6,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 class Doctor extends Model
 {
     use HasFactory;
+    use SoftDeletes;
 
     protected $fillable = [
         'user_id',
@@ -32,7 +34,7 @@ class Doctor extends Model
     // The approval is an administrator's decision, so forms cannot fill it in.
     public const VERIFICATION_STATUSES = ['pending', 'approved', 'rejected'];
 
-    protected $hidden = ['signature_path'];
+    protected $hidden = ['signature_path', 'live'];
 
     protected $casts = [
         'social'   => 'array', // automatically cast JSON to array

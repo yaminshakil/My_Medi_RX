@@ -27,7 +27,7 @@ class ReceivePharmacyStockRequest extends FormRequest
             'quantity'     => ['required', 'integer', 'min:1', 'max:10000000'],
             'batch_number' => ['required', 'string', 'max:100'],
             'expiry_date'  => ['required', 'date', 'after:today'],
-            'supplier_id'  => ['nullable', 'integer', Rule::exists('pharmacy_suppliers', 'id')
+            'supplier_id'  => ['nullable', 'integer', Rule::exists('pharmacy_suppliers', 'id')->withoutTrashed()
                 ->where('pharmacy_id', $this->route('inventoryItem')?->pharmacy_id)],
             'invoice_number' => ['nullable', 'string', 'max:100'],
             'unit_cost'      => ['nullable', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],

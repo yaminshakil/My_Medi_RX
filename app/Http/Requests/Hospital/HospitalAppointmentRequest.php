@@ -25,7 +25,7 @@ class HospitalAppointmentRequest extends FormRequest
         return [
             'hospital_id'      => ['nullable', 'integer'],
             'chamber_id'       => [Rule::requiredIf($this->isMethod('post')), 'integer'],
-            'patient'          => [Rule::requiredIf($this->isMethod('post')), 'uuid', 'exists:patients,uuid'],
+            'patient'          => [Rule::requiredIf($this->isMethod('post')), 'uuid', 'exists:patients,uuid,deleted_at,NULL'],
             'appointment_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
             'appointment_time' => ['required', 'date_format:H:i:s'],
             'notes'            => ['nullable', 'string', 'max:1000'],

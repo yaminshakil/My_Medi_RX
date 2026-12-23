@@ -85,7 +85,6 @@ class VerificationController extends Controller
             return back()->with('error', 'Documents of an approved account are kept.');
         }
 
-        Storage::disk(DoctorVerificationDocument::DISK)->delete($document->path);
         $document->delete();
 
         return back()->with('success', 'Document deleted.');

@@ -7,12 +7,15 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** A notice from the administrators: a banner on the site, a notification, or both. */
 class Announcement extends Model
 {
     /** @use HasFactory<AnnouncementFactory> */
     use HasFactory;
+
+    use SoftDeletes;
 
     public const LEVELS = ['info', 'success', 'warning', 'critical'];
 

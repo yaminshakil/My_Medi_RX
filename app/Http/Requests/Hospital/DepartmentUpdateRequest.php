@@ -18,7 +18,7 @@ class DepartmentUpdateRequest extends FormRequest
         $departmentId = is_object($department) ? $department->id : $department;
 
         return [
-            'hospital_id' => ['required', 'integer', 'exists:hospitals,id'],
+            'hospital_id' => ['required', 'integer', 'exists:hospitals,id,deleted_at,NULL'],
             'name'        => ['required', 'string', 'max:255'],
             'code'        => [
                 'nullable', 'string', 'max:50',

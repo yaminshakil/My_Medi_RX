@@ -5,9 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class DoctorShift extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'hospital_id', 'name', 'start_time', 'end_time',
         'break_start', 'break_end', 'is_active',

@@ -46,12 +46,12 @@ class VaccinationController extends Controller
             'vaccine_id' => [
                 'required',
                 'integer',
-                'exists:vaccines,id',
+                'exists:vaccines,id,deleted_at,NULL',
             ],
             'vaccination_schedule_id' => [
                 'nullable',
                 'integer',
-                'exists:vaccination_schedules,id',
+                'exists:vaccination_schedules,id,deleted_at,NULL',
             ],
             'dose_number' => [
                 'required',

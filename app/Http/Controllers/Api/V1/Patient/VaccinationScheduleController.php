@@ -24,7 +24,7 @@ class VaccinationScheduleController extends Controller
             'vaccine_id' => [
                 'sometimes',
                 'integer',
-                'exists:vaccines,id',
+                'exists:vaccines,id,deleted_at,NULL',
             ],
             'is_active' => [
                 'sometimes',
@@ -57,6 +57,7 @@ class VaccinationScheduleController extends Controller
                 'required',
                 'integer',
                 Rule::exists('vaccines', 'id')
+                    ->withoutTrashed()
                     ->where('is_active', true),
             ],
             'schedule_name' => [
@@ -124,6 +125,7 @@ class VaccinationScheduleController extends Controller
                 'required',
                 'integer',
                 Rule::exists('vaccines', 'id')
+                    ->withoutTrashed()
                     ->where('is_active', true),
             ],
             'schedule_name' => [

@@ -20,7 +20,7 @@ class DepartmentStoreRequest extends FormRequest
             'hospital_id' => [
                 'required',
                 'integer',
-                'exists:hospitals,id',
+                'exists:hospitals,id,deleted_at,NULL',
             ],
 
             'name' => [

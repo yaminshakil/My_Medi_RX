@@ -798,7 +798,7 @@ export default function SubscriptionPlansIndex() {
                                 Delete subscription plan?
                             </AlertDialogTitle>
                             <AlertDialogDescription>
-                                {deleting?.name} will be permanently deleted
+                                {deleting?.name} will be deleted
                                 only if it has no subscriptions. If it has
                                 subscription history, it will be deactivated to
                                 preserve records.

@@ -87,7 +87,7 @@ class CommunicationTest extends AdminPanelTestCase
         $this->put(route('admin.announcements.update', $announcement), $this->form(['audience' => 'patients', 'title' => 'Corrected']))->assertSessionHasNoErrors();
         $this->assertSame('Corrected', $announcement->fresh()->title);
         $this->delete(route('admin.announcements.destroy', $announcement));
-        $this->assertModelMissing($announcement);
+        $this->assertSoftDeleted($announcement);
     }
 
     public function test_maintenance_closes_the_site_for_everyone_but_staff(): void

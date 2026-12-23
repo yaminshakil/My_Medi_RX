@@ -8,10 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Pharmacy extends Model
 {
     use HasFactory;
+    use SoftDeletes;
 
     protected $fillable = [
         'user_id',
@@ -41,6 +43,27 @@ class Pharmacy extends Model
     | Relationships
     |--------------------------------------------------------------------------
     */
+
+    protected static function booted(): void
+    {
+        // What belongs to the shop leaves the lists with it; sales and past orders stay.
+        static::deleted(function (Pharmacy $pharmacy): void {
+            if ($pharmacy->isForceDeleting()) {
+                return;
+            }
+
+            $pharmacy->inventoryItems()->delete();
+            $pharmacy->licenses()->delete();
+            $pharmacy->pharmacists()->delete();
+            $pharmacy->suppliers()->delete();
+            $pharmacy->prescriptionOrders()->whereIn('status', ['received', 'processing'])->update([
+                'status'        => 'cancelled',
+                'cancelled_at'  => now(),
+                'cancelled_by'  => 'pharmacy',
+                'cancel_reason' => 'This pharmacy has closed.',
+            ]);
+        });
+    }
 
     public function owner(): BelongsTo
     {
