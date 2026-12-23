@@ -27,6 +27,9 @@ class StaffAccessTest extends AdminPanelTestCase
             'analytics'     => ['staff.analytics.view', '/admin/analytics'],
             'reports'       => ['staff.reports.export', '/admin/platform-reports'],
             'logs'          => ['staff.logs.view', '/admin/system-logs'],
+            'directory'     => ['staff.doctors.view', '/admin/doctors'],
+            'patients'      => ['staff.patients.view', '/admin/patients'],
+            'settings'      => ['staff.settings.manage', '/admin/settings/system'],
             'maintenance'   => ['staff.maintenance.manage', '/admin/maintenance'],
         ];
     }
@@ -50,19 +53,23 @@ class StaffAccessTest extends AdminPanelTestCase
     public function test_ordinary_accounts_cannot_open_staff_pages(string $permission, string $page): void
     {
         $this->assertNotSame(200, $this->actingAs($this->person('Patient'))->get($page)->getStatusCode());
-        $this->assertNotSame(200, $this->actingAs($this->doctor())->get($page)->getStatusCode());
+
+        // Doctors have a patient list of their own at the same address.
+        if ($permission !== 'staff.patients.view') {
+            $this->assertNotSame(200, $this->actingAs($this->doctor())->get($page)->getStatusCode());
+        }
     }
 
     public function test_staff_cannot_give_themselves_more(): void
     {
-        $staff = $this->staff(array_keys(config('staff.permissions')));
+        $staff = $this->staff(array_diff(array_keys(config('staff.permissions')), ['staff.users.manage']));
         $this->actingAs($staff);
         $target = $this->person('Patient');
 
         $this->put(route('users.update', $this->admin->uuid), ['name' => 'X', 'email' => 'x@example.com', 'roles' => ['Admin']]);
         $this->delete(route('users.destroy', $target->id));
         $this->post(route('roles.store'), ['name' => 'Boss', 'permissions' => ['users.menu']]);
-        $this->get(route('settings.system.index'))->assertForbidden();
+        $this->get(route('settings.system.systemconfig.index'))->assertForbidden();
         $this->patch(route('admin.users.status', $this->admin->id), ['status' => 'suspended', 'reason' => 'x'])->assertForbidden();
 
         $this->assertNotSame('x@example.com', $this->admin->fresh()->email);

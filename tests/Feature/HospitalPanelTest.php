@@ -142,6 +142,22 @@ class HospitalPanelTest extends TestCase
         $this->assertSame(1, HospitalVerificationDocument::query()->count());
     }
 
+    public function test_a_hospital_with_doctors_opens_its_edit_page_and_the_app_sees_no_private_details(): void
+    {
+        $doctor = $this->userWithRole('Doctor');
+        Doctor::query()->create(['user_id' => $doctor->id, 'registration_no' => 'A-54321', 'phone' => '01712345678', 'designation' => 'Consultant']);
+        DoctorChamber::factory()->for($this->hospital)->create(['doctor_id' => $doctor->id]);
+
+        $this->actingAs($this->owner)->get(route('hospital.edit', $this->hospital->uuid))->assertOk();
+
+        $this->actingAs($this->owner, 'api')->getJson("/api/v1/hospitals/{$this->hospital->uuid}")
+            ->assertOk()
+            ->assertJsonPath('data.0.doctors.0.name', $doctor->name)
+            ->assertJsonPath('data.0.doctors.0.doctor.designation', 'Consultant')
+            ->assertDontSee('01712345678')
+            ->assertDontSee($doctor->email);
+    }
+
     public function test_a_hospital_cannot_change_or_delete_another_hospital(): void
     {
         $this->actingAs($this->owner)->get(route('hospital.edit', $this->otherHospital->uuid))->assertNotFound();

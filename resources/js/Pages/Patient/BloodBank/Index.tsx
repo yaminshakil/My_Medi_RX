@@ -1,9 +1,11 @@
+import StreetMap from "@/Components/patient/street-map";
+import { Button } from "@/Components/ui/button";
 import AppLayout from "@/Layouts/app-layout";
 import { useText } from "@/lib/bilingual";
 import { type BreadcrumbItem } from "@/types";
 import { router, useForm, usePoll } from "@inertiajs/react";
 import { Head } from "@inertiajs/react";
-import { Activity, Hospital, MapPin, Phone, Siren } from "lucide-react";
+import { Hospital, MapPin, Phone, Siren } from "lucide-react";
 import { type FormEvent, useState } from "react";
 
 type BloodGroupOption = {
@@ -105,6 +107,34 @@ type DonorForm = {
     consent: boolean;
 };
 
+type Position = { latitude: number; longitude: number };
+
+/** Straight-line distance in kilometres; null for a bank without a location. */
+function kilometres(bank: BloodBank, from: Position): number | null {
+    if (bank.latitude === null || bank.longitude === null) {
+        return null;
+    }
+
+    const radians = (degrees: number) => (degrees * Math.PI) / 180;
+    const up = radians(Number(bank.latitude) - from.latitude);
+    const across = radians(Number(bank.longitude) - from.longitude);
+    const half =
+        Math.sin(up / 2) ** 2 +
+        Math.cos(radians(from.latitude)) *
+            Math.cos(radians(Number(bank.latitude))) *
+            Math.sin(across / 2) ** 2;
+
+    return 12742 * Math.asin(Math.sqrt(half));
+}
+
+function byDistance(banks: BloodBank[], from: Position): BloodBank[] {
+    return [...banks].sort(
+        (a, b) =>
+            (kilometres(a, from) ?? Infinity) -
+            (kilometres(b, from) ?? Infinity),
+    );
+}
+
 /** Bangla for the fixed choices the server names in English. */
 const BANGLA_LABELS: Record<string, string> = {
     "Whole blood": "পুরো রক্ত",
@@ -157,6 +187,8 @@ export default function Index({
         last_donated_at: "",
         consent: false,
     });
+    const [you, setYou] = useState<Position | null>(null);
+    const [nearestError, setNearestError] = useState(false);
     const [locationError, setLocationError] = useState<string | null>(null);
 
     const selectedBank =
@@ -209,17 +241,36 @@ export default function Index({
         setData("hospital_id", String(bank.id));
     };
 
-    const mapUrl = (bank: BloodBank): string | null => {
-        if (bank.latitude === null || bank.longitude === null) {
-            return null;
+    const showNearestFirst = () => {
+        if (!navigator.geolocation) {
+            setNearestError(true);
+            return;
         }
 
-        const latitude = Number(bank.latitude);
-        const longitude = Number(bank.longitude);
-        const offset = 0.008;
+        navigator.geolocation.getCurrentPosition(
+            ({ coords }) => {
+                const here = {
+                    latitude: coords.latitude,
+                    longitude: coords.longitude,
+                };
+                const [nearest] = byDistance(banks, here);
 
-        return `https://www.openstreetmap.org/export/embed.html?bbox=${longitude - offset}%2C${latitude - offset}%2C${longitude + offset}%2C${latitude + offset}&layer=mapnik&marker=${latitude}%2C${longitude}`;
+                setNearestError(false);
+                setYou(here);
+
+                if (nearest) {
+                    selectBank(nearest);
+                }
+            },
+            () => setNearestError(true),
+        );
     };
+
+    const shownBanks = you ? byDistance(banks, you) : banks;
+    const located = banks.filter(
+        (bank) => bank.latitude !== null && bank.longitude !== null,
+    );
+    const mapCenter = located.find(({ id }) => id === selectedBank?.id);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -285,11 +336,24 @@ export default function Index({
                                     )}
                                 </p>
                             </div>
-                            <Activity
-                                className="size-5 text-rose-700"
-                                aria-hidden="true"
-                            />
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={showNearestFirst}
+                            >
+                                <MapPin className="size-4" aria-hidden="true" />
+                                {t("Nearest first", "কাছেরটি আগে")}
+                            </Button>
                         </div>
+
+                        {nearestError && (
+                            <p role="alert" className="text-sm text-rose-700">
+                                {t(
+                                    "Your location could not be read. Allow location for this website and try again.",
+                                    "আপনার অবস্থান জানা যায়নি। এই ওয়েবসাইটকে লোকেশনের অনুমতি দিয়ে আবার চেষ্টা করুন।",
+                                )}
+                            </p>
+                        )}
 
                         {banks.length === 0 ? (
                             <div className="rounded-xl border border-dashed border-sidebar-border p-8 text-center">
@@ -313,7 +377,7 @@ export default function Index({
                         ) : (
                             <>
                                 <div className="grid gap-3 md:grid-cols-2">
-                                    {banks.map((bank) => (
+                                    {shownBanks.map((bank) => (
                                         <article
                                             key={bank.id}
                                             className={`rounded-xl border bg-card p-4 transition hover:border-rose-300 hover:shadow-sm ${
@@ -347,6 +411,12 @@ export default function Index({
                                                                 "Address unavailable",
                                                                 "ঠিকানা নেই",
                                                             )}
+                                                        {you &&
+                                                            kilometres(
+                                                                bank,
+                                                                you,
+                                                            ) !== null &&
+                                                            ` · ${number(Number(kilometres(bank, you)!.toFixed(1)))} ${t("km", "কিমি")}`}
                                                     </span>
                                                 </button>
                                                 {bank.phone && (
@@ -380,13 +450,47 @@ export default function Index({
                                 {selectedBank && (
                                     <div className="grid gap-4 lg:grid-cols-2">
                                         <div className="overflow-hidden rounded-xl border border-sidebar-border/70 bg-card">
-                                            {mapUrl(selectedBank) ? (
-                                                <iframe
-                                                    title={`${selectedBank.name} map`}
-                                                    src={mapUrl(selectedBank)!}
-                                                    className="h-72 w-full border-0"
-                                                    loading="lazy"
-                                                    referrerPolicy="no-referrer-when-downgrade"
+                                            {mapCenter ? (
+                                                <StreetMap
+                                                    center={{
+                                                        latitude: Number(
+                                                            mapCenter.latitude,
+                                                        ),
+                                                        longitude: Number(
+                                                            mapCenter.longitude,
+                                                        ),
+                                                    }}
+                                                    you={you ?? undefined}
+                                                    places={located.map(
+                                                        (bank) => ({
+                                                            id: String(bank.id),
+                                                            name: bank.name,
+                                                            latitude: Number(
+                                                                bank.latitude,
+                                                            ),
+                                                            longitude: Number(
+                                                                bank.longitude,
+                                                            ),
+                                                            color: "#be123c",
+                                                        }),
+                                                    )}
+                                                    selectedId={String(
+                                                        selectedBank.id,
+                                                    )}
+                                                    onSelect={(id) => {
+                                                        const bank = banks.find(
+                                                            (item) =>
+                                                                String(
+                                                                    item.id,
+                                                                ) === id,
+                                                        );
+
+                                                        if (bank) {
+                                                            selectBank(bank);
+                                                        }
+                                                    }}
+                                                    startZoom={12}
+                                                    className="h-72 rounded-none"
                                                 />
                                             ) : (
                                                 <div className="flex h-72 items-center justify-center p-6 text-center text-sm text-muted-foreground">

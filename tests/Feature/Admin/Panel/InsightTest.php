@@ -226,7 +226,7 @@ class InsightTest extends AdminPanelTestCase
         $this->actingAs($this->person('Patient'), 'api');
 
         $this->assertStringContainsString('Drink plenty', $this->postJson('/api/v1/ai-assistant/chat', ['message' => 'What about dengue?'])->assertOk()->json('data.reply'));
-        $this->postJson('/api/v1/ai-assistant/chat', ['message' => 'Something else'])->assertStatus(503);
+        $this->postJson('/api/v1/ai-assistant/chat', ['message' => 'Something else'])->assertOk()->assertJsonPath('data.reply', 'I have no information about this. Please talk to a doctor. In an emergency, call 999.');
 
         app(ChatbotKnowledge::class)->saveBehaviour(['enabled' => false, 'tone' => 'friendly', 'length' => 'short']);
         $this->postJson('/api/v1/ai-assistant/chat', ['message' => 'What about dengue?'])->assertStatus(503);

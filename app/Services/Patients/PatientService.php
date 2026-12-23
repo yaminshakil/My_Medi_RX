@@ -18,9 +18,9 @@ class PatientService
         $this->patientRepository = $patientRepository;
     }
 
-    public function all($search, $sortBy, $sortDirection, $perPage = 10): LengthAwarePaginator
+    public function all($search, $sortBy, $sortDirection, $perPage = 10, array $filters = []): LengthAwarePaginator
     {
-        return $this->patientRepository->all($search, $sortBy, $sortDirection, $perPage);
+        return $this->patientRepository->all($search, $sortBy, $sortDirection, $perPage, $filters);
     }
 
     public function find(int $id): ?Patient

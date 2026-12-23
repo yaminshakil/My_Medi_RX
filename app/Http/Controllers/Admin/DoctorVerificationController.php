@@ -106,6 +106,10 @@ class DoctorVerificationController extends Controller
             return back()->withErrors(['status' => 'This doctor has not given a BMDC number yet, so the account cannot be approved.']);
         }
 
+        if ($data['status'] === 'approved' && $doctor->verificationDocuments()->doesntExist()) {
+            return back()->withErrors(['status' => 'This doctor has not sent any document yet. Ask for the BMDC certificate before approving.']);
+        }
+
         $doctor->forceFill([
             'verification_status' => $data['status'],
             'verification_note'   => $data['note'] ?? null,

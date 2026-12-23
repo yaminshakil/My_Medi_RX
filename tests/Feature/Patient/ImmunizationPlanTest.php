@@ -82,7 +82,7 @@ class ImmunizationPlanTest extends TestCase
     {
         $this->patient->update(['gender' => 'female']);
 
-        $this->postJson(self::URL.'/plan')->assertOk()->assertJsonPath('data.added', 5);
+        $this->postJson(self::URL.'/plan')->assertOk()->assertJsonPath('data.added', 9);
         $this->postJson(self::URL.'/plan')->assertOk()->assertJsonPath('data.added', 0);
 
         $dates = $this->dates();

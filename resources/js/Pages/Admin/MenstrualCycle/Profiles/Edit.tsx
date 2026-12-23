@@ -1,3 +1,4 @@
+import { useText } from "@/lib/bilingual";
 import { Head, Link, useForm } from "@inertiajs/react";
 import AppLayout from "@/Layouts/app-layout";
 import { Button } from "@/Components/ui/button";
@@ -16,9 +17,10 @@ type Profile = {
 };
 
 export default function Edit({ profile }: { profile: Profile }) {
+    const { t } = useText();
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: "Edit Cycle Profile",
+            title: t("Edit Cycle Profile", "চক্রের প্রোফাইল সম্পাদনা"),
             href: "/admin/menstrual-cycle/profiles",
         },
     ];
@@ -44,12 +46,14 @@ export default function Edit({ profile }: { profile: Profile }) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={`Edit Cycle Profile - ${profile.name}`} />
+            <Head
+                title={`${t("Edit Cycle Profile", "চক্রের প্রোফাইল সম্পাদনা")} - ${profile.name}`}
+            />
 
             <div className="mx-auto max-w-2xl space-y-6 p-4 md:p-6">
                 <div>
                     <h1 className="text-2xl font-semibold">
-                        Edit Cycle Profile
+                        {t("Edit Cycle Profile", "চক্রের প্রোফাইল সম্পাদনা")}
                     </h1>
                     <p className="text-sm text-muted-foreground">
                         {profile.name} · {profile.email}
@@ -62,7 +66,10 @@ export default function Edit({ profile }: { profile: Profile }) {
                 >
                     <div className="space-y-2">
                         <Label htmlFor="last_period_start">
-                            First day of last period
+                            {t(
+                                "First day of last period",
+                                "শেষ মাসিকের প্রথম দিন",
+                            )}
                         </Label>
                         <Input
                             id="last_period_start"
@@ -85,7 +92,10 @@ export default function Edit({ profile }: { profile: Profile }) {
 
                     <div className="space-y-2">
                         <Label htmlFor="cycle_length">
-                            Average cycle length (21–45 days)
+                            {t(
+                                "Average cycle length (21–45 days)",
+                                "গড় চক্রের দৈর্ঘ্য (২১–৪৫ দিন)",
+                            )}
                         </Label>
                         <Input
                             id="cycle_length"
@@ -107,7 +117,10 @@ export default function Edit({ profile }: { profile: Profile }) {
 
                     <div className="space-y-2">
                         <Label htmlFor="period_length">
-                            Period length (1–10 days)
+                            {t(
+                                "Period length (1–10 days)",
+                                "মাসিকের স্থায়িত্ব (১–১০ দিন)",
+                            )}
                         </Label>
                         <Input
                             id="period_length"
@@ -138,7 +151,10 @@ export default function Edit({ profile }: { profile: Profile }) {
                                 form.setData("is_active", event.target.checked)
                             }
                         />
-                        Enable cycle tracking
+                        {t(
+                            "Enable cycle tracking",
+                            "চক্র ট্র্যাকিং চালু রাখুন",
+                        )}
                     </label>
 
                     {form.errors.is_active && (
@@ -149,7 +165,9 @@ export default function Edit({ profile }: { profile: Profile }) {
 
                     <div className="flex gap-2">
                         <Button type="submit" disabled={form.processing}>
-                            {form.processing ? "Saving..." : "Save changes"}
+                            {form.processing
+                                ? t("Saving...", "সংরক্ষণ হচ্ছে...")
+                                : t("Save changes", "সংরক্ষণ করুন")}
                         </Button>
 
                         <Button asChild type="button" variant="outline">
@@ -158,7 +176,7 @@ export default function Edit({ profile }: { profile: Profile }) {
                                     "admin.menstrual-cycle.profiles.index",
                                 )}
                             >
-                                Cancel
+                                {t("Cancel", "বাতিল")}
                             </Link>
                         </Button>
                     </div>

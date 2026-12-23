@@ -44,6 +44,38 @@ class AttendanceService
             ->get(['id', 'hospital_name', 'address', 'latitude', 'longitude', 'attendance_radius']);
     }
 
+    /**
+     * The doctor's hospitals and latest visits.
+     *
+     * @return array<string, mixed>
+     */
+    public function overview(User $doctor): array
+    {
+        return [
+            'hasDevice' => $doctor->passkeys()->exists(),
+            'openId'    => $this->open($doctor)?->id,
+            'hospitals' => $this->hospitals($doctor)->map(fn (Hospital $hospital): array => [
+                'id'          => $hospital->id,
+                'name'        => $hospital->hospital_name,
+                'address'     => $hospital->address,
+                'radius'      => $hospital->attendance_radius,
+                'hasLocation' => $hospital->latitude !== null && $hospital->longitude !== null,
+            ])->values(),
+            'visits' => DoctorAttendance::query()
+                ->with('hospital:id,hospital_name')
+                ->where('doctor_id', $doctor->id)
+                ->latest('checked_in_at')
+                ->limit(30)
+                ->get()
+                ->map(fn (DoctorAttendance $visit): array => [
+                    'id'             => $visit->id,
+                    'hospital'       => $visit->hospital?->hospital_name,
+                    'checked_in_at'  => $visit->checked_in_at->toIso8601String(),
+                    'checked_out_at' => $visit->checked_out_at?->toIso8601String(),
+                ]),
+        ];
+    }
+
     public function open(User $doctor): ?DoctorAttendance
     {
         return DoctorAttendance::query()

@@ -1,4 +1,5 @@
 import { ConfirmDialog } from "@/Components/ConfirmDialog";
+import FilterSelect from "@/Components/filter-select";
 import PageHeader from "@/Components/PageHeader";
 import { Pagination } from "@/Components/pagination";
 import { Button } from "@/Components/ui/button";
@@ -82,6 +83,14 @@ export default function Index(props) {
         );
     };
 
+    const handleFilter = (change) => {
+        router.get(
+            route("patients.index"),
+            { ...filters, ...change },
+            { preserveState: true },
+        );
+    };
+
     const handlePerPageChange = (e) => {
         router.get(
             route("patients.index"),
@@ -148,6 +157,39 @@ export default function Index(props) {
                     handleCreate={handleCreate}
                     canCreate={canCreate}
                 />
+                <div className="flex flex-wrap gap-4">
+                    <FilterSelect
+                        label={t("Gender", "লিঙ্গ")}
+                        value={filters.gender ?? ""}
+                        onChange={(gender) => handleFilter({ gender })}
+                        options={[
+                            { value: "", label: t("All", "সব") },
+                            { value: "male", label: t("Male", "পুরুষ") },
+                            { value: "female", label: t("Female", "মহিলা") },
+                            { value: "other", label: t("Other", "অন্যান্য") },
+                        ]}
+                    />
+                    <FilterSelect
+                        label={t("Blood group", "রক্তের গ্রুপ")}
+                        value={filters.blood_group ?? ""}
+                        onChange={(blood_group) =>
+                            handleFilter({ blood_group })
+                        }
+                        options={[
+                            { value: "", label: t("All", "সব") },
+                            ...[
+                                "A+",
+                                "A-",
+                                "B+",
+                                "B-",
+                                "AB+",
+                                "AB-",
+                                "O+",
+                                "O-",
+                            ].map((group) => ({ value: group, label: group })),
+                        ]}
+                    />
+                </div>
                 {!props.canAdd && !filters.search && (
                     <p className="text-muted-foreground text-sm">
                         {t(
@@ -246,45 +288,47 @@ export default function Index(props) {
                                                                 "রেকর্ড",
                                                             )}
                                                         </Button>
-                                                        {canEdit && (
-                                                            <Button
-                                                                onClick={() =>
-                                                                    router.get(
-                                                                        route(
-                                                                            "patients.edit",
+                                                        {canEdit &&
+                                                            patient.can_edit && (
+                                                                <Button
+                                                                    onClick={() =>
+                                                                        router.get(
+                                                                            route(
+                                                                                "patients.edit",
+                                                                                patient.id,
+                                                                            ),
+                                                                        )
+                                                                    }
+                                                                    className="inline-flex cursor-pointer items-center text-white"
+                                                                >
+                                                                    <Edit className="mr-1 h-4 w-4" />{" "}
+                                                                    {t(
+                                                                        "Edit",
+                                                                        "সম্পাদনা",
+                                                                    )}
+                                                                </Button>
+                                                            )}
+                                                        {canDelete &&
+                                                            patient.can_delete && (
+                                                                <Button
+                                                                    variant="destructive"
+                                                                    className="cursor-pointer text-white md:ml-2"
+                                                                    onClick={() => {
+                                                                        setShowConfirm(
+                                                                            true,
+                                                                        );
+                                                                        setPatientId(
                                                                             patient.id,
-                                                                        ),
-                                                                    )
-                                                                }
-                                                                className="inline-flex cursor-pointer items-center text-white"
-                                                            >
-                                                                <Edit className="mr-1 h-4 w-4" />{" "}
-                                                                {t(
-                                                                    "Edit",
-                                                                    "সম্পাদনা",
-                                                                )}
-                                                            </Button>
-                                                        )}
-                                                        {canDelete && (
-                                                            <Button
-                                                                variant="destructive"
-                                                                className="cursor-pointer text-white md:ml-2"
-                                                                onClick={() => {
-                                                                    setShowConfirm(
-                                                                        true,
-                                                                    );
-                                                                    setPatientId(
-                                                                        patient.id,
-                                                                    );
-                                                                }}
-                                                            >
-                                                                <Trash2 className="mr-1 h-4 w-4" />{" "}
-                                                                {t(
-                                                                    "Delete",
-                                                                    "মুছুন",
-                                                                )}
-                                                            </Button>
-                                                        )}
+                                                                        );
+                                                                    }}
+                                                                >
+                                                                    <Trash2 className="mr-1 h-4 w-4" />{" "}
+                                                                    {t(
+                                                                        "Delete",
+                                                                        "মুছুন",
+                                                                    )}
+                                                                </Button>
+                                                            )}
                                                     </div>
                                                 </td>
                                             </tr>

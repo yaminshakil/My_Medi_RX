@@ -1,10 +1,13 @@
 import { Empty, PageIntro, Panel } from "@/Components/patient/ui";
 import { Badge } from "@/Components/ui/badge";
 import { Button } from "@/Components/ui/button";
+import { Input } from "@/Components/ui/input";
+import { Label } from "@/Components/ui/label";
 import AppLayout from "@/Layouts/app-layout";
 import { useText } from "@/lib/bilingual";
 import { Head, Link } from "@inertiajs/react";
 import { ChartColumn, Download, Flag } from "lucide-react";
+import { useState } from "react";
 
 type Summary = {
     patients: number;
@@ -52,6 +55,8 @@ type Props = {
 
 export default function Reports({ report, followUps }: Props) {
     const { t, number, date, dateTime } = useText();
+    const [from, setFrom] = useState("");
+    const [to, setTo] = useState("");
     const { adherence } = report;
     const title = t("Statistics and reports", "পরিসংখ্যান ও রিপোর্ট");
     const rows: [string, keyof Summary][] = [
@@ -72,14 +77,39 @@ export default function Reports({ report, followUps }: Props) {
                             "শুধু আপনার রোগী ও ইস্যু করা প্রেসক্রিপশন গণনা হয়।",
                         )}
                     </PageIntro>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap items-end gap-2">
+                        <div className="grid gap-1">
+                            <Label htmlFor="from">{t("From", "শুরু")}</Label>
+                            <Input
+                                id="from"
+                                type="date"
+                                value={from}
+                                max={to || undefined}
+                                onChange={(event) =>
+                                    setFrom(event.target.value)
+                                }
+                            />
+                        </div>
+                        <div className="grid gap-1">
+                            <Label htmlFor="to">{t("To", "শেষ")}</Label>
+                            <Input
+                                id="to"
+                                type="date"
+                                value={to}
+                                min={from || undefined}
+                                onChange={(event) => setTo(event.target.value)}
+                            />
+                        </div>
                         {(["pdf", "csv"] as const).map((format) => (
                             <Button key={format} variant="outline" asChild>
                                 <a
-                                    href={route(
-                                        "doctor.reports.export",
+                                    href={route("doctor.reports.export", {
                                         format,
-                                    )}
+                                        ...(from && { from }),
+                                        ...(to && { to }),
+                                    })}
+                                    target="_blank"
+                                    rel="noreferrer"
                                 >
                                     <Download
                                         className="size-4"

@@ -5,7 +5,9 @@ namespace App\Services\Patients;
 use App\Models\MedicationLog;
 use App\Models\Patient;
 use App\Models\PatientBackup;
+use App\Models\PatientDocument;
 use App\Models\PatientMedication;
+use App\Models\Prescription;
 use App\Models\PrescriptionMedicine;
 use App\Models\VaccinationSchedule;
 use App\Models\Vaccine;
@@ -16,11 +18,17 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Encrypted copies of a patient's medicines, dose history and vaccinations.
+ * Encrypted copies of a patient's profile, medicines, dose history, vaccinations
+ * and a list of their prescriptions and documents.
  */
 class PatientBackupService
 {
     private const KEEP = 5;
+
+    private const PROFILE = [
+        'name', 'date_of_birth', 'age', 'gender', 'phone', 'email', 'address', 'city', 'blood_group', 'marital_status',
+        'emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relationship',
+    ];
 
     private const NOT_RESTORED = ['id', 'created_at', 'updated_at', 'deleted_at'];
 
@@ -36,7 +44,7 @@ class PatientBackupService
         $json = json_encode($data, JSON_THROW_ON_ERROR);
         $latest = $patient->backups()->latest('id')->first();
 
-        if ($automatic && (array_sum($summary) === 0 || ($latest && Crypt::decryptString($latest->payload) === $json))) {
+        if ($automatic && (array_sum(Arr::except($summary, 'profile')) === 0 || ($latest && Crypt::decryptString($latest->payload) === $json))) {
             return null;
         }
 
@@ -55,13 +63,15 @@ class PatientBackupService
     /**
      * Medicines go back to how they were in the backup. Dose history and
      * vaccinations are only added where they are missing, so nothing recorded
-     * after the backup is lost.
+     * after the backup is lost. The profile only gets back what is empty now.
+     * Prescriptions and documents belong to the doctor or hospital: the copy is
+     * there to download, not to put back.
      *
      * @return array<string, int> How many of each kind were put back
      */
     public function restore(PatientBackup $backup): array
     {
-        $data = json_decode(Crypt::decryptString($backup->payload), true, flags: JSON_THROW_ON_ERROR);
+        $data = $this->contents($backup);
         $patient = $backup->patient;
 
         return DB::transaction(function () use ($data, $patient): array {
@@ -71,11 +81,13 @@ class PatientBackupService
             [$childIds, $children] = $this->restoreChildren($patient, $data['children']);
             $vaccinations = $this->restoreVaccinations($patient, $data['vaccinations'], $childIds);
 
+            $profile = $this->restoreProfile($patient, $data['profile'][0] ?? []);
+
             foreach ($patient->medications()->whereKey($medicineIds)->with('schedules')->get() as $medicine) {
                 $medicine->schedules->each(fn ($schedule) => $this->doses->refresh($schedule));
             }
 
-            return compact('medicines', 'doses', 'children', 'vaccinations');
+            return compact('medicines', 'doses', 'children', 'vaccinations', 'profile');
         });
     }
 
@@ -87,6 +99,7 @@ class PatientBackupService
         $medicines = $patient->medications()->with('schedules')->orderBy('id')->get();
 
         return [
+            'profile'   => [Arr::only($patient->fresh()->getAttributes(), self::PROFILE)],
             'medicines' => $this->rows($medicines),
             'schedules' => $this->rows($medicines->pluck('schedules')->flatten()),
             // Doses still to come are created again from the schedules.
@@ -98,9 +111,47 @@ class PatientBackupService
                 ->get()
                 ->map(fn (object $row): array => (array) $row)
                 ->all(),
-            'children'     => $this->rows($patient->children()->orderBy('id')->get()),
-            'vaccinations' => $this->rows($patient->vaccinationRecords()->orderBy('id')->get()),
+            'children'      => $this->rows($patient->children()->orderBy('id')->get()),
+            'vaccinations'  => $this->rows($patient->vaccinationRecords()->orderBy('id')->get()),
+            'prescriptions' => $patient->prescriptions()->where('status', 'issued')->with(['doctor', 'medications.medicine'])->get()
+                ->map(fn (Prescription $prescription): array => [
+                    'number'    => $prescription->prescription_number,
+                    'date'      => $prescription->created_at?->toDateString(),
+                    'doctor'    => $prescription->doctor?->name,
+                    'diagnosis' => $prescription->diagnosis,
+                    'medicines' => $prescription->medications->map(fn (PrescriptionMedicine $item): array => [
+                        'name' => $item->medicine?->brand_name,
+                        ...$item->only(['strength', 'dosage', 'duration', 'advice']),
+                    ])->all(),
+                ])->all(),
+            'documents' => $patient->documents()->with('hospital:id,hospital_name')->orderBy('id')->get()
+                ->map(fn (PatientDocument $document): array => [
+                    'title'    => $document->title,
+                    'category' => $document->category?->value,
+                    'date'     => $document->document_date?->toDateString(),
+                    'hospital' => $document->hospital?->hospital_name,
+                    'file'     => $document->original_name,
+                ])->all(),
         ];
+    }
+
+    /**
+     * @return array<string, list<array<string, mixed>>>
+     */
+    public function contents(PatientBackup $backup): array
+    {
+        return json_decode(Crypt::decryptString($backup->payload), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * @param  array<string, mixed>  $saved
+     */
+    private function restoreProfile(Patient $patient, array $saved): int
+    {
+        $current = $patient->getAttributes();
+        $missing = array_filter($saved, fn (mixed $value, string $field): bool => filled($value) && blank($current[$field] ?? null), ARRAY_FILTER_USE_BOTH);
+
+        return $missing === [] ? 0 : $this->fill($patient, $missing);
     }
 
     /**

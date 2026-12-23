@@ -151,7 +151,7 @@ class MedicationController extends Controller
             'dosage'             => ['nullable', 'string', 'max:100'],
             'dosage_unit'        => ['nullable', 'string', 'max:50'],
             'start_date'         => ['sometimes', 'required', 'date'],
-            'end_date'           => ['nullable', 'date'],
+            'end_date'           => ['nullable', 'date', 'after_or_equal:'.($request->input('start_date') ?: $medication->start_date->toDateString())],
             'total_quantity'     => ['nullable', 'integer', 'min:0'],
             'remaining_quantity' => ['nullable', 'integer', 'min:0'],
             'refill_threshold'   => ['sometimes', 'integer', 'min:0'],
@@ -162,7 +162,21 @@ class MedicationController extends Controller
             ],
         ]);
 
+        $oldEnd = $medication->end_date;
+
+        // A finished medicine that is continued needs its doses and reminders again.
+        if ($medication->status === 'completed' && ! isset($data['status']) && array_key_exists('end_date', $data)
+            && ($data['end_date'] === null || today()->lte($data['end_date']))) {
+            $data['status'] = 'active';
+        }
+
         $medication->update($data);
+
+        if ($oldEnd && $medication->wasChanged('end_date')) {
+            // Times that ran until the old last day follow the new one.
+            $medication->schedules()->whereDate('end_date', '>=', $oldEnd->copy()->subDay())->update(['end_date' => $medication->end_date]);
+        }
+
         $this->refreshDoses($medication);
 
         return response()->json([

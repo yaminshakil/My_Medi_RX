@@ -171,6 +171,10 @@ class DepartmentController extends Controller
             throw ValidationException::withMessages(['user_id' => 'Only doctors can be assigned to a department.']);
         }
 
+        if (! app(HospitalDoctors::class)->query($department->hospital)->whereKey($data['user_id'])->exists()) {
+            throw ValidationException::withMessages(['user_id' => 'This doctor does not work at your hospital yet. Add them on the doctors page first.']);
+        }
+
         DB::transaction(function () use ($department, $data) {
             if ($data['is_department_head']) {
                 DB::table('department_doctor')

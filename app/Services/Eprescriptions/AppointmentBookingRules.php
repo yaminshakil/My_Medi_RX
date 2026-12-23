@@ -8,6 +8,7 @@ use App\Models\DoctorChamber;
 use App\Models\DoctorLeave;
 use App\Models\DoctorRoster;
 use App\Models\User;
+use App\Services\Hospitals\ShiftTimes;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -278,6 +279,17 @@ class AppointmentBookingRules
             return null;
         }
 
+        return $this->clipToDay(
+            $this->shiftsOn($hospitalId, $doctorId, $date),
+            $this->shiftsOn($hospitalId, $doctorId, $date->subDay()),
+        );
+    }
+
+    /**
+     * @return Collection<int, array{from: string, to: string}>
+     */
+    private function shiftsOn(int $hospitalId, int $doctorId, CarbonImmutable $date): Collection
+    {
         $shifts = DoctorRoster::query()
             ->where('hospital_id', $hospitalId)
             ->where('doctor_id', $doctorId)
@@ -293,11 +305,27 @@ class AppointmentBookingRules
                 ->where('is_available', true)
                 ->get(['start_time', 'end_time']);
 
-        return $windows
-            ->map(fn ($window): array => [
-                'from' => substr($window->start_time, 0, 5),
-                'to'   => substr($window->end_time, 0, 5),
-            ])
+        return $windows->map(fn ($window): array => [
+            'from' => substr($window->start_time, 0, 5),
+            'to'   => substr($window->end_time, 0, 5),
+        ])->values();
+    }
+
+    /**
+     * The hours that fall on one calendar day: a night shift stops at midnight, and
+     * the one that began the evening before still runs in the morning.
+     *
+     * @param  Collection<int, array<string, mixed>>  $today
+     * @param  Collection<int, array<string, mixed>>  $yesterday
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function clipToDay(Collection $today, Collection $yesterday): Collection
+    {
+        $isOvernight = fn (array $window): bool => ShiftTimes::isOvernight($window['from'], $window['to']);
+
+        return $yesterday->filter($isOvernight)->map(fn (array $window): array => [...$window, 'from' => '00:00'])
+            ->concat($today->map(fn (array $window): array => $isOvernight($window) ? [...$window, 'to' => '24:00'] : $window))
+            ->reject(fn (array $window): bool => $window['from'] === $window['to'])
             ->sortBy('from')
             ->values();
     }
@@ -309,6 +337,14 @@ class AppointmentBookingRules
      */
     private function chamberSessions(DoctorChamber $chamber, CarbonImmutable $date): Collection
     {
+        return $this->clipToDay($this->sessionsStartingOn($chamber, $date), $this->sessionsStartingOn($chamber, $date->subDay()));
+    }
+
+    /**
+     * @return Collection<int, array{from: string, to: string, step: int}>
+     */
+    private function sessionsStartingOn(DoctorChamber $chamber, CarbonImmutable $date): Collection
+    {
         return collect($chamber->schedules ?? [])
             ->filter(fn ($session): bool => is_array($session)
                 && (string) ($session['day'] ?? '') === (string) $date->dayOfWeek
@@ -319,7 +355,6 @@ class AppointmentBookingRules
                 'to'   => substr($session['end_time'], 0, 5),
                 'step' => max(5, (int) ($session['slot_duration'] ?? 0) ?: self::DEFAULT_SLOT_MINUTES),
             ])
-            ->sortBy('from')
             ->values();
     }
 

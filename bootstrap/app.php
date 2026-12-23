@@ -12,7 +12,6 @@ use App\Http\Middleware\EnsureSiteIsOpen;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\NotifyAdminsOfSuccessfulPost;
-use App\Http\Middleware\NotifyFirebaseOfSuccessfulApiPost;
 use App\Http\Middleware\RecordStaffActivity;
 use App\Http\Middleware\RoleRedirectMiddleware;
 use App\Http\Middleware\SetLocale;
@@ -41,7 +40,6 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureAccountIsActive::class.':api',
             EnsureDoctorIsApproved::class.':api',
             RecordStaffActivity::class,
-            NotifyFirebaseOfSuccessfulApiPost::class,
         ]);
         $middleware->preventRequestForgery(except: [
             'payments/sslcommerz/*',

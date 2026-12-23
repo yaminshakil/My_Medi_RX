@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Route;
 // });
 
 Route::prefix('admin')->middleware(['web', 'auth', 'profile.exists', 'role.redirect:Admin,Doctor,Assistant,Patient'])->group(function () {
-    Route::resource('prescriptions', PrescriptionController::class);
+    Route::resource('prescriptions', PrescriptionController::class)->except(['show', 'update']);
     Route::get('/eprescription/{uuid}/pdf', [PrescriptionController::class, 'downloadPdf'])
         ->name('eprescription.pdf');
 
@@ -27,7 +27,7 @@ Route::prefix('admin')->middleware(['web', 'auth', 'profile.exists', 'role.redir
     Route::get('appointments/today', [AppointmentController::class, 'getTodaysAppointment'])->name('appointments.today');
     Route::get('appointments/new', [AppointmentController::class, 'getNewAppointment'])->name('appointments.new');
     Route::get('appointments/slots', AppointmentSlotController::class)->name('appointments.slots');
-    Route::resource('appointments', AppointmentController::class);
+    Route::resource('appointments', AppointmentController::class)->except(['show']);
     Route::post('appointments/changestatus', [AppointmentController::class, 'changeStatus'])->name('appointments.changestatus');
 });
 
@@ -52,13 +52,13 @@ Route::prefix('admin')->middleware(['web', 'auth', 'profile.exists', 'role.redir
 });
 
 Route::prefix('admin')->middleware(['web', 'auth', 'profile.exists', 'role.redirect:Admin,Doctor,Assistant'])->group(function () {
-    Route::resource('vitals', VitalController::class);
-    Route::resource('medicine-doses', MedicineDoseController::class);
+    Route::resource('vitals', VitalController::class)->only(['store']);
+    Route::resource('medicine-doses', MedicineDoseController::class)->except(['create', 'show', 'edit']);
     Route::resource('manufacturers', ManufacturerController::class)->except(['create', 'edit', 'show']);
-    Route::resource('medicine-durations', MedicineDurationController::class);
-    Route::resource('medicines', MedicineController::class);
+    Route::resource('medicine-durations', MedicineDurationController::class)->except(['create', 'show', 'edit']);
+    Route::resource('medicines', MedicineController::class)->except(['show']);
 
-    Route::resource('chambers', DoctorChamberController::class);
+    Route::resource('chambers', DoctorChamberController::class)->except(['show']);
     Route::get('switchchamber/{chamber_id}', [DoctorChamberController::class, 'switchChamber'])->name('switchchamber');
     Route::get('defaulthamber/{chamber_id}', [DoctorChamberController::class, 'switchChamber'])->name('chambers.setDefault');
 });

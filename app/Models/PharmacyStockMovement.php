@@ -15,7 +15,7 @@ class PharmacyStockMovement extends Model
 
     public const TYPES = [
         'opening', 'purchase', 'dispensed', 'correction', 'import',
-        'customer_return', 'supplier_return', 'damaged', 'expired',
+        'customer_return', 'supplier_return', 'damaged', 'expired', 'batch_edit',
     ];
 
     protected $fillable = [
@@ -50,6 +50,6 @@ class PharmacyStockMovement extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 }

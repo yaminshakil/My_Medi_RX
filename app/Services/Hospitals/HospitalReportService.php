@@ -2,10 +2,12 @@
 
 namespace App\Services\Hospitals;
 
+use App\Enums\QueueTokenStatus;
 use App\Models\Appointment;
 use App\Models\DoctorAttendance;
 use App\Models\Hospital;
 use App\Models\Prescription;
+use App\Models\QueueToken;
 use App\Models\User;
 use App\Modules\BloodBank\Enums\BagStatus;
 use App\Modules\BloodBank\Enums\BloodComponent;
@@ -23,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  * doctor workload and department utilization for one hospital and date range.
  *
  * Definitions used throughout:
- * - a "visit" (consultation) is a completed appointment;
+ * - a "visit" (consultation) is a completed appointment, or a walk-in the doctor has seen;
  * - the fulfilment rate is completed / (completed + cancelled + absent), so
  *   appointments that are still pending or confirmed do not count against it;
  * - an appointment belongs to the department the doctor was rostered in that
@@ -76,6 +78,23 @@ class HospitalReportService
                 'date'       => substr((string) $row->appointment_date, 0, 10),
             ]);
 
+        // Patients who came without an appointment are visits too, once the doctor has seen them.
+        $walkIns = $this->walkIns($hospital)
+            ->whereDate('queue_date', '>=', $from->toDateString())
+            ->whereDate('queue_date', '<=', $to->toDateString())
+            ->toBase()
+            ->get(['doctor_id', 'patient_id', 'queue_date'])
+            ->map(fn (object $row): object => (object) [
+                'doctor_id'  => (int) $row->doctor_id,
+                'patient_id' => (int) $row->patient_id,
+                'date'       => substr((string) $row->queue_date, 0, 10),
+                // Counted as a visit, but not in the appointment rates.
+                'status' => 'walk_in',
+                'total'  => 1,
+            ]);
+        $appointmentCounts = $appointmentCounts->concat($walkIns);
+        $completedVisits = $completedVisits->concat($walkIns);
+
         return [
             'hospital' => ['id' => $hospital->id, 'name' => $hospital->hospital_name],
             'period'   => [
@@ -84,13 +103,21 @@ class HospitalReportService
                 'group_by' => $groupBy,
                 'days'     => (int) $from->diffInDays($to) + 1,
             ],
-            'summary'     => $this->summary($appointmentCounts, $completedVisits, $chamberIds, $from, $to),
+            'summary'     => [...$this->summary($hospital, $appointmentCounts, $completedVisits, $chamberIds, $from, $to), 'walk_ins' => $walkIns->count()],
             'trend'       => $this->trend($appointmentCounts, $completedVisits, $from, $to, $groupBy),
             'doctors'     => $this->doctors($hospital, $appointmentCounts, $completedVisits, $chamberIds, $from, $to),
             'departments' => $this->departments($hospital, $appointmentCounts, $from, $to),
             'blood'       => $this->blood($hospital, $from, $to),
             'attendance'  => $this->attendance($hospital, $from, $to),
         ];
+    }
+
+    /**
+     * @return Builder<QueueToken>
+     */
+    private function walkIns(Hospital $hospital): Builder
+    {
+        return QueueToken::query()->where('hospital_id', $hospital->id)->whereNull('appointment_id')->where('status', QueueTokenStatus::Completed);
     }
 
     /**
@@ -110,7 +137,7 @@ class HospitalReportService
      * @param  Collection<int, int>  $chamberIds
      * @return array<string, int|float|null>
      */
-    private function summary(Collection $appointmentCounts, Collection $completedVisits, Collection $chamberIds, CarbonImmutable $from, CarbonImmutable $to): array
+    private function summary(Hospital $hospital, Collection $appointmentCounts, Collection $completedVisits, Collection $chamberIds, CarbonImmutable $from, CarbonImmutable $to): array
     {
         $outcomes = $this->outcomes($appointmentCounts);
 
@@ -120,7 +147,10 @@ class HospitalReportService
             ->select('patient_id', DB::raw('MIN(appointment_date) as first_visit'))
             ->groupBy('patient_id')
             ->toBase()
-            ->get();
+            ->get()
+            ->concat($this->walkIns($hospital)->select('patient_id', DB::raw('MIN(queue_date) as first_visit'))->groupBy('patient_id')->toBase()->get())
+            ->groupBy('patient_id')
+            ->map(fn (Collection $visits): object => (object) ['first_visit' => $visits->min('first_visit')]);
 
         $newPatients = $firstVisits
             ->filter(fn (object $row): bool => substr((string) $row->first_visit, 0, 10) >= $from->toDateString()
@@ -251,7 +281,7 @@ class HospitalReportService
                 ?? 0
         );
 
-        $totalCompleted = $appointmentCounts->where('status', 'completed')->sum('total');
+        $totalCompleted = $appointmentCounts->whereIn('status', ['completed', 'walk_in'])->sum('total');
         $rostersByDepartment = $rosters->groupBy('department_id');
 
         $rows = $departments->map(function ($department) use ($countsByDepartment, $rostersByDepartment, $totalCompleted): array {
@@ -302,11 +332,12 @@ class HospitalReportService
         $completed = $byStatus->get('completed', 0);
         $cancelled = $byStatus->get('cancelled', 0);
         $absent = $byStatus->get('absent', 0);
-        $total = (int) $byStatus->sum();
+        $walkIns = $byStatus->get('walk_in', 0);
+        $total = (int) $byStatus->sum() - $walkIns;
 
         return [
             'appointments'    => $total,
-            'completed'       => $completed,
+            'completed'       => $completed + $walkIns,
             'cancelled'       => $cancelled,
             'absent'          => $absent,
             'upcoming'        => $total - $byStatus->only(self::OUTCOME_STATUSES)->sum(),

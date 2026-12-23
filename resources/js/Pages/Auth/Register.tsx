@@ -1,3 +1,4 @@
+import { useText } from "@/lib/bilingual";
 import { Head, useForm } from "@inertiajs/react";
 import { Select } from "antd";
 import { Eye, EyeOff, LoaderCircle } from "lucide-react";
@@ -7,6 +8,7 @@ import InputError from "@/Components/input-error";
 import { formatBmdc } from "@/Components/bmdc-number-field";
 import PasswordRequirements from "@/Components/password-requirements";
 import TextLink from "@/Components/text-link";
+import { useWord } from "@/lib/words";
 import { Button } from "@/Components/ui/button";
 import {
     Card,
@@ -44,6 +46,8 @@ const errorClass =
 const hintClass = "text-xs text-white/75";
 
 export default function Register({ roles }: Props) {
+    const { t } = useText();
+    const word = useWord();
     const [showPassword, setShowPassword] = useState(false);
 
     const { data, setData, post, processing, errors, reset } = useForm<
@@ -69,7 +73,11 @@ export default function Register({ roles }: Props) {
         <button
             type="button"
             onClick={() => setShowPassword((shown) => !shown)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-label={
+                showPassword
+                    ? t("Hide password", "পাসওয়ার্ড লুকান")
+                    : t("Show password", "পাসওয়ার্ড দেখুন")
+            }
             className="absolute right-3 rounded-md p-1 text-gray-400 transition-colors hover:text-gray-600 focus:outline-none dark:hover:text-gray-200"
         >
             {showPassword ? (
@@ -82,14 +90,17 @@ export default function Register({ roles }: Props) {
 
     return (
         <AuthLayout title="" description="">
-            <Head title="Register" />
+            <Head title={t("Register", "নিবন্ধন")} />
             <Card className="w-full max-w-sm bg-[var(--base-color)]">
                 <CardHeader>
                     <CardTitle className="text-center text-white">
-                        Create an account
+                        {t("Create an account", "অ্যাকাউন্ট খুলুন")}
                     </CardTitle>
                     <CardDescription className="text-center text-white">
-                        See your growth and get consulting support!
+                        {t(
+                            "See your growth and get consulting support!",
+                            "আপনার স্বাস্থ্যের সব তথ্য এক জায়গায়।",
+                        )}
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -105,7 +116,7 @@ export default function Register({ roles }: Props) {
                                     htmlFor="first_name"
                                     className="text-white"
                                 >
-                                    First name
+                                    {t("First name", "নামের প্রথম অংশ")}
                                 </Label>
                                 <Input
                                     id="first_name"
@@ -118,7 +129,10 @@ export default function Register({ roles }: Props) {
                                         setData("first_name", e.target.value)
                                     }
                                     disabled={processing}
-                                    placeholder="First name"
+                                    placeholder={t(
+                                        "First name",
+                                        "নামের প্রথম অংশ",
+                                    )}
                                     aria-invalid={!!errors.first_name}
                                 />
                                 <InputError
@@ -132,7 +146,7 @@ export default function Register({ roles }: Props) {
                                     htmlFor="last_name"
                                     className="text-white"
                                 >
-                                    Last name
+                                    {t("Last name", "নামের শেষ অংশ")}
                                 </Label>
                                 <Input
                                     id="last_name"
@@ -144,7 +158,10 @@ export default function Register({ roles }: Props) {
                                         setData("last_name", e.target.value)
                                     }
                                     disabled={processing}
-                                    placeholder="Last name"
+                                    placeholder={t(
+                                        "Last name",
+                                        "নামের শেষ অংশ",
+                                    )}
                                     aria-invalid={!!errors.last_name}
                                 />
                                 <InputError
@@ -155,7 +172,7 @@ export default function Register({ roles }: Props) {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="email" className="text-white">
-                                    Email address
+                                    {t("Email address", "ইমেইল")}
                                 </Label>
                                 <Input
                                     id="email"
@@ -172,8 +189,10 @@ export default function Register({ roles }: Props) {
                                     aria-describedby="email_hint"
                                 />
                                 <p id="email_hint" className={hintClass}>
-                                    We will send a link to this address to
-                                    confirm it is yours.
+                                    {t(
+                                        "We will send a link to this address to confirm it is yours.",
+                                        "ইমেইলটি আপনার কি না নিশ্চিত হতে একটি লিংক পাঠানো হবে।",
+                                    )}
                                 </p>
                                 <InputError
                                     message={errors.email}
@@ -186,11 +205,14 @@ export default function Register({ roles }: Props) {
                                     htmlFor="registration_type"
                                     className="text-white"
                                 >
-                                    Account type
+                                    {t("Account type", "অ্যাকাউন্টের ধরন")}
                                 </Label>
                                 <Select
                                     id="registration_type"
-                                    placeholder="Choose your account type"
+                                    placeholder={t(
+                                        "Choose your account type",
+                                        "অ্যাকাউন্টের ধরন বাছুন",
+                                    )}
                                     showSearch
                                     optionFilterProp="label"
                                     value={data.registration_type || undefined}
@@ -203,7 +225,10 @@ export default function Register({ roles }: Props) {
                                             : undefined
                                     }
                                     className="basic-single m-0 !h-[36px] w-full rounded-md disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50"
-                                    options={roles}
+                                    options={roles.map((role) => ({
+                                        ...role,
+                                        label: word(role.label),
+                                    }))}
                                     disabled={processing}
                                 />
                                 <InputError
@@ -218,7 +243,10 @@ export default function Register({ roles }: Props) {
                                         htmlFor="bmdc_number"
                                         className="text-white"
                                     >
-                                        BMDC registration number
+                                        {t(
+                                            "BMDC registration number",
+                                            "BMDC নিবন্ধন নম্বর",
+                                        )}
                                         <span
                                             className="ml-1 text-red-300"
                                             aria-hidden
@@ -245,18 +273,18 @@ export default function Register({ roles }: Props) {
                                             )
                                         }
                                         disabled={processing}
-                                        placeholder="e.g. A-12345"
+                                        placeholder={t(
+                                            "e.g. A-12345",
+                                            "যেমন A-12345",
+                                        )}
                                         aria-invalid={!!errors.bmdc_number}
                                         aria-describedby="bmdc_hint"
                                     />
                                     <p id="bmdc_hint" className={hintClass}>
-                                        Enter the number on your Bangladesh
-                                        Medical &amp; Dental Council
-                                        certificate: <strong>A-</strong>{" "}
-                                        followed by digits for doctors (e.g.
-                                        A-12345), <strong>B-</strong> for
-                                        dentists (e.g. B-1234). We use it to
-                                        verify your account.
+                                        {t(
+                                            "Enter the number on your Bangladesh Medical & Dental Council certificate: A- followed by digits for doctors (e.g. A-12345), B- for dentists (e.g. B-1234). We use it to verify your account.",
+                                            "BMDC সনদে লেখা নম্বরটি দিন: ডাক্তারদের A- এর পরে সংখ্যা (যেমন A-12345), ডেন্টিস্টদের B- (যেমন B-1234)। এটি দিয়ে আপনার অ্যাকাউন্ট যাচাই করা হয়।",
+                                        )}
                                     </p>
                                     <InputError
                                         message={errors.bmdc_number}
@@ -270,7 +298,7 @@ export default function Register({ roles }: Props) {
                                     htmlFor="password"
                                     className="text-white"
                                 >
-                                    Password
+                                    {t("Password", "পাসওয়ার্ড")}
                                 </Label>
                                 <div className="relative flex items-center">
                                     <Input
@@ -285,7 +313,10 @@ export default function Register({ roles }: Props) {
                                             setData("password", e.target.value)
                                         }
                                         disabled={processing}
-                                        placeholder="Create a password"
+                                        placeholder={t(
+                                            "Create a password",
+                                            "একটি পাসওয়ার্ড দিন",
+                                        )}
                                         className="pr-10"
                                         aria-invalid={!!errors.password}
                                         aria-describedby="password_rules"
@@ -309,7 +340,10 @@ export default function Register({ roles }: Props) {
                                     htmlFor="password_confirmation"
                                     className="text-white"
                                 >
-                                    Confirm password
+                                    {t(
+                                        "Confirm password",
+                                        "পাসওয়ার্ড আবার দিন",
+                                    )}
                                 </Label>
                                 <div className="relative flex items-center">
                                     <Input
@@ -327,7 +361,10 @@ export default function Register({ roles }: Props) {
                                             )
                                         }
                                         disabled={processing}
-                                        placeholder="Enter the password again"
+                                        placeholder={t(
+                                            "Enter the password again",
+                                            "একই পাসওয়ার্ড আবার লিখুন",
+                                        )}
                                         className="pr-10"
                                         aria-invalid={
                                             !!errors.password_confirmation
@@ -349,17 +386,17 @@ export default function Register({ roles }: Props) {
                                 {processing && (
                                     <LoaderCircle className="h-4 w-4 animate-spin" />
                                 )}
-                                Create account
+                                {t("Create account", "অ্যাকাউন্ট খুলুন")}
                             </Button>
                         </div>
 
                         <div className="text-center text-sm text-white">
-                            Already have an account?{" "}
+                            {t("Already have an account?", "অ্যাকাউন্ট আছে?")}{" "}
                             <TextLink
                                 href={route("login")}
                                 className="text-white"
                             >
-                                Log in
+                                {t("Log in", "লগইন")}
                             </TextLink>
                         </div>
                     </form>

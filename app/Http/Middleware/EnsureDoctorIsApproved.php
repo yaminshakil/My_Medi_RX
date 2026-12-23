@@ -21,7 +21,6 @@ class EnsureDoctorIsApproved
         'doctor.educations.*',
         'doctor.experiences.*',
         'doctor.signature.*',
-        'user.profile',
         'profile.*',
         'password.*',
         'devices.*',

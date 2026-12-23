@@ -98,7 +98,7 @@ class PharmacyInventoryCsvController extends Controller
                             ->where('name', 'like', "%{$search}%"));
                 });
             })
-            ->when($stockStatus === 'low', fn (Builder $query) => $query->whereColumn('stock_quantity', '<=', 'reorder_level'))
+            ->when($stockStatus === 'low', fn (Builder $query) => $query->lowStock())
             ->when($stockStatus === 'out', fn (Builder $query) => $query->where('stock_quantity', 0))
             ->when($stockStatus === 'expiring', fn (Builder $query) => $query->expiringWithin($pharmacy?->expiry_alert_days ?? 30))
             ->when($stockStatus === 'expired', fn (Builder $query) => $query->expired())

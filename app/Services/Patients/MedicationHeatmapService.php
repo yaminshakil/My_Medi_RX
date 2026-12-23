@@ -61,7 +61,8 @@ class MedicationHeatmapService
             }
 
             $dayLogs = $logsByDate->get($dateString, collect());
-            $total = $dayLogs->count();
+            // A dose skipped on purpose is neither taken nor missed.
+            $total = $dayLogs->where('status', '!=', 'skipped')->count();
 
             $taken = $dayLogs
                 ->where('status', 'taken')
@@ -69,7 +70,7 @@ class MedicationHeatmapService
 
             if ($total === 0) {
                 $consistency = null;
-                $status = 'no_doses';
+                $status = $dayLogs->isEmpty() ? 'no_doses' : 'skipped';
             } else {
                 $consistency = round($taken / $total, 2);
 

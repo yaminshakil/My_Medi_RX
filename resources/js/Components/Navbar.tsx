@@ -108,7 +108,7 @@ export default function Navbar() {
 
                                             <DropdownMenuItem asChild>
                                                 <Link
-                                                    href={route("user.profile")}
+                                                    href={route("profile.edit")}
                                                 >
                                                     Profile
                                                 </Link>
@@ -250,7 +250,7 @@ export default function Navbar() {
 
                                         <DropdownMenuItem asChild>
                                             <Link
-                                                href={route("user.profile")}
+                                                href={route("profile.edit")}
                                                 className="cursor-pointer"
                                             >
                                                 Profile

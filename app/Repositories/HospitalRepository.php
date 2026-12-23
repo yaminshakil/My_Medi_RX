@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
 
 class HospitalRepository implements HospitalRepositoryInterface
 {
-    public function getAllHospital($perPage = 10, $search = null, $verification_status = null)
+    public function getAllHospital($perPage = 10, $search = null, $verification_status = null, ?bool $isActive = null)
     {
         $user = auth()->user();
 
@@ -42,6 +42,8 @@ class HospitalRepository implements HospitalRepositoryInterface
                 fn ($query, $status) => $query->where('verification_status', $status)
             )
 
+            ->when($isActive !== null, fn ($query) => $query->where('status', $isActive))
+
             ->orderBy('sort_order')
             ->orderByDesc('id')
             ->paginate($perPage)
@@ -59,7 +61,11 @@ class HospitalRepository implements HospitalRepositoryInterface
     {
         $hospital = Hospital::where('uuid', $uuid)->get();
         $hospital->load([
-            'doctors' => fn ($q) => $q->with(['profile', 'specialties', 'specialties.parent', 'chambers']),
+            // Shown to every signed-in user of the app, so no phone numbers or documents.
+            'doctors' => fn ($query) => $query
+                ->select(['users.id', 'users.uuid', 'users.name'])
+                ->wherePivotNull('ended_at')
+                ->with(['doctor:id,user_id,designation,registration_no', 'specialties.parent']),
         ]);
 
         return HospitalResource::collection($hospital);

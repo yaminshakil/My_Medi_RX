@@ -47,6 +47,11 @@ class PharmacyStockService
                 ]);
             }
 
+            // The number is kept for when the first units arrive.
+            if (filled($batchNumber)) {
+                $item->batches()->create(['batch_number' => $batchNumber, 'expiry_date' => $data['expiry_date'] ?? null, 'quantity' => 0]);
+            }
+
             return $item->refresh();
         });
     }
@@ -140,9 +145,9 @@ class PharmacyStockService
             $batchData = array_intersect_key($data, array_flip(['expiry_date', 'batch_number']));
             unset($data['stock_quantity'], $data['expiry_date'], $data['batch_number']);
 
-            $this->change($item, function (PharmacyInventoryItem $item) use ($data, $batchData): void {
+            $this->change($item, function (PharmacyInventoryItem $item) use ($data, $batchData, $user): void {
                 $item->update($data);
-                $this->changeOnlyBatch($item, $batchData);
+                $this->changeOnlyBatch($item, $batchData, $user);
             });
 
             $current = $item->refresh()->stock_quantity;
@@ -160,9 +165,9 @@ class PharmacyStockService
      *
      * @param  array{batch_number?: string|null, expiry_date?: string|null}  $data
      */
-    public function updateBatch(PharmacyInventoryItem $item, int $batchId, array $data): PharmacyInventoryItem
+    public function updateBatch(PharmacyInventoryItem $item, int $batchId, array $data, ?User $user = null): PharmacyInventoryItem
     {
-        return $this->change($item, fn (PharmacyInventoryItem $item) => $this->saveBatch($item->batches()->findOrFail($batchId), $data));
+        return $this->change($item, fn (PharmacyInventoryItem $item) => $this->saveBatch($item, $item->batches()->findOrFail($batchId), $data, $user));
     }
 
     /**
@@ -170,7 +175,7 @@ class PharmacyStockService
      *
      * @param  array{batch_number?: string|null, expiry_date?: string|null}  $data
      */
-    private function changeOnlyBatch(PharmacyInventoryItem $item, array $data): void
+    private function changeOnlyBatch(PharmacyInventoryItem $item, array $data, ?User $user): void
     {
         if ($data === []) {
             return;
@@ -179,12 +184,14 @@ class PharmacyStockService
         $batches = $item->batches()->where('quantity', '>', 0)->get();
 
         if ($batches->count() === 1) {
-            $this->saveBatch($batches->first(), $data);
+            $this->saveBatch($item, $batches->first(), $data, $user);
 
             return;
         }
 
         if ($batches->isEmpty()) {
+            $this->saveEmptyBatch($item, $data, $user);
+
             if (array_key_exists('expiry_date', $data)) {
                 $item->update(['expiry_date' => $data['expiry_date']]);
             }
@@ -203,17 +210,44 @@ class PharmacyStockService
     }
 
     /**
+     * Without stock the number belongs to the batch that is expected; used-up batches keep theirs.
+     *
      * @param  array{batch_number?: string|null, expiry_date?: string|null}  $data
      */
-    private function saveBatch(PharmacyStockBatch $batch, array $data): void
+    private function saveEmptyBatch(PharmacyInventoryItem $item, array $data, ?User $user): void
     {
+        $expected = $item->batches()->latest('id')->get()
+            ->first(fn (PharmacyStockBatch $batch): bool => $item->movements()->where('pharmacy_stock_batch_id', $batch->id)->where('quantity', '!=', 0)->doesntExist());
+
+        if ($expected !== null) {
+            $this->saveBatch($item, $expected, $data, $user);
+        } elseif (filled($data['batch_number'] ?? null) && $item->batches()->where('batch_number', $data['batch_number'])->doesntExist()) {
+            $item->batches()->create([...$data, 'quantity' => 0]);
+        }
+    }
+
+    /**
+     * @param  array{batch_number?: string|null, expiry_date?: string|null}  $data
+     */
+    private function saveBatch(PharmacyInventoryItem $item, PharmacyStockBatch $batch, array $data, ?User $user): void
+    {
+        $before = [$batch->batch_number, $batch->expiry_date?->toDateString()];
         $batch->fill($data);
+        $after = [$batch->batch_number, $batch->expiry_date?->toDateString()];
 
         if ($batch->isDirty('expiry_date')) {
             $batch->expiry_alerted_at = null;
         }
 
         $batch->save();
+
+        $changes = collect(['Batch', 'Expiry'])
+            ->filter(fn (string $label, int $index): bool => $before[$index] !== $after[$index])
+            ->map(fn (string $label, int $index): string => "{$label}: ".($before[$index] ?? '—').' → '.($after[$index] ?? '—'));
+
+        if ($changes->isNotEmpty()) {
+            $this->record($item, $batch, 0, (int) $item->batches()->sum('quantity'), 'batch_edit', $user, ['note' => $changes->implode('; ')]);
+        }
     }
 
     /**

@@ -113,7 +113,7 @@ interface DoctorAnalytics {
 
 interface ShowProps {
     user: UserData;
-    can: { manage: boolean; suspend: boolean };
+    can: { manage: boolean; edit: boolean; suspend: boolean };
     account: Account;
     doctorAnalytics: DoctorAnalytics | null;
 }
@@ -238,7 +238,7 @@ export default function Show({
                             : "User profile and account details"
                     }
                     actions={
-                        can.manage && (
+                        (can.manage || can.edit) && (
                             <Button
                                 variant="outline"
                                 size="sm"

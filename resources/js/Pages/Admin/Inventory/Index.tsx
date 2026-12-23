@@ -72,6 +72,10 @@ type InventoryItem = {
     batch_number: string | null;
     regular_price: string;
     discount_percentage: string;
+    discount_min_quantity: number;
+    discount_starts_on: string | null;
+    discount_ends_on: string | null;
+    discount_running: boolean;
     stock_quantity: number;
     reorder_level: number;
     expiry_date: string | null;
@@ -88,6 +92,9 @@ type InventoryForm = {
     batch_number: string;
     regular_price: string;
     discount_percentage: string;
+    discount_min_quantity: string;
+    discount_starts_on: string;
+    discount_ends_on: string;
     stock_quantity: string;
     reorder_level: string;
     expiry_date: string;
@@ -133,6 +140,9 @@ const emptyForm: InventoryForm = {
     batch_number: "",
     regular_price: "0.00",
     discount_percentage: "0.00",
+    discount_min_quantity: "1",
+    discount_starts_on: "",
+    discount_ends_on: "",
     stock_quantity: "0",
     reorder_level: "0",
     expiry_date: "",
@@ -241,6 +251,9 @@ export default function Index({
             batch_number: item.batch_number ?? "",
             regular_price: item.regular_price,
             discount_percentage: item.discount_percentage,
+            discount_min_quantity: String(item.discount_min_quantity),
+            discount_starts_on: item.discount_starts_on ?? "",
+            discount_ends_on: item.discount_ends_on ?? "",
             stock_quantity: String(item.stock_quantity),
             reorder_level: String(item.reorder_level),
             expiry_date: item.expiry_date ?? "",
@@ -269,6 +282,9 @@ export default function Index({
                 manufacturer: data.manufacturer,
                 regular_price: data.regular_price,
                 discount_percentage: data.discount_percentage,
+                discount_min_quantity: data.discount_min_quantity,
+                discount_starts_on: data.discount_starts_on,
+                discount_ends_on: data.discount_ends_on,
                 reorder_level: data.reorder_level,
                 // Several batches each keep their own number and date.
                 ...((editingItem?.batch_count ?? 0) > 1
@@ -342,7 +358,8 @@ export default function Index({
     function discountPrice(item: InventoryItem) {
         const regularPriceCents = Math.round(Number(item.regular_price) * 100);
         const discountBasisPoints = Math.round(
-            Number(item.discount_percentage) * 100,
+            (item.discount_running ? Number(item.discount_percentage) : 0) *
+                100,
         );
         const discountPriceCents = Math.floor(
             (regularPriceCents * (10000 - discountBasisPoints) + 5000) / 10000,
@@ -709,6 +726,14 @@ export default function Index({
                                                             item.discount_percentage
                                                         }
                                                         % {t("off", "ছাড়")}
+                                                        {item.discount_min_quantity >
+                                                            1 &&
+                                                            ` · ${t("from", "কমপক্ষে")} ${number(item.discount_min_quantity)} ${t("units", "ইউনিট")}`}
+                                                        {Number(
+                                                            item.discount_percentage,
+                                                        ) > 0 &&
+                                                            !item.discount_running &&
+                                                            ` · ${t("not running now", "এখন চালু নেই")}`}
                                                     </p>
                                                 </TableCell>
                                                 <TableCell>
@@ -1074,6 +1099,80 @@ export default function Index({
                                 {itemFieldError("discount_percentage")}
                             </div>
                         </div>
+                        {Number(form.data.discount_percentage) > 0 && (
+                            <fieldset className="grid gap-4 rounded-lg border p-3 sm:grid-cols-3">
+                                <legend className="px-1 text-sm font-medium">
+                                    {t("Discount rules", "ছাড়ের নিয়ম")}
+                                </legend>
+                                <div className="grid content-start gap-2">
+                                    <Label htmlFor="discount_min_quantity">
+                                        {t(
+                                            "From how many units",
+                                            "কমপক্ষে কত ইউনিট",
+                                        )}
+                                    </Label>
+                                    <Input
+                                        id="discount_min_quantity"
+                                        type="number"
+                                        min="1"
+                                        max="10000000"
+                                        required
+                                        value={form.data.discount_min_quantity}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "discount_min_quantity",
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    {itemFieldError("discount_min_quantity")}
+                                </div>
+                                <div className="grid content-start gap-2">
+                                    <Label htmlFor="discount_starts_on">
+                                        {t(
+                                            "First day (optional)",
+                                            "প্রথম দিন (ঐচ্ছিক)",
+                                        )}
+                                    </Label>
+                                    <Input
+                                        id="discount_starts_on"
+                                        type="date"
+                                        value={form.data.discount_starts_on}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "discount_starts_on",
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    {itemFieldError("discount_starts_on")}
+                                </div>
+                                <div className="grid content-start gap-2">
+                                    <Label htmlFor="discount_ends_on">
+                                        {t(
+                                            "Last day (optional)",
+                                            "শেষ দিন (ঐচ্ছিক)",
+                                        )}
+                                    </Label>
+                                    <Input
+                                        id="discount_ends_on"
+                                        type="date"
+                                        min={
+                                            form.data.discount_starts_on ||
+                                            undefined
+                                        }
+                                        value={form.data.discount_ends_on}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                "discount_ends_on",
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    {itemFieldError("discount_ends_on")}
+                                </div>
+                            </fieldset>
+                        )}
                         <div className="grid gap-4 sm:grid-cols-2">
                             {!editingItem && (
                                 <div className="grid gap-2">

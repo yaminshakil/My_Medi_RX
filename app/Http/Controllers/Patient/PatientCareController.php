@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Patient;
 
 use App\Http\Controllers\Controller;
 use App\Models\Patient;
+use App\Services\AiAssistant\ChatbotKnowledge;
 use App\Services\Patients\PrescriptionOcrService;
 use App\Services\WebPush\WebPushService;
 use Illuminate\Http\Request;
@@ -28,9 +29,9 @@ class PatientCareController extends Controller
         return $this->page($request, 'Vaccinations');
     }
 
-    public function assistant(Request $request): Response
+    public function assistant(Request $request, ChatbotKnowledge $knowledge): Response
     {
-        return $this->page($request, 'Assistant', ['available' => filled(config('openai.api_key'))]);
+        return $this->page($request, 'Assistant', ['available' => $knowledge->isAvailable()]);
     }
 
     public function nearby(Request $request): Response

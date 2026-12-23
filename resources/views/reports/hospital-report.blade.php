@@ -7,8 +7,12 @@
 <head>
     <meta charset="UTF-8">
     <title>Hospital Report · {{ $report['hospital']['name'] }}</title>
+    @if ($print)
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600&display=swap">
+        <script>window.addEventListener('load', () => window.print());</script>
+    @endif
     <style>
-        body { color: #172033; font-family: DejaVu Sans, sans-serif; font-size: 10px; }
+        body { color: #172033; font-family: {!! $print ? "'Noto Sans Bengali', 'Nirmala UI', sans-serif" : 'DejaVu Sans, sans-serif' !!}; font-size: 10px; }
         h1, h2 { color: #123b62; }
         h1 { margin-bottom: 2px; }
         h2 { font-size: 13px; margin: 20px 0 6px; }
@@ -34,7 +38,7 @@
     <table class="cards">
         <tr>
             <td>Appointments<span class="value">{{ $summary['appointments'] }}</span></td>
-            <td>Completed visits<span class="value">{{ $summary['completed'] }}</span></td>
+            <td>Completed visits<span class="value">{{ $summary['completed'] }}</span>{{ $summary['walk_ins'] }} walk-ins</td>
             <td>Unique patients<span class="value">{{ $summary['unique_patients'] }}</span></td>
             <td>New patients<span class="value">{{ $summary['new_patients'] }}</span></td>
             <td>Fulfilment rate<span class="value">{{ $rate($summary['fulfilment_rate']) }}</span></td>
@@ -195,7 +199,7 @@
     </table>
 
     <p class="note">
-        A visit is a completed appointment. Fulfilment rate = completed ÷ (completed + cancelled + no-shows); appointments still pending or confirmed are left out.
+        A visit is a completed appointment, or a walk-in the doctor has seen. Fulfilment rate = completed appointments ÷ (completed + cancelled + no-shows), without walk-ins; appointments still pending or confirmed are left out.
         An appointment counts toward the department the doctor was rostered in that day, otherwise the doctor's first department at this hospital.
     </p>
 </body>

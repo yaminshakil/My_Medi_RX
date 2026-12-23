@@ -69,6 +69,7 @@ class PatientReminderService
             ->where('status', 'active')
             ->whereNotNull('remaining_quantity')
             ->whereColumn('remaining_quantity', '<=', 'refill_threshold')
+            ->where(fn (Builder $query) => $query->whereNull('end_date')->orWhereDate('end_date', '>=', today()))
             ->where(fn (Builder $query) => $query
                 ->whereNull('refill_reminded_at')
                 ->orWhereDate('refill_reminded_at', '<=', today()->subDays(self::DAYS_BETWEEN_REFILL_REMINDERS)))

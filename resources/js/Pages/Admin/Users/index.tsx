@@ -66,7 +66,7 @@ export default function Index({
 }: {
     users: { data: UserRow[] };
     roles?: Role[];
-    can: { manage: boolean; suspend: boolean };
+    can: { manage: boolean; edit: boolean; suspend: boolean };
 }) {
     const { t } = useText();
     const { flash, filters: pageFilters } = usePage().props as unknown as {
@@ -77,8 +77,8 @@ export default function Index({
     const [showConfirm, setShowConfirm] = useState(false);
     const [user, setUser] = useState<UserRow | null>(null);
     const canCreate = useCan("Create") && can.manage;
-    const canEdit = useCan("Edit") && can.manage;
-    const canDelete = useCan("Delete") && can.manage;
+    const canEdit = (useCan("Edit") && can.manage) || can.edit;
+    const canDelete = (useCan("Delete") && can.manage) || can.edit;
 
     const { data, setData } = useForm({
         search: filters?.search || "",
@@ -350,8 +350,11 @@ export default function Index({
                 </div>
 
                 <ConfirmDialog
-                    title="Delete User"
-                    message="Are you sure you want to delete this user?"
+                    title={t("Delete user", "ব্যবহারকারী মুছুন")}
+                    message={t(
+                        "This person can no longer sign in and their email and mobile number become free to use again. Prescriptions and other medical records stay. To block someone for a while, suspend them instead.",
+                        "এই ব্যক্তি আর লগইন করতে পারবেন না এবং তাঁর ইমেইল ও মোবাইল নম্বর আবার ব্যবহার করা যাবে। প্রেসক্রিপশন ও অন্যান্য চিকিৎসা রেকর্ড থেকে যাবে। কিছুদিনের জন্য আটকাতে চাইলে স্থগিত করুন।",
+                    )}
                     onConfirm={handleConfirm}
                     onCancel={handleCancel}
                     isOpen={showConfirm}

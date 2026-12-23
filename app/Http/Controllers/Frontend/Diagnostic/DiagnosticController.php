@@ -4,12 +4,12 @@ namespace App\Http\Controllers\Frontend\Diagnostic;
 
 use App\Http\Controllers\Controller;
 use App\Models\Hospital;
-use Illuminate\Support\Str;
-use Inertia\Inertia;
+use Illuminate\Http\JsonResponse;
 
 class DiagnosticController extends Controller
 {
-    public function index()
+    /** Approved hospitals as data; the public list has no web page of its own. */
+    public function index(): JsonResponse
     {
         $userLat = request('latitude');
         $userLng = request('longitude');
@@ -44,39 +44,6 @@ class DiagnosticController extends Controller
         // Notes between the hospital and the administrators are not public.
         $hospitals->makeHidden(['verification_note', 'verified_by', 'created_by', 'updated_by']);
 
-        // If it's an AJAX/axios request, return JSON only
-        if (request()->wantsJson()) {
-            return response()->json($hospitals);
-        }
-
-        // Otherwise return Inertia page (first load)
-        return Inertia::render('Frontend/Hospitals/Index', [
-            'hospitals' => $hospitals,
-        ]);
-    }
-
-    public function show(Hospital $hospital)
-    {
-        // $hospital = Hospital::findOrFail($id);
-        $hospital->load([
-            'doctors' => fn ($q) => $q->with(['profile', 'specialties', 'specialties.parent', 'chambers']),
-            'services',
-            'ratings.user',
-            'offers',
-            'offers.offerable',
-        ]);
-
-        return Inertia::render('Frontend/Hospitals/Show', [
-            'hospital'      => $hospital,
-            'averageRating' => round($hospital->ratings()->avg('stars'), 1),
-            'seo'           => [
-                'title'       => $hospital->hospital_name,
-                'description' => Str::limit(strip_tags($hospital->hospital_description), 160),
-                'image'       => $hospital->banner_url
-                    ? asset('storage/'.$hospital->banner_url)
-                    : asset('images/default-banner.jpg'),
-                'url' => route('diagnostics.show', $hospital->uuid),
-            ],
-        ]);
+        return response()->json($hospitals);
     }
 }

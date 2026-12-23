@@ -1,4 +1,5 @@
 import InputError from "@/Components/input-error";
+import StreetMap from "@/Components/patient/street-map";
 import { Field, fieldClass } from "@/Components/patient/ui";
 import { Button } from "@/Components/ui/button";
 import { useText } from "@/lib/bilingual";
@@ -10,6 +11,9 @@ const inRange = (value: string, limit: number) =>
     value.trim() !== "" &&
     Number.isFinite(Number(value)) &&
     Math.abs(Number(value)) <= limit;
+
+/** Where the map opens before a place is chosen. */
+const DHAKA = { latitude: 23.8103, longitude: 90.4125 };
 
 /** The hospital's place on the map, found by the device or typed in. */
 export default function LocationFields({
@@ -84,6 +88,47 @@ export default function LocationFields({
                 )}
             </p>
             <InputError message={problem} />
+            <div className="space-y-2">
+                <StreetMap
+                    className="h-72 w-full border"
+                    startZoom={isPlace ? 16 : 11}
+                    center={
+                        isPlace
+                            ? { latitude: Number(lat), longitude: Number(lng) }
+                            : DHAKA
+                    }
+                    places={
+                        isPlace
+                            ? [
+                                  {
+                                      id: "here",
+                                      name: t(
+                                          "Your hospital",
+                                          "আপনার হাসপাতাল",
+                                      ),
+                                      latitude: Number(lat),
+                                      longitude: Number(lng),
+                                      color: "#dc2626",
+                                  },
+                              ]
+                            : []
+                    }
+                    selectedId="here"
+                    onSelect={() => undefined}
+                    onPick={(point) =>
+                        onChange(
+                            point.latitude.toFixed(6),
+                            point.longitude.toFixed(6),
+                        )
+                    }
+                />
+                <p className="text-xs text-muted-foreground">
+                    {t(
+                        "Drag the map to your hospital, then press its place to put the pin there.",
+                        "মানচিত্র টেনে আপনার হাসপাতালে যান, তারপর সেখানে চাপ দিয়ে পিন বসান।",
+                    )}
+                </p>
+            </div>
             <div className="grid gap-5 md:grid-cols-2">
                 <Field label={`${t("Latitude", "অক্ষাংশ")} *`}>
                     <input

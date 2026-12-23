@@ -40,6 +40,16 @@ class PatientBackupController extends Controller
         ]);
     }
 
+    /** A copy the patient keeps outside this website. */
+    public function download(Request $request, int $backup): JsonResponse
+    {
+        $backup = $this->patient($request)->backups()->findOrFail($backup);
+
+        return response()->json($this->backups->contents($backup), 200, [
+            'Content-Disposition' => 'attachment; filename="medirx-backup-'.$backup->created_at->format('Y-m-d').'.json"',
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
     public function destroy(Request $request, int $backup): JsonResponse
     {
         $this->patient($request)->backups()->findOrFail($backup)->delete();

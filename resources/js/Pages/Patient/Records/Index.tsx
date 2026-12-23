@@ -22,7 +22,12 @@ type Backup = {
     id: number;
     is_automatic: boolean;
     created_at: string;
-    summary: { medicines: number; doses: number; vaccinations: number };
+    summary: {
+        medicines: number;
+        doses: number;
+        vaccinations: number;
+        prescriptions?: number;
+    };
 };
 
 export default function Records({ hasProfile }: { hasProfile: boolean }) {
@@ -198,8 +203,8 @@ export default function Records({ hasProfile }: { hasProfile: boolean }) {
                         <Panel
                             title={t("Backup", "ব্যাকআপ")}
                             hint={t(
-                                "An encrypted copy of your medicines, dose history and vaccinations. Sign in on any phone or computer to restore it. A copy is also made every week when something changed; the newest five are kept.",
-                                "আপনার ওষুধ, ডোজের ইতিহাস ও টিকার এনক্রিপ্ট করা কপি। যেকোনো ফোন বা কম্পিউটারে লগইন করে ফিরিয়ে আনা যায়। কিছু বদলালে প্রতি সপ্তাহে নিজে থেকেও কপি হয়; সবচেয়ে নতুন পাঁচটি রাখা হয়।",
+                                "An encrypted copy of your profile, medicines, dose history and vaccinations, with a list of your prescriptions and documents. Sign in on any phone or computer to restore it. A copy is also made every week when something changed; the newest five are kept. They are kept on this website, so download one now and then and keep it somewhere safe.",
+                                "আপনার প্রোফাইল, ওষুধ, ডোজের ইতিহাস ও টিকার এনক্রিপ্ট করা কপি, সাথে প্রেসক্রিপশন ও ডকুমেন্টের তালিকা। যেকোনো ফোন বা কম্পিউটারে লগইন করে ফিরিয়ে আনা যায়। কিছু বদলালে প্রতি সপ্তাহে নিজে থেকেও কপি হয়; সবচেয়ে নতুন পাঁচটি রাখা হয়। এগুলো এই ওয়েবসাইটেই থাকে, তাই মাঝে মাঝে একটি ডাউনলোড করে নিরাপদ জায়গায় রাখুন।",
                             )}
                             action={
                                 <Button
@@ -252,12 +257,26 @@ export default function Records({ hasProfile }: { hasProfile: boolean }) {
                                                     </span>
                                                     <span className="block text-muted-foreground">
                                                         {t(
-                                                            `${backup.summary.medicines} medicines, ${backup.summary.doses} doses, ${backup.summary.vaccinations} vaccinations`,
-                                                            `${number(backup.summary.medicines)}টি ওষুধ, ${number(backup.summary.doses)}টি ডোজ, ${number(backup.summary.vaccinations)}টি টিকা`,
+                                                            `${backup.summary.medicines} medicines, ${backup.summary.doses} doses, ${backup.summary.vaccinations} vaccinations, ${backup.summary.prescriptions ?? 0} prescriptions`,
+                                                            `${number(backup.summary.medicines)}টি ওষুধ, ${number(backup.summary.doses)}টি ডোজ, ${number(backup.summary.vaccinations)}টি টিকা, ${number(backup.summary.prescriptions ?? 0)}টি প্রেসক্রিপশন`,
                                                         )}
                                                     </span>
                                                 </span>
                                                 <span className="flex flex-wrap gap-2">
+                                                    <Button
+                                                        asChild
+                                                        size="sm"
+                                                        variant="outline"
+                                                    >
+                                                        <a
+                                                            href={`/patient/data/backups/${backup.id}/download`}
+                                                        >
+                                                            {t(
+                                                                "Download",
+                                                                "ডাউনলোড",
+                                                            )}
+                                                        </a>
+                                                    </Button>
                                                     <ConfirmButton
                                                         question={t(
                                                             "Put medicines back to this day?",

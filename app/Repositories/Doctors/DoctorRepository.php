@@ -119,9 +119,9 @@ class DoctorRepository implements DoctorRepositoryInterface
             Storage::disk('public')->delete($user->profileImage->path);
             $user->profileImage()->delete();
         }
-        $doctor->user()->delete();
 
-        return $doctor->delete();
+        // Closing the account also removes the doctor's profile.
+        return (bool) $user->delete();
     }
 
     public function find(int $id): ?User

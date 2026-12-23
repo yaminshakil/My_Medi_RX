@@ -147,7 +147,13 @@ class PrescriptionRepository implements PrescriptionRepositoryInterface
             $data += ['chamber_id' => $chamber->id];
 
             $data += ['doctor_id' => $this->doctor_id];
-            $data += ['signature_path' => User::query()->find($this->doctor_id)?->doctor?->signature_path];
+            // As they were on the day, whatever happens to the account later.
+            $profile = User::query()->find($this->doctor_id)?->doctor;
+            $data += [
+                'signature_path'         => $profile?->signature_path,
+                'doctor_registration_no' => $profile?->registration_no,
+                'doctor_qualification'   => $profile?->qualification,
+            ];
 
             $prescription = Prescription::create($data);
 
@@ -208,6 +214,10 @@ class PrescriptionRepository implements PrescriptionRepositoryInterface
     private function saveDetails(Prescription $prescription, array $medications, array $gynae_history): void
     {
         foreach ($medications as $medicine) {
+            // There is no column of its own for it, so an extra timing note is printed with the advice.
+            $frequency = trim((string) ($medicine['frequency'] ?? ''));
+            $advice = collect([$frequency === $medicine['dosage'] ? null : $frequency, $medicine['advice'] ?? null])->filter()->implode('. ');
+
             PrescriptionMedicine::create([
                 'medicine_id'     => $medicine['medicine_id'],
                 'prescription_id' => $prescription->id,
@@ -215,7 +225,7 @@ class PrescriptionRepository implements PrescriptionRepositoryInterface
                 'strength'        => $medicine['strength'],
                 'dosage'          => $medicine['dosage'],
                 'duration'        => $medicine['duration'],
-                'advice'          => $medicine['advice'] ?? null,
+                'advice'          => $advice ?: null,
                 'meal_time'       => $medicine['meal_time'] ?? null,
             ]);
         }

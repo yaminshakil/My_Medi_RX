@@ -27,6 +27,23 @@ class PasskeyService
     /** ES256, and RS256 for Windows Hello. */
     public const ALGORITHMS = [-7, -257];
 
+    /** What a device sends to prove itself. */
+    public const ANSWER_RULES = [
+        'credential_id'      => ['required', 'string', 'max:512'],
+        'client_data'        => ['required', 'string', 'max:4000'],
+        'authenticator_data' => ['required', 'string', 'max:4000'],
+        'signature'          => ['required', 'string', 'max:2000'],
+    ];
+
+    /** What a device sends to be added. */
+    public const REGISTER_RULES = [
+        'credential_id'      => ['required', 'string', 'max:512'],
+        'public_key'         => ['required', 'string', 'max:2000'],
+        'client_data'        => ['required', 'string', 'max:4000'],
+        'authenticator_data' => ['required', 'string', 'max:4000'],
+        'device_name'        => ['nullable', 'string', 'max:100'],
+    ];
+
     public function challenge(Session $session): string
     {
         $challenge = WebPushCrypto::encode(random_bytes(32));
@@ -137,7 +154,7 @@ class PasskeyService
             || ! is_array($client)
             || ($client['type'] ?? null) !== $type
             || ! hash_equals($challenge['value'], (string) ($client['challenge'] ?? ''))
-            || ($client['origin'] ?? null) !== $this->origin()
+            || ! in_array($client['origin'] ?? null, $this->origins(), true)
             || ($client['crossOrigin'] ?? false) === true
             || strlen($authenticator) < 37
             || ! hash_equals(hash('sha256', $this->siteId(), true), substr($authenticator, 0, 32))
@@ -152,6 +169,22 @@ class PasskeyService
         }
 
         return unpack('N', substr($authenticator, 33, 4))[1];
+    }
+
+    /**
+     * The website, and the published Android app, which names itself by its certificate.
+     *
+     * @return list<string>
+     */
+    private function origins(): array
+    {
+        return [
+            $this->origin(),
+            ...array_map(
+                fn (string $fingerprint): string => 'android:apk-key-hash:'.WebPushCrypto::encode((string) hex2bin(str_replace(':', '', $fingerprint))),
+                config('mobile_app.android_fingerprints'),
+            ),
+        ];
     }
 
     private function origin(): string

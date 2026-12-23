@@ -94,7 +94,7 @@ class Hospital extends Model
 
     public function owner(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(User::class, 'created_by')->withTrashed();
     }
 
     public function chambers(): HasMany
@@ -126,7 +126,7 @@ class Hospital extends Model
 
     public function verifier(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'verified_by');
+        return $this->belongsTo(User::class, 'verified_by')->withTrashed();
     }
 
     public function hospitals(): BelongsToMany

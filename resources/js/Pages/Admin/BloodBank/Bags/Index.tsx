@@ -1,3 +1,4 @@
+import ExportButtons from "@/Components/hospital/export-buttons";
 import { useEffect, useState } from "react";
 import { router } from "@inertiajs/react";
 import BloodBankLayout from "@/Components/BloodBank/BloodBankLayout";
@@ -63,7 +64,12 @@ export default function Index({ bags, filters, options }) {
         <BloodBankLayout
             title="Blood units"
             actions={
-                <Btn href={route("blood-bank.bags.create")}>Register unit</Btn>
+                <>
+                    <ExportButtons list="blood-stock" hasDates={false} />
+                    <Btn href={route("blood-bank.bags.create")}>
+                        Register unit
+                    </Btn>
+                </>
             }
         >
             <Card>

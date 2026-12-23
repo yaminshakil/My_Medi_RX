@@ -89,6 +89,19 @@ class PrescriptionQrImportTest extends TestCase
         $this->assertSame(0, $other->medications()->count());
     }
 
+    public function test_the_named_patient_takes_the_prescription_back_from_an_earlier_scan(): void
+    {
+        $named = Patient::factory()->create(['user_id' => null]);
+        $token = $this->tokenFor($this->prescriptionFor($named));
+        $this->scan($token)->assertSuccessful();
+        $named->update(['user_id' => User::factory()->create()->id]);
+
+        $this->scan($token, $named)->assertSuccessful();
+
+        $this->assertSame(0, $this->patient->medications()->count());
+        $this->assertSame(1, $named->medications()->count());
+    }
+
     public function test_revoked_expired_unknown_and_cancelled_codes_are_refused(): void
     {
         $revoked = $this->tokenFor($this->prescriptionFor($this->patient), ['revoked_at' => now()]);

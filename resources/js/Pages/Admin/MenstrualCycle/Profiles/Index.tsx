@@ -1,3 +1,4 @@
+import { useText } from "@/lib/bilingual";
 import { Head, Link, router } from "@inertiajs/react";
 import { useState } from "react";
 import { Pencil, Search, Trash2 } from "lucide-react";
@@ -46,9 +47,10 @@ type Props = {
 };
 
 export default function Index({ profiles, filters }: Props) {
+    const { t } = useText();
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: "Menstrual Cycle Profiles",
+            title: t("Menstrual Cycle Profiles", "মাসিক চক্রের প্রোফাইল"),
             href: "/admin/menstrual-cycle/profiles",
         },
     ];
@@ -65,7 +67,10 @@ export default function Index({ profiles, filters }: Props) {
     const deleteProfile = (profile: Profile) => {
         if (
             !window.confirm(
-                `Delete the cycle profile for ${profile.name}? Its daily logs will also be deleted.`,
+                t(
+                    `Delete the cycle profile for ${profile.name}? Its daily logs will also be deleted.`,
+                    `${profile.name}-এর চক্রের প্রোফাইল মুছবেন? দৈনিক লগও মুছে যাবে।`,
+                ),
             )
         ) {
             return;
@@ -78,21 +83,29 @@ export default function Index({ profiles, filters }: Props) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Menstrual Cycle Profiles" />
+            <Head
+                title={t("Menstrual Cycle Profiles", "মাসিক চক্রের প্রোফাইল")}
+            />
 
             <div className="space-y-6 p-4 md:p-6">
                 <div>
                     <h1 className="text-2xl font-semibold">
-                        Menstrual Cycle Profiles
+                        {t("Menstrual Cycle Profiles", "মাসিক চক্রের প্রোফাইল")}
                     </h1>
                     <p className="text-sm text-muted-foreground">
-                        Manage cycle settings and tracking status.
+                        {t(
+                            "Manage cycle settings and tracking status.",
+                            "চক্রের সেটিং ও ট্র্যাকিং।",
+                        )}
                     </p>
                 </div>
 
                 <div className="flex max-w-xl gap-2">
                     <Input
-                        placeholder="Search name or email..."
+                        placeholder={t(
+                            "Search name or email...",
+                            "নাম বা ইমেইল দিয়ে খুঁজুন...",
+                        )}
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
                         onKeyDown={(event) => {
@@ -101,7 +114,7 @@ export default function Index({ profiles, filters }: Props) {
                     />
                     <Button onClick={searchProfiles}>
                         <Search className="mr-2 h-4 w-4" />
-                        Search
+                        {t("Search", "খুঁজুন")}
                     </Button>
                 </div>
 
@@ -109,13 +122,17 @@ export default function Index({ profiles, filters }: Props) {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>User</TableHead>
-                                <TableHead>Last period</TableHead>
-                                <TableHead>Cycle</TableHead>
-                                <TableHead>Period</TableHead>
-                                <TableHead>Status</TableHead>
+                                <TableHead>
+                                    {t("User", "ব্যবহারকারী")}
+                                </TableHead>
+                                <TableHead>
+                                    {t("Last period", "শেষ মাসিক")}
+                                </TableHead>
+                                <TableHead>{t("Cycle", "চক্র")}</TableHead>
+                                <TableHead>{t("Period", "মাসিক")}</TableHead>
+                                <TableHead>{t("Status", "অবস্থা")}</TableHead>
                                 <TableHead className="text-right">
-                                    Actions
+                                    {t("Actions", "কাজ")}
                                 </TableHead>
                             </TableRow>
                         </TableHeader>
@@ -127,7 +144,10 @@ export default function Index({ profiles, filters }: Props) {
                                         colSpan={6}
                                         className="py-8 text-center text-muted-foreground"
                                     >
-                                        No cycle profiles found.
+                                        {t(
+                                            "No cycle profiles found.",
+                                            "কোনো প্রোফাইল পাওয়া যায়নি।",
+                                        )}
                                     </TableCell>
                                 </TableRow>
                             ) : (
@@ -144,15 +164,17 @@ export default function Index({ profiles, filters }: Props) {
 
                                         <TableCell>
                                             {profile.last_period_start ??
-                                                "Not recorded"}
+                                                t("Not recorded", "লেখা নেই")}
                                         </TableCell>
 
                                         <TableCell>
-                                            {profile.cycle_length} days
+                                            {profile.cycle_length}{" "}
+                                            {t("days", "দিন")}
                                         </TableCell>
 
                                         <TableCell>
-                                            {profile.period_length} days
+                                            {profile.period_length}{" "}
+                                            {t("days", "দিন")}
                                         </TableCell>
 
                                         <TableCell>
@@ -164,8 +186,8 @@ export default function Index({ profiles, filters }: Props) {
                                                 }
                                             >
                                                 {profile.is_active
-                                                    ? "Active"
-                                                    : "Inactive"}
+                                                    ? t("Active", "চালু")
+                                                    : t("Inactive", "বন্ধ")}
                                             </span>
                                         </TableCell>
 
@@ -183,7 +205,7 @@ export default function Index({ profiles, filters }: Props) {
                                                         )}
                                                     >
                                                         <Pencil className="mr-1 h-4 w-4" />
-                                                        Edit
+                                                        {t("Edit", "সম্পাদনা")}
                                                     </Link>
                                                 </Button>
 
@@ -195,7 +217,7 @@ export default function Index({ profiles, filters }: Props) {
                                                     }
                                                 >
                                                     <Trash2 className="mr-1 h-4 w-4" />
-                                                    Delete
+                                                    {t("Delete", "মুছুন")}
                                                 </Button>
                                             </div>
                                         </TableCell>
@@ -207,8 +229,10 @@ export default function Index({ profiles, filters }: Props) {
                 </div>
                 <div className="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
                     <span>
-                        Showing {profiles.from} to {profiles.to} from total{" "}
-                        {profiles.total} Profiles
+                        {t(
+                            `Showing ${profiles.from ?? 0} to ${profiles.to ?? 0} of ${profiles.total} profiles`,
+                            `মোট ${profiles.total}টির মধ্যে ${profiles.from ?? 0}–${profiles.to ?? 0}`,
+                        )}
                     </span>
 
                     <div className="flex flex-wrap gap-2">

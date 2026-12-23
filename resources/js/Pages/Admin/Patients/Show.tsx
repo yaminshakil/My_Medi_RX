@@ -20,6 +20,7 @@ import {
     Calendar,
     ClipboardList,
     Droplets,
+    FileText,
     HeartPulse,
     Mail,
     Phone,
@@ -98,6 +99,7 @@ interface PatientDetails {
 }
 
 interface ShowProps extends PatientRecordProps {
+    canEdit: boolean;
     patient: PatientDetails;
 }
 
@@ -154,7 +156,7 @@ function PrescriptionStatus({ status }: { status: string }) {
     );
 }
 
-export default function Show({ patient, ...record }: ShowProps) {
+export default function Show({ patient, canEdit, ...record }: ShowProps) {
     const { t, date, dateTime, number, isBangla } = useText();
     const word = useWord();
     const notRecorded = t("Not recorded", "লেখা নেই");
@@ -189,16 +191,46 @@ export default function Show({ patient, ...record }: ShowProps) {
                         "রোগীর প্রোফাইল, শারীরিক মাপ ও প্রেসক্রিপশনের ইতিহাস",
                     )}
                     actions={
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() =>
-                                router.visit(route("patients.edit", patient.id))
-                            }
-                            className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
-                        >
-                            {t("Edit Patient", "রোগীর তথ্য সম্পাদনা")}
-                        </Button>
+                        <>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                asChild
+                                className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                            >
+                                <a
+                                    href={route(
+                                        "patients.clinical-summary",
+                                        patient.id,
+                                    )}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    <FileText
+                                        className="mr-1 size-4"
+                                        aria-hidden="true"
+                                    />
+                                    {t(
+                                        "Clinical summary",
+                                        "চিকিৎসার সারসংক্ষেপ",
+                                    )}
+                                </a>
+                            </Button>
+                            {canEdit && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        router.visit(
+                                            route("patients.edit", patient.id),
+                                        )
+                                    }
+                                    className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                                >
+                                    {t("Edit Patient", "রোগীর তথ্য সম্পাদনা")}
+                                </Button>
+                            )}
+                        </>
                     }
                 />
 

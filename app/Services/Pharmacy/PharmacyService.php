@@ -8,6 +8,7 @@ use App\Models\Pharmacy;
 use App\Models\PharmacyLicense;
 use App\Models\User;
 use App\Notifications\PharmacyNotice;
+use App\Services\Admin\Staff;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,8 @@ use Throwable;
 
 class PharmacyService
 {
+    public const LICENSE_WARNING_DAYS = 30;
+
     /** Everything except the name may change after approval, because the licence was checked against the name. */
     private const DETAILS = ['phone', 'email', 'description', 'expiry_alert_days'];
 
@@ -168,12 +171,39 @@ class PharmacyService
     public function missingForApproval(Pharmacy $pharmacy): ?string
     {
         return match (true) {
-            $pharmacy->licenses()->valid()->doesntExist()       => 'Verify at least one current pharmacy license before approving this pharmacy.',
-            $pharmacy->licenses()->pending()->exists()          => 'Review all pending pharmacy licenses before approving this pharmacy.',
-            $pharmacy->pharmacists()->verified()->doesntExist() => 'Verify at least one pharmacist before approving this pharmacy.',
-            $pharmacy->pharmacists()->pending()->exists()       => 'Review all pending pharmacists before approving this pharmacy.',
-            default                                             => null,
+            $pharmacy->licenses()->valid()->doesntExist()         => 'Verify at least one current pharmacy license before approving this pharmacy.',
+            $pharmacy->licenses()->valid()->drug()->doesntExist() => 'Verify a current drug licence before approving this pharmacy. A trade licence alone is not enough.',
+            $pharmacy->licenses()->pending()->exists()            => 'Review all pending pharmacy licenses before approving this pharmacy.',
+            $pharmacy->pharmacists()->verified()->doesntExist()   => 'Verify at least one pharmacist before approving this pharmacy.',
+            $pharmacy->pharmacists()->pending()->exists()         => 'Review all pending pharmacists before approving this pharmacy.',
+            default                                               => null,
         };
+    }
+
+    /** Tells the owner before a licence runs out, and everyone concerned once it has. */
+    public function checkExpiry(PharmacyLicense $license): void
+    {
+        $pharmacy = $license->pharmacy;
+        $date = $license->expiry_date->format('j M Y');
+
+        if ($license->expiry_date->lt(today())) {
+            $license->update(['status' => 'expired']);
+            $this->tellOwner($pharmacy, 'A pharmacy licence has expired', "Licence {$license->license_number} expired on {$date}. Upload the renewed licence now.", false);
+            Notification::send(Staff::whoCan('staff.facilities.verify'), new PharmacyNotice(
+                'pharmacy_license_expired',
+                'A pharmacy licence has expired',
+                "Licence {$license->license_number} of {$pharmacy->name} expired on {$date}.".($pharmacy->licenses()->valid()->drug()->exists() ? '' : ' The pharmacy has no other valid drug licence.'),
+                route('admin.pharmacies.show', $pharmacy->id, false),
+                '#E53935',
+            ));
+
+            return;
+        }
+
+        if ($license->expiry_warned_at === null) {
+            $license->update(['expiry_warned_at' => now()]);
+            $this->tellOwner($pharmacy, 'A pharmacy licence expires soon', "Licence {$license->license_number} expires on {$date}. Renew it and upload the new document.", false);
+        }
     }
 
     /** Puts a corrected pharmacy back in the queue, and tells administrators once there is something to check. */
@@ -194,7 +224,7 @@ class PharmacyService
             route('admin.pharmacies.show', $pharmacy->id, false),
         );
         defer(fn () => rescue(fn () => Notification::send(
-            User::query()->whereHas('roles', fn ($query) => $query->where('name', 'Admin'))->get(),
+            Staff::whoCan('staff.facilities.verify'),
             $notice,
         )), "pharmacy-submitted-{$pharmacy->id}");
     }

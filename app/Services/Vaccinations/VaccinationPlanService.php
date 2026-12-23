@@ -44,7 +44,7 @@ class VaccinationPlanService
     }
 
     /**
-     * Vaccines for adults who need them; the first dose is on the day they choose.
+     * One adult vaccine on its own; the first dose is on the day they choose.
      */
     public function planOptional(Patient $patient, Vaccine $vaccine, string $startDate): int
     {
@@ -77,6 +77,7 @@ class VaccinationPlanService
             'child' => $age < 5,
             'girl'  => $isFemale && $age < 15,
             'woman' => $isFemale && $age >= 15 && $age < 50,
+            'adult' => $age >= 18,
         ]));
     }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Services\Admin\Staff;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,6 +52,10 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+
+        if (Staff::isLastAdmin($user)) {
+            return back()->withErrors(['password' => 'You are the only administrator. Give someone else the Admin role before you delete this account.']);
+        }
 
         if ($user->profileImage) {
             Storage::disk('public')->delete($user->profileImage->path);

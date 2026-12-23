@@ -23,6 +23,9 @@ class AdminPanelSeeder extends Seeder
      */
     private const MENUS = [
         '/admin/users'                => ['Users', 'ব্যবহারকারী', 'Users', 8],
+        '/admin/doctors'              => ['Doctors', 'ডাক্তার', 'Stethoscope', 5],
+        '/admin/patients'             => ['Patients', 'রোগী', 'Users', 6],
+        '/admin/settings/system'      => ['System Settings', 'সিস্টেম সেটিংস', 'Settings', 17],
         '/admin/pharmacies'           => ['Pharmacies', 'ফার্মেসি', 'Pill', 8],
         '/admin/hospitals'            => ['Hospitals', 'হাসপাতাল', 'Building2', 7],
         '/admin/doctor-verifications' => ['Account Approval', 'অ্যাকাউন্ট অনুমোদন', 'BadgeCheck', 5],

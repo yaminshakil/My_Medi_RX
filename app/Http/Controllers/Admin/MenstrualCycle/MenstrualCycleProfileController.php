@@ -15,6 +15,7 @@ class MenstrualCycleProfileController extends Controller
     {
         $profiles = MenstrualCycleProfile::query()
             ->with('user:id,name,email')
+            ->visibleTo($request->user())
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->string('search')->toString();
 
@@ -45,8 +46,9 @@ class MenstrualCycleProfileController extends Controller
         ]);
     }
 
-    public function edit(MenstrualCycleProfile $profile): Response
+    public function edit(Request $request, MenstrualCycleProfile $profile): Response
     {
+        $this->ensureVisible($request, $profile);
         $profile->load('user:id,name,email');
 
         return Inertia::render('Admin/MenstrualCycle/Profiles/Edit', [
@@ -64,6 +66,8 @@ class MenstrualCycleProfileController extends Controller
 
     public function update(Request $request, MenstrualCycleProfile $profile): RedirectResponse
     {
+        $this->ensureVisible($request, $profile);
+
         $validated = $request->validate([
             'last_period_start' => [
                 'nullable',
@@ -82,8 +86,14 @@ class MenstrualCycleProfileController extends Controller
             ->with('success', 'Menstrual cycle profile updated successfully.');
     }
 
-    public function destroy(MenstrualCycleProfile $profile): RedirectResponse
+    private function ensureVisible(Request $request, MenstrualCycleProfile $profile): void
     {
+        abort_unless(MenstrualCycleProfile::query()->whereKey($profile->id)->visibleTo($request->user())->exists(), 404);
+    }
+
+    public function destroy(Request $request, MenstrualCycleProfile $profile): RedirectResponse
+    {
+        $this->ensureVisible($request, $profile);
         $profile->delete();
 
         return redirect()

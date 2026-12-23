@@ -8,6 +8,7 @@ use App\Interfaces\Eprescriptions\DoctorChamberRepositoryInterface;
 use App\Models\Appointment;
 use App\Models\DoctorChamber;
 use App\Models\Hospital;
+use App\Models\HospitalStaff;
 use App\Models\Menu;
 use App\Services\Admin\Staff;
 use App\Services\Hospitals\HospitalDashboardService;
@@ -76,6 +77,11 @@ class DashboardController extends Controller
                 'Admin/Pharmacies/Analytics',
                 $this->analytics->dashboard($user),
             );
+        } elseif ($user->hasAnyRole(HospitalStaff::JOBS)) {
+            // Their work is the queue; the page only explains why it is not open.
+            return $user->workplace()?->isApproved()
+                ? to_route('hospital.queue.index')
+                : Inertia::render('Dashboard/HospitalStaffDashboard', ['hospital' => $user->workplace()?->hospital_name]);
         } elseif ($user->hasRole('Hospital')) {
             $hospital = $user->hospital()
                 ->withCount([

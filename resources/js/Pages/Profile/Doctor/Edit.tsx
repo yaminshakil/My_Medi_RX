@@ -2,7 +2,9 @@ import { ConfirmDialog } from "@/Components/ConfirmDialog";
 import SignaturePanel from "@/Components/doctor/signature-panel";
 import AppLayout from "@/Layouts/app-layout";
 import { type BreadcrumbItem } from "@/types";
-import { Head, router, useForm, usePage } from "@inertiajs/react";
+import { Button } from "@/Components/ui/button";
+import { Head, Link, router, useForm, usePage } from "@inertiajs/react";
+import { BriefcaseMedical, GraduationCap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ToastContainer, toast } from "react-toastify";
 import From from "./Form";
@@ -48,7 +50,7 @@ export default function Edit() {
         bio: doctor.bio || "",
         social: doctor.social || { facebook: "", linkedin: "", twitter: "" },
         profile_image: null,
-        active: doctor.active || boolean,
+        active: Boolean(doctor.active),
         specialization_ids: selectedSpecialties, // pre-fill selected specialties
     });
 
@@ -96,6 +98,26 @@ export default function Edit() {
                     specialties={specialties}
                 />
                 <SignaturePanel signature={signature} />
+                <div className="flex w-full flex-wrap justify-center gap-3">
+                    <Button variant="outline" asChild>
+                        <Link href={route("doctor.educations.index")}>
+                            <GraduationCap
+                                className="size-4"
+                                aria-hidden="true"
+                            />
+                            {t("Degrees and training", "ডিগ্রি ও প্রশিক্ষণ")}
+                        </Link>
+                    </Button>
+                    <Button variant="outline" asChild>
+                        <Link href={route("doctor.experiences.index")}>
+                            <BriefcaseMedical
+                                className="size-4"
+                                aria-hidden="true"
+                            />
+                            {t("Work experience", "কাজের অভিজ্ঞতা")}
+                        </Link>
+                    </Button>
+                </div>
             </div>
             <ConfirmDialog
                 title={t("Delete Profile", "প্রোফাইল মুছুন")}

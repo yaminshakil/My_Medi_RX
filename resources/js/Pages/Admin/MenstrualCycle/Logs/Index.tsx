@@ -1,3 +1,4 @@
+import { useText } from "@/lib/bilingual";
 import { Head, router } from "@inertiajs/react";
 import { useState } from "react";
 import { Search } from "lucide-react";
@@ -38,8 +39,12 @@ type Props = {
 };
 
 export default function Index({ logs, filters }: Props) {
+    const { t } = useText();
     const breadcrumbs: BreadcrumbItem[] = [
-        { title: "Daily Cycle Logs", href: "/admin/menstrual-cycle/logs" },
+        {
+            title: t("Daily Cycle Logs", "মাসিকের দৈনিক লগ"),
+            href: "/admin/menstrual-cycle/logs",
+        },
     ];
     const [search, setSearch] = useState(filters.search ?? "");
     const [date, setDate] = useState(filters.date ?? "");
@@ -54,19 +59,27 @@ export default function Index({ logs, filters }: Props) {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Menstrual Cycle Logs" />
+            <Head title={t("Menstrual Cycle Logs", "মাসিকের দৈনিক লগ")} />
 
             <div className="space-y-6 p-4 md:p-6">
                 <div>
-                    <h1 className="text-2xl font-semibold">Daily Cycle Logs</h1>
+                    <h1 className="text-2xl font-semibold">
+                        {t("Daily Cycle Logs", "মাসিকের দৈনিক লগ")}
+                    </h1>
                     <p className="text-sm text-muted-foreground">
-                        Review daily flow, cramps, mood, and water intake.
+                        {t(
+                            "Review daily flow, cramps, mood, and water intake.",
+                            "প্রতিদিনের রক্তস্রাব, ব্যথা, মেজাজ ও পানি পানের হিসাব।",
+                        )}
                     </p>
                 </div>
 
                 <div className="flex flex-col gap-2 sm:flex-row">
                     <Input
-                        placeholder="Search user name or email..."
+                        placeholder={t(
+                            "Search user name or email...",
+                            "নাম বা ইমেইল দিয়ে খুঁজুন...",
+                        )}
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
                         onKeyDown={(event) => {
@@ -75,7 +88,7 @@ export default function Index({ logs, filters }: Props) {
                     />
 
                     <Input
-                        aria-label="Filter by date"
+                        aria-label={t("Filter by date", "তারিখ অনুযায়ী")}
                         type="date"
                         value={date}
                         onChange={(event) => setDate(event.target.value)}
@@ -83,7 +96,7 @@ export default function Index({ logs, filters }: Props) {
 
                     <Button onClick={applyFilters}>
                         <Search className="mr-2 h-4 w-4" />
-                        Filter
+                        {t("Filter", "ফিল্টার")}
                     </Button>
                 </div>
 
@@ -91,13 +104,15 @@ export default function Index({ logs, filters }: Props) {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Date</TableHead>
-                                <TableHead>User</TableHead>
-                                <TableHead>Flow</TableHead>
-                                <TableHead>Cramps</TableHead>
-                                <TableHead>Mood</TableHead>
-                                <TableHead>Water</TableHead>
-                                <TableHead>Symptoms</TableHead>
+                                <TableHead>{t("Date", "তারিখ")}</TableHead>
+                                <TableHead>
+                                    {t("User", "ব্যবহারকারী")}
+                                </TableHead>
+                                <TableHead>{t("Flow", "রক্তস্রাব")}</TableHead>
+                                <TableHead>{t("Cramps", "ব্যথা")}</TableHead>
+                                <TableHead>{t("Mood", "মেজাজ")}</TableHead>
+                                <TableHead>{t("Water", "পানি")}</TableHead>
+                                <TableHead>{t("Symptoms", "লক্ষণ")}</TableHead>
                             </TableRow>
                         </TableHeader>
 
@@ -108,7 +123,10 @@ export default function Index({ logs, filters }: Props) {
                                         colSpan={7}
                                         className="py-8 text-center text-muted-foreground"
                                     >
-                                        No cycle logs found.
+                                        {t(
+                                            "No cycle logs found.",
+                                            "কোনো লগ পাওয়া যায়নি।",
+                                        )}
                                     </TableCell>
                                 </TableRow>
                             ) : (
@@ -129,7 +147,8 @@ export default function Index({ logs, filters }: Props) {
                                         <TableCell>{log.cramps}</TableCell>
                                         <TableCell>{log.mood ?? "—"}</TableCell>
                                         <TableCell>
-                                            {log.water_glasses} glasses
+                                            {log.water_glasses}{" "}
+                                            {t("glasses", "গ্লাস")}
                                         </TableCell>
 
                                         <TableCell>
@@ -151,8 +170,10 @@ export default function Index({ logs, filters }: Props) {
 
                 <div className="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
                     <span>
-                        Showing {logs.from} to {logs.to} from total {logs.total}{" "}
-                        Logs
+                        {t(
+                            `Showing ${logs.from ?? 0} to ${logs.to ?? 0} of ${logs.total} logs`,
+                            `মোট ${logs.total}টির মধ্যে ${logs.from ?? 0}–${logs.to ?? 0}`,
+                        )}
                     </span>
                     <div className="flex flex-wrap gap-2">
                         {logs.links.map((link, index) => (

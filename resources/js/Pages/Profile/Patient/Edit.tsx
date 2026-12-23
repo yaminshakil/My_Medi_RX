@@ -1,3 +1,4 @@
+import { useText } from "@/lib/bilingual";
 import { ConfirmDialog } from "@/Components/ConfirmDialog";
 import AppLayout from "@/Layouts/app-layout";
 import DonorProfileToggle from "@/Components/BloodBank/DonorProfileToggle";
@@ -6,13 +7,6 @@ import { Head, router, useForm, usePage } from "@inertiajs/react";
 import { FormEventHandler, useEffect, useState } from "react";
 import { ToastContainer, toast } from "react-toastify";
 import From from "./Form";
-
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: "Patient Profile",
-        href: "/pateint/profile",
-    },
-];
 
 type PatientForm = {
     profile_image?: File | null;
@@ -55,6 +49,14 @@ type PatientProfilePageData = {
 };
 
 export default function Edit() {
+    const { t } = useText();
+    const breadcrumbs: BreadcrumbItem[] = [
+        {
+            title: t("Patient Profile", "রোগীর প্রোফাইল"),
+            href: "/pateint/profile",
+        },
+    ];
+
     const { patient, donor, flash } =
         usePage<PageProps<PatientProfilePageData>>().props;
     const [showConfirm, setShowConfirm] = useState(false);
@@ -101,7 +103,7 @@ export default function Edit() {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Patient Profile" />
+            <Head title={t("Patient Profile", "রোগীর প্রোফাইল")} />
             <ToastContainer />
             <div className="flex h-full flex-1 flex-col items-center gap-4 overflow-x-auto rounded-xl p-4">
                 <From
@@ -113,13 +115,16 @@ export default function Edit() {
                     initialImage={patient?.profile_image_url}
                     setShowConfirm={setShowConfirm}
                     is_delete={true}
-                    submitTitle="Update"
+                    submitTitle={t("Update", "সেভ করুন")}
                 />
                 <DonorProfileToggle patient={patient} donor={donor} />
             </div>
             <ConfirmDialog
-                title="Delete Patient"
-                message="Are you sure you want to delete Your Profile?"
+                title={t("Delete Patient", "প্রোফাইল মুছুন")}
+                message={t(
+                    "Are you sure you want to delete Your Profile?",
+                    "আপনার প্রোফাইল মুছে ফেলবেন?",
+                )}
                 onConfirm={handleConfirm}
                 onCancel={handleCancel}
                 isOpen={showConfirm}

@@ -30,6 +30,11 @@ class PrescriptionVerificationController extends Controller
             return redirect()->route('patient.care.medicines', ['scan' => $token]);
         }
 
+        // A pharmacy continues with the order, where it can be prepared and dispensed.
+        if (request()->user()?->hasRole('Pharmacy') && request()->user()->pharmacy?->isApproved()) {
+            return redirect()->route('pharmacy.prescriptions.index', ['scan' => $token]);
+        }
+
         PrescriptionScan::note($qr->prescription_id, 'link', request()->user());
 
         return redirect()->route('prescriptions.qr.pdf', [

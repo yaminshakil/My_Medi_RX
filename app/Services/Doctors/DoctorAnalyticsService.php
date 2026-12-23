@@ -2,6 +2,7 @@
 
 namespace App\Services\Doctors;
 
+use App\Models\ClinicalNote;
 use App\Models\Prescription;
 use App\Models\User;
 use Carbon\CarbonInterface;
@@ -12,6 +13,31 @@ use Illuminate\Support\Facades\DB;
 
 class DoctorAnalyticsService
 {
+    /**
+     * Patients the doctor flagged, the nearest date first.
+     *
+     * @return Collection<int, array{id: int, patient_id: int, patient: string, note: string, follow_up_on: string|null}>
+     */
+    public function followUps(User $doctor): Collection
+    {
+        return ClinicalNote::query()
+            ->with('patient:id,name,patient_number')
+            ->whereHas('patient')
+            ->where('doctor_id', $doctor->id)
+            ->where('is_flagged', true)
+            ->orderByRaw('follow_up_on IS NULL')
+            ->orderBy('follow_up_on')
+            ->limit(20)
+            ->get()
+            ->map(fn (ClinicalNote $note): array => [
+                'id'           => $note->id,
+                'patient_id'   => $note->patient_id,
+                'patient'      => $note->patient->name,
+                'note'         => str($note->note)->limit(120)->toString(),
+                'follow_up_on' => $note->follow_up_on?->toDateString(),
+            ]);
+    }
+
     /**
      * @return array{
      *     daily: array{patients: int, prescriptions: int, new_visits: int, follow_up_visits: int},
@@ -52,10 +78,12 @@ class DoctorAnalyticsService
     /**
      * @return Builder<Prescription>
      */
-    public function prescriptionLogsQuery(User $doctor): Builder
+    public function prescriptionLogsQuery(User $doctor, ?CarbonInterface $from = null, ?CarbonInterface $to = null): Builder
     {
         return Prescription::query()
             ->where('doctor_id', $doctor->id)
+            ->when($from, fn (Builder $query) => $query->where('created_at', '>=', $from->copy()->startOfDay()))
+            ->when($to, fn (Builder $query) => $query->where('created_at', '<=', $to->copy()->endOfDay()))
             ->orderByDesc('created_at')
             ->orderByDesc('id');
     }
@@ -63,7 +91,7 @@ class DoctorAnalyticsService
     /**
      * @return array{patients: int, prescriptions: int, new_visits: int, follow_up_visits: int}
      */
-    private function prescriptionSummary(User $doctor, CarbonInterface $from, CarbonInterface $to): array
+    public function prescriptionSummary(User $doctor, CarbonInterface $from, CarbonInterface $to): array
     {
         $summary = $this->prescriptionLogsQuery($doctor)
             ->reorder()

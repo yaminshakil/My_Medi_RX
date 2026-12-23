@@ -50,12 +50,7 @@ class QuickSignInController extends Controller
 
     public function useDevice(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'credential_id'      => ['required', 'string', 'max:512'],
-            'client_data'        => ['required', 'string', 'max:4000'],
-            'authenticator_data' => ['required', 'string', 'max:4000'],
-            'signature'          => ['required', 'string', 'max:2000'],
-        ]);
+        $data = $request->validate(PasskeyService::ANSWER_RULES);
         $user = $this->passkeys->owner($request->session(), $data);
 
         if ($user->blockedMessage() !== null) {

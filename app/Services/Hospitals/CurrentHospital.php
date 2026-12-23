@@ -23,7 +23,7 @@ class CurrentHospital
                 : Hospital::query()->orderBy('hospital_name')->first();
         }
 
-        $ownHospital = $user->hospital;
+        $ownHospital = $user->workplace();
 
         abort_if($requestedHospitalId !== null && $requestedHospitalId !== $ownHospital?->id, 404);
 
@@ -57,6 +57,6 @@ class CurrentHospital
             return;
         }
 
-        abort_unless($hospitalId !== null && $user->hospital?->id === $hospitalId, 404);
+        abort_unless($hospitalId !== null && $user->workplace()?->id === $hospitalId, 404);
     }
 }

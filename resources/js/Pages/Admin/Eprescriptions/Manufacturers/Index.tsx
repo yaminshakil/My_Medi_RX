@@ -119,6 +119,10 @@ export default function Index() {
     const handleConfirmDelete = (id) => {
         router.delete(route("manufacturers.destroy", id), {
             onSuccess: () => setConfirmDelete(null),
+            onError: (errors) => {
+                setConfirmDelete(null);
+                toast.error(Object.values(errors)[0]);
+            },
         });
     };
 

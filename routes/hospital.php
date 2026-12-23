@@ -8,8 +8,10 @@ use App\Http\Controllers\Admin\Hospitals\DoctorRosterLookupController;
 use App\Http\Controllers\Admin\Hospitals\HospitalAppointmentController;
 use App\Http\Controllers\Admin\Hospitals\HospitalController;
 use App\Http\Controllers\Admin\Hospitals\HospitalDoctorController;
+use App\Http\Controllers\Admin\Hospitals\HospitalExportController;
 use App\Http\Controllers\Admin\Hospitals\HospitalPrescriptionController;
 use App\Http\Controllers\Admin\Hospitals\HospitalReportController;
+use App\Http\Controllers\Admin\Hospitals\HospitalStaffController;
 use App\Http\Controllers\Admin\Hospitals\HospitalVerificationController;
 use App\Http\Controllers\Admin\Hospitals\OpdQueueController;
 use App\Http\Controllers\Admin\Hospitals\PatientDocumentController;
@@ -20,7 +22,6 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('web')->group(function () {
     Route::get('/diagnostics', [DiagnosticController::class, 'index'])->name('diagnostics.index');
-    Route::get('/diagnostics/{hospital}', [DiagnosticController::class, 'show'])->name('diagnostics.show');
 });
 Route::prefix('admin')->middleware(['auth', 'verified', 'role.redirect:Admin,Hospital'])->group(function () {
     /* Hospital CRUD */
@@ -92,7 +93,7 @@ Route::middleware(['auth', 'verified', 'role:Admin|Hospital', 'hospital.approved
         ->name('export');
 });
 
-Route::middleware(['auth', 'verified', 'role:Admin|Hospital', 'hospital.approved'])->prefix('admin/opd-queue')->name('hospital.queue.')->group(function () {
+Route::middleware(['auth', 'verified', 'role:Admin|Hospital|Receptionist|Nurse', 'hospital.approved'])->prefix('admin/opd-queue')->name('hospital.queue.')->group(function () {
     Route::get('/', [OpdQueueController::class, 'index'])->name('index');
     Route::get('/display', [OpdQueueController::class, 'display'])->name('display');
     Route::get('/patients', [OpdQueueController::class, 'patients'])->name('patients');
@@ -106,25 +107,25 @@ Route::middleware(['auth', 'verified', 'role:Admin|Hospital', 'hospital.approved
         ->name('tokens.update');
 });
 
-Route::middleware(['auth', 'verified', 'role:Admin|Hospital', 'hospital.approved'])->prefix('admin/patient-records')->name('hospital.records.')->group(function () {
+Route::middleware(['auth', 'verified', 'role:Admin|Hospital|Nurse', 'hospital.approved'])->prefix('admin/patient-records')->name('hospital.records.')->group(function () {
     Route::get('/', [PatientRecordController::class, 'index'])->name('index');
 
     Route::get('/documents/{document}/file', [PatientDocumentController::class, 'file'])->name('documents.file');
-    Route::delete('/documents/{document}', [PatientDocumentController::class, 'destroy'])->name('documents.destroy');
+    Route::delete('/documents/{document}', [PatientDocumentController::class, 'destroy'])->middleware('role:Admin|Hospital')->name('documents.destroy');
 
     Route::put('/medical-history/{entry}', [PatientMedicalHistoryController::class, 'update'])->name('history.update');
-    Route::delete('/medical-history/{entry}', [PatientMedicalHistoryController::class, 'destroy'])->name('history.destroy');
+    Route::delete('/medical-history/{entry}', [PatientMedicalHistoryController::class, 'destroy'])->middleware('role:Admin|Hospital')->name('history.destroy');
 
-    Route::get('/discharge-summaries/{summary}/edit', [DischargeSummaryController::class, 'edit'])->name('summaries.edit');
-    Route::put('/discharge-summaries/{summary}', [DischargeSummaryController::class, 'update'])->name('summaries.update');
-    Route::delete('/discharge-summaries/{summary}', [DischargeSummaryController::class, 'destroy'])->name('summaries.destroy');
+    Route::get('/discharge-summaries/{summary}/edit', [DischargeSummaryController::class, 'edit'])->middleware('role:Admin|Hospital')->name('summaries.edit');
+    Route::put('/discharge-summaries/{summary}', [DischargeSummaryController::class, 'update'])->middleware('role:Admin|Hospital')->name('summaries.update');
+    Route::delete('/discharge-summaries/{summary}', [DischargeSummaryController::class, 'destroy'])->middleware('role:Admin|Hospital')->name('summaries.destroy');
     Route::get('/discharge-summaries/{summary}/pdf', [DischargeSummaryController::class, 'pdf'])->name('summaries.pdf');
 
     Route::get('/{patient}', [PatientRecordController::class, 'show'])->whereUuid('patient')->name('show');
     Route::post('/{patient}/documents', [PatientDocumentController::class, 'store'])->whereUuid('patient')->name('documents.store');
     Route::post('/{patient}/medical-history', [PatientMedicalHistoryController::class, 'store'])->whereUuid('patient')->name('history.store');
-    Route::get('/{patient}/discharge-summaries/create', [DischargeSummaryController::class, 'create'])->whereUuid('patient')->name('summaries.create');
-    Route::post('/{patient}/discharge-summaries', [DischargeSummaryController::class, 'store'])->whereUuid('patient')->name('summaries.store');
+    Route::get('/{patient}/discharge-summaries/create', [DischargeSummaryController::class, 'create'])->whereUuid('patient')->middleware('role:Admin|Hospital')->name('summaries.create');
+    Route::post('/{patient}/discharge-summaries', [DischargeSummaryController::class, 'store'])->whereUuid('patient')->middleware('role:Admin|Hospital')->name('summaries.store');
     Route::get('/{patient}/prescriptions/{prescription:uuid}', [PatientRecordController::class, 'prescription'])->whereUuid('patient')->name('prescriptions.show');
 });
 
@@ -150,6 +151,18 @@ Route::middleware(['auth', 'verified', 'role:Admin|Hospital', 'hospital.approved
         Route::post('/{doctor}/invite', 'invite')->middleware('throttle:5,1')->name('invite');
     });
 
+    Route::controller(HospitalStaffController::class)->prefix('hospital-team')->name('staff.')->whereNumber('member')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
+        Route::put('/{member}', 'update')->name('update');
+        Route::delete('/{member}', 'destroy')->name('destroy');
+        Route::post('/{member}/invite', 'invite')->middleware('throttle:5,1')->name('invite');
+    });
+
+    Route::get('/hospital-prescriptions', HospitalPrescriptionController::class)->name('prescriptions.index');
+});
+
+Route::middleware(['auth', 'verified', 'role:Admin|Hospital|Receptionist', 'hospital.approved'])->prefix('admin')->name('hospital.')->group(function () {
     Route::controller(HospitalAppointmentController::class)->prefix('hospital-appointments')->name('appointments.')->whereNumber('appointment')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/slots', 'slots')->name('slots');
@@ -159,6 +172,10 @@ Route::middleware(['auth', 'verified', 'role:Admin|Hospital', 'hospital.approved
         Route::put('/{appointment}', 'update')->name('update');
         Route::patch('/{appointment}/status', 'status')->name('status');
     });
-
-    Route::get('/hospital-prescriptions', HospitalPrescriptionController::class)->name('prescriptions.index');
 });
+
+Route::middleware(['auth', 'verified', 'role:Admin|Hospital', 'hospital.approved'])
+    ->get('admin/hospital-exports/{list}/{format}', HospitalExportController::class)
+    ->whereIn('list', ['appointments', 'queue', 'roster', 'blood-stock', 'blood-issues'])
+    ->whereIn('format', ['csv', 'pdf'])
+    ->name('hospital.export');

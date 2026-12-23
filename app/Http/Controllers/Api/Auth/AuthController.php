@@ -19,12 +19,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpFoundation\Response;
+use Tymon\JWTAuth\Exceptions\JWTException;
 
 class AuthController extends Controller
 {
+    private const LOGIN_TRIES = 5;
+
     /**
      * Handle an incoming registration request.
      *
@@ -99,7 +104,16 @@ class AuthController extends Controller
             'password'   => ['required', 'string'],
         ]);
 
-        $login = $request->identifier;
+        $login = $request->string('identifier')->trim()->toString();
+        $tries = 'api-login|'.Str::transliterate(Str::lower($login)).'|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($tries, self::LOGIN_TRIES)) {
+            $seconds = RateLimiter::availableIn($tries);
+
+            return ApiResponseService::error("Too many login attempts. Please try again in {$seconds} seconds.", ['retry_after' => $seconds], Response::HTTP_TOO_MANY_REQUESTS);
+        }
+
+        RateLimiter::hit($tries);
 
         // Find user by email or mobile
         $user = User::where('email', $login)
@@ -130,6 +144,8 @@ class AuthController extends Controller
         if ($user->status === 'inactive') {
             return ApiResponseService::error('This account is currently inactive.', [], Response::HTTP_UNAUTHORIZED);
         }
+
+        RateLimiter::clear($tries);
 
         // Authenticate using users table
         $credentials = [
@@ -231,18 +247,36 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        $data = $request->validate(['device_token' => ['nullable', 'string', 'max:4096']]);
+        $devices = $request->user()?->firebaseDeviceTokens();
+
+        // A signed-out phone must not keep showing this person's reminders.
+        if ($devices && isset($data['device_token'])) {
+            $devices->where('token_hash', hash('sha256', $data['device_token']))->delete();
+        } elseif ($devices?->count() === 1) {
+            $request->user()->firebaseDeviceTokens()->delete();
+        }
+
         auth()->logout();
 
         return ApiResponseService::success([], 'Successfully logged out!');
     }
 
+    /**
+     * Works with a token that has just run out, which is when an app needs it.
+     */
     public function refresh(Request $request)
     {
-        $user = $request->user();
+        try {
+            $token = auth('api')->refresh();
+            $user = auth('api')->setToken($token)->user();
+        } catch (JWTException) {
+            $user = null;
+        }
 
-        // Generate new tokens
-        // $tokens = AuthService::generateTokens($user);
-        $token = auth('api')->refresh();
+        if ($user === null || $user->blockedMessage() !== null) {
+            return ApiResponseService::error($user?->blockedMessage() ?? 'Your session has ended. Please log in again.', [], Response::HTTP_UNAUTHORIZED);
+        }
 
         $userResource = new UserBasicResource($user);
 

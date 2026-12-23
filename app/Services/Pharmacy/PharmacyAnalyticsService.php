@@ -273,14 +273,14 @@ class PharmacyAnalyticsService
                 ->whereDate('dispensed_at', $today)
                 ->sum('quantity'),
             'lowStockDrugs' => (clone $inventory)
-                ->whereColumn('stock_quantity', '<=', 'reorder_level')
+                ->lowStock()
                 ->count(),
             'expiringSoon' => (clone $inventory)
                 ->where('stock_quantity', '>', 0)
                 ->expiringWithin($pharmacy->expiry_alert_days)
                 ->count(),
             'lowStockItems' => (clone $inventory)
-                ->whereColumn('stock_quantity', '<=', 'reorder_level')
+                ->lowStock()
                 ->orderBy('stock_quantity')
                 ->limit(5)
                 ->get()

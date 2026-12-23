@@ -22,17 +22,20 @@ class PharmacyInventoryController extends Controller
         }
 
         return ApiResponseService::success($items->map(fn ($item): array => [
-            'id'                  => $item->id,
-            'medicine_name'       => $item->medicine_name,
-            'generic_name'        => $item->generic_name,
-            'strength'            => $item->strength,
-            'dosage_form'         => $item->dosage_form,
-            'manufacturer'        => $item->manufacturer,
-            'regular_price'       => $item->regular_price,
-            'discount_percentage' => $item->discount_percentage,
-            'stock_quantity'      => $item->stock_quantity,
-            'reorder_level'       => $item->reorder_level,
-            'expiry_date'         => $item->expiry_date?->toDateString(),
+            'id'                    => $item->id,
+            'medicine_name'         => $item->medicine_name,
+            'generic_name'          => $item->generic_name,
+            'strength'              => $item->strength,
+            'dosage_form'           => $item->dosage_form,
+            'manufacturer'          => $item->manufacturer,
+            'regular_price'         => $item->regular_price,
+            'discount_percentage'   => $item->discount_percentage,
+            'discount_min_quantity' => $item->discount_min_quantity,
+            'discount_starts_on'    => $item->discount_starts_on?->toDateString(),
+            'discount_ends_on'      => $item->discount_ends_on?->toDateString(),
+            'stock_quantity'        => $item->stock_quantity,
+            'reorder_level'         => $item->reorder_level,
+            'expiry_date'           => $item->expiry_date?->toDateString(),
         ]));
     }
 
@@ -48,17 +51,20 @@ class PharmacyInventoryController extends Controller
         }
 
         return ApiResponseService::success([
-            'id'                  => $item->id,
-            'medicine_name'       => $item->medicine_name,
-            'generic_name'        => $item->generic_name,
-            'strength'            => $item->strength,
-            'dosage_form'         => $item->dosage_form,
-            'manufacturer'        => $item->manufacturer,
-            'regular_price'       => $item->regular_price,
-            'discount_percentage' => $item->discount_percentage,
-            'stock_quantity'      => $item->stock_quantity,
-            'reorder_level'       => $item->reorder_level,
-            'expiry_date'         => $item->expiry_date?->toDateString(),
+            'id'                    => $item->id,
+            'medicine_name'         => $item->medicine_name,
+            'generic_name'          => $item->generic_name,
+            'strength'              => $item->strength,
+            'dosage_form'           => $item->dosage_form,
+            'manufacturer'          => $item->manufacturer,
+            'regular_price'         => $item->regular_price,
+            'discount_percentage'   => $item->discount_percentage,
+            'discount_min_quantity' => $item->discount_min_quantity,
+            'discount_starts_on'    => $item->discount_starts_on?->toDateString(),
+            'discount_ends_on'      => $item->discount_ends_on?->toDateString(),
+            'stock_quantity'        => $item->stock_quantity,
+            'reorder_level'         => $item->reorder_level,
+            'expiry_date'           => $item->expiry_date?->toDateString(),
         ], 'Pharmacy inventory item created successfully.', 201);
     }
 
@@ -75,17 +81,20 @@ class PharmacyInventoryController extends Controller
         }
 
         return ApiResponseService::success([
-            'id'                  => $item->id,
-            'medicine_name'       => $item->medicine_name,
-            'generic_name'        => $item->generic_name,
-            'strength'            => $item->strength,
-            'dosage_form'         => $item->dosage_form,
-            'manufacturer'        => $item->manufacturer,
-            'regular_price'       => $item->regular_price,
-            'discount_percentage' => $item->discount_percentage,
-            'stock_quantity'      => $item->stock_quantity,
-            'reorder_level'       => $item->reorder_level,
-            'expiry_date'         => $item->expiry_date?->toDateString(),
+            'id'                    => $item->id,
+            'medicine_name'         => $item->medicine_name,
+            'generic_name'          => $item->generic_name,
+            'strength'              => $item->strength,
+            'dosage_form'           => $item->dosage_form,
+            'manufacturer'          => $item->manufacturer,
+            'regular_price'         => $item->regular_price,
+            'discount_percentage'   => $item->discount_percentage,
+            'discount_min_quantity' => $item->discount_min_quantity,
+            'discount_starts_on'    => $item->discount_starts_on?->toDateString(),
+            'discount_ends_on'      => $item->discount_ends_on?->toDateString(),
+            'stock_quantity'        => $item->stock_quantity,
+            'reorder_level'         => $item->reorder_level,
+            'expiry_date'           => $item->expiry_date?->toDateString(),
         ], 'Pharmacy inventory item updated successfully.');
     }
 }

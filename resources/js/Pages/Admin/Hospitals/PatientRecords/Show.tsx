@@ -110,6 +110,7 @@ type Props = {
     hospitalQuery: Record<string, string | number>;
     patient: Patient;
     documents: DocumentRow[];
+    canManage: boolean;
     summaries: SummaryRow[];
     prescriptions: PrescriptionRow[];
     transfusions: TransfusionRow[];
@@ -145,6 +146,7 @@ export default function PatientRecordShow({
     maxUploadMb,
     history,
     historyOptions,
+    canManage,
 }: Props) {
     const [pendingDelete, setPendingDelete] = useState<
         | { kind: "document"; id: number; label: string }
@@ -230,6 +232,7 @@ export default function PatientRecordShow({
                     options={historyOptions}
                     patientUuid={patient.uuid}
                     hospitalQuery={hospitalQuery}
+                    canRemove={canManage}
                 />
 
                 <Tabs defaultValue="documents" className="space-y-4">
@@ -260,6 +263,7 @@ export default function PatientRecordShow({
                                 documents={documents}
                                 categories={categories}
                                 adminQuery={adminQuery}
+                                canRemove={canManage}
                                 onDelete={(document) =>
                                     setPendingDelete({
                                         kind: "document",
@@ -275,24 +279,26 @@ export default function PatientRecordShow({
                         <Panel
                             title="Discharge summaries"
                             actions={
-                                <Button
-                                    asChild
-                                    size="sm"
-                                    className="bg-[var(--btn-base-color)] hover:bg-[var(--btn-base-hover-color)]"
-                                >
-                                    <Link
-                                        href={route(
-                                            "hospital.records.summaries.create",
-                                            {
-                                                patient: patient.uuid,
-                                                ...hospitalQuery,
-                                            },
-                                        )}
+                                canManage && (
+                                    <Button
+                                        asChild
+                                        size="sm"
+                                        className="bg-[var(--btn-base-color)] hover:bg-[var(--btn-base-hover-color)]"
                                     >
-                                        <FilePlus2 />
-                                        New summary
-                                    </Link>
-                                </Button>
+                                        <Link
+                                            href={route(
+                                                "hospital.records.summaries.create",
+                                                {
+                                                    patient: patient.uuid,
+                                                    ...hospitalQuery,
+                                                },
+                                            )}
+                                        >
+                                            <FilePlus2 />
+                                            New summary
+                                        </Link>
+                                    </Button>
+                                )
                             }
                             bodyClassName="p-0"
                         >
@@ -331,46 +337,48 @@ export default function PatientRecordShow({
                                                 </p>
                                             </div>
                                             <div className="flex flex-wrap gap-2">
-                                                {summary.status === "draft" && (
-                                                    <>
-                                                        <Button
-                                                            asChild
-                                                            size="sm"
-                                                            variant="outline"
-                                                        >
-                                                            <Link
-                                                                href={route(
-                                                                    "hospital.records.summaries.edit",
-                                                                    {
-                                                                        summary:
-                                                                            summary.uuid,
-                                                                        ...hospitalQuery,
-                                                                    },
-                                                                )}
+                                                {canManage &&
+                                                    summary.status ===
+                                                        "draft" && (
+                                                        <>
+                                                            <Button
+                                                                asChild
+                                                                size="sm"
+                                                                variant="outline"
                                                             >
-                                                                <Pencil />
-                                                                Edit
-                                                            </Link>
-                                                        </Button>
-                                                        <Button
-                                                            size="sm"
-                                                            variant="outline"
-                                                            aria-label="Delete draft"
-                                                            title="Delete draft"
-                                                            onClick={() =>
-                                                                setPendingDelete(
-                                                                    {
-                                                                        kind: "summary",
-                                                                        uuid: summary.uuid,
-                                                                        label: `the draft summary for ${summary.final_diagnosis}`,
-                                                                    },
-                                                                )
-                                                            }
-                                                        >
-                                                            <Trash2 />
-                                                        </Button>
-                                                    </>
-                                                )}
+                                                                <Link
+                                                                    href={route(
+                                                                        "hospital.records.summaries.edit",
+                                                                        {
+                                                                            summary:
+                                                                                summary.uuid,
+                                                                            ...hospitalQuery,
+                                                                        },
+                                                                    )}
+                                                                >
+                                                                    <Pencil />
+                                                                    Edit
+                                                                </Link>
+                                                            </Button>
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline"
+                                                                aria-label="Delete draft"
+                                                                title="Delete draft"
+                                                                onClick={() =>
+                                                                    setPendingDelete(
+                                                                        {
+                                                                            kind: "summary",
+                                                                            uuid: summary.uuid,
+                                                                            label: `the draft summary for ${summary.final_diagnosis}`,
+                                                                        },
+                                                                    )
+                                                                }
+                                                            >
+                                                                <Trash2 />
+                                                            </Button>
+                                                        </>
+                                                    )}
                                                 <Button
                                                     asChild
                                                     size="sm"
@@ -746,11 +754,13 @@ function DocumentsPanel({
     documents,
     categories,
     adminQuery,
+    canRemove,
     onDelete,
 }: {
     documents: DocumentRow[];
     categories: { value: string; label: string }[];
     adminQuery: Record<string, string | number>;
+    canRemove: boolean;
     onDelete: (document: DocumentRow) => void;
 }) {
     const [category, setCategory] = useState("all");
@@ -869,15 +879,17 @@ function DocumentsPanel({
                                             <Download />
                                         </a>
                                     </Button>
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        aria-label={`Remove ${document.title}`}
-                                        title="Remove"
-                                        onClick={() => onDelete(document)}
-                                    >
-                                        <Trash2 />
-                                    </Button>
+                                    {canRemove && (
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            aria-label={`Remove ${document.title}`}
+                                            title="Remove"
+                                            onClick={() => onDelete(document)}
+                                        >
+                                            <Trash2 />
+                                        </Button>
+                                    )}
                                 </div>
                             </li>
                         );

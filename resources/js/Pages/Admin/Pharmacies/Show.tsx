@@ -1,3 +1,5 @@
+import StreetMap from "@/Components/patient/street-map";
+import { LICENCE_TYPES, useLicenceType } from "@/Components/pharmacy/labels";
 import { useCan } from "@/lib/can";
 import { Badge } from "@/Components/ui/badge";
 import { Button } from "@/Components/ui/button";
@@ -103,7 +105,8 @@ const statusBadge = (status: string) => (
 
 export default function Show({ pharmacy }: { pharmacy: Pharmacy }) {
     const canManage = useCan("users.menu");
-    const { date } = useText();
+    const { t, date } = useText();
+    const licenceType = useLicenceType();
     const [licenseDialogOpen, setLicenseDialogOpen] = useState(false);
     const [pharmacistDialogOpen, setPharmacistDialogOpen] = useState(false);
     const [selectedLicense, setSelectedLicense] = useState<License | null>(
@@ -523,6 +526,55 @@ export default function Show({ pharmacy }: { pharmacy: Pharmacy }) {
                                                   .join(", ")
                                             : "No address provided"}
                                     </p>
+                                    {pharmacy.address?.latitude &&
+                                    pharmacy.address.longitude ? (
+                                        <>
+                                            <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+                                                {t(
+                                                    "Map position",
+                                                    "ম্যাপে অবস্থান",
+                                                )}
+                                                : {pharmacy.address.latitude},{" "}
+                                                {pharmacy.address.longitude}
+                                            </p>
+                                            <StreetMap
+                                                className="mt-2 h-56"
+                                                onSelect={() => {}}
+                                                center={{
+                                                    latitude: Number(
+                                                        pharmacy.address
+                                                            .latitude,
+                                                    ),
+                                                    longitude: Number(
+                                                        pharmacy.address
+                                                            .longitude,
+                                                    ),
+                                                }}
+                                                places={[
+                                                    {
+                                                        id: String(pharmacy.id),
+                                                        name: pharmacy.name,
+                                                        latitude: Number(
+                                                            pharmacy.address
+                                                                .latitude,
+                                                        ),
+                                                        longitude: Number(
+                                                            pharmacy.address
+                                                                .longitude,
+                                                        ),
+                                                        color: "#0f766e",
+                                                    },
+                                                ]}
+                                            />
+                                        </>
+                                    ) : (
+                                        <p className="mt-1 text-sm text-muted-foreground">
+                                            {t(
+                                                "No map position saved.",
+                                                "ম্যাপে অবস্থান দেওয়া নেই।",
+                                            )}
+                                        </p>
+                                    )}
                                 </div>
                                 <div className="sm:col-span-2">
                                     <p className="text-xs uppercase text-muted-foreground">
@@ -594,7 +646,9 @@ export default function Show({ pharmacy }: { pharmacy: Pharmacy }) {
                                                         {license.license_number}
                                                     </p>
                                                     <p className="text-xs text-muted-foreground">
-                                                        {license.license_type}
+                                                        {licenceType(
+                                                            license.license_type,
+                                                        )}
                                                     </p>
                                                     {license.verifier?.name && (
                                                         <p className="text-xs text-muted-foreground">
@@ -974,8 +1028,9 @@ export default function Show({ pharmacy }: { pharmacy: Pharmacy }) {
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="license_type">License type</Label>
-                            <Input
+                            <select
                                 id="license_type"
+                                className="h-9 rounded-md border border-input bg-background px-3 text-sm"
                                 value={licenseForm.data.license_type}
                                 onChange={(event) =>
                                     licenseForm.setData(
@@ -984,7 +1039,24 @@ export default function Show({ pharmacy }: { pharmacy: Pharmacy }) {
                                     )
                                 }
                                 required
-                            />
+                            >
+                                {/* Older records may hold a type typed by hand. */}
+                                {!LICENCE_TYPES.some(
+                                    ([value]) =>
+                                        value === licenseForm.data.license_type,
+                                ) && (
+                                    <option>
+                                        {licenseForm.data.license_type}
+                                    </option>
+                                )}
+                                {LICENCE_TYPES.map(
+                                    ([value, english, bangla]) => (
+                                        <option key={value} value={value}>
+                                            {t(english, bangla)}
+                                        </option>
+                                    ),
+                                )}
+                            </select>
                             {errors.license_type && (
                                 <p className="text-sm text-destructive">
                                     {errors.license_type}

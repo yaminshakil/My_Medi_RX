@@ -1,3 +1,4 @@
+import { useText } from "@/lib/bilingual";
 import { useForm, Link } from "@inertiajs/react";
 import type { FormEvent } from "react";
 
@@ -20,6 +21,7 @@ type Props = {
 };
 
 export default function ProfileForm({ profile }: Props) {
+    const { t } = useText();
     const form = useForm({
         last_period_start: profile?.last_period_start ?? "",
         cycle_length: String(profile?.cycle_length ?? 28),
@@ -58,7 +60,7 @@ export default function ProfileForm({ profile }: Props) {
 
             <div className="space-y-2">
                 <Label htmlFor="last_period_start">
-                    First day of last period
+                    {t("First day of last period", "শেষ মাসিকের প্রথম দিন")}
                 </Label>
                 <Input
                     id="last_period_start"
@@ -77,7 +79,12 @@ export default function ProfileForm({ profile }: Props) {
             </div>
 
             <div className="space-y-2">
-                <Label htmlFor="cycle_length">Cycle length (21–45 days)</Label>
+                <Label htmlFor="cycle_length">
+                    {t(
+                        "Cycle length (21–45 days)",
+                        "চক্রের দৈর্ঘ্য (২১–৪৫ দিন)",
+                    )}
+                </Label>
                 <Input
                     id="cycle_length"
                     type="number"
@@ -97,7 +104,12 @@ export default function ProfileForm({ profile }: Props) {
             </div>
 
             <div className="space-y-2">
-                <Label htmlFor="period_length">Period length (1–10 days)</Label>
+                <Label htmlFor="period_length">
+                    {t(
+                        "Period length (1–10 days)",
+                        "মাসিকের স্থায়িত্ব (১–১০ দিন)",
+                    )}
+                </Label>
                 <Input
                     id="period_length"
                     type="number"
@@ -124,16 +136,18 @@ export default function ProfileForm({ profile }: Props) {
                         form.setData("is_active", event.target.checked)
                     }
                 />
-                Enable cycle tracking
+                {t("Enable cycle tracking", "চক্র ট্র্যাকিং চালু রাখুন")}
             </label>
 
             <div className="flex gap-2">
                 <Button type="submit" disabled={form.processing}>
-                    {form.processing ? "Saving..." : "Save profile"}
+                    {form.processing
+                        ? t("Saving...", "সংরক্ষণ হচ্ছে...")
+                        : t("Save profile", "সংরক্ষণ করুন")}
                 </Button>
                 <Button asChild type="button" variant="outline">
                     <Link href={route("admin.menstrual-cycle.profiles.index")}>
-                        Cancel
+                        {t("Cancel", "বাতিল")}
                     </Link>
                 </Button>
             </div>

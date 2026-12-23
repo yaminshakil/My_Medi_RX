@@ -73,7 +73,7 @@ class PrescriptionImportService
 
     /**
      * A prescription belongs to one patient account at a time. One written for a patient without
-     * an account goes to the first account that scans it.
+     * an account goes to the first account that scans it, until the patient it names has one.
      *
      * @param  Collection<int, PatientMedication>  $imported
      */
@@ -83,6 +83,7 @@ class PrescriptionImportService
 
         if ($ownerId !== null) {
             abort_unless((int) $ownerId === (int) $patient->user_id, 403, 'This prescription belongs to another patient account.');
+            $this->takeBack($imported->where('patient_id', '!=', $patient->id));
 
             return;
         }
@@ -92,6 +93,21 @@ class PrescriptionImportService
             409,
             'This prescription is already in use by another patient account.',
         );
+    }
+
+    /**
+     * Ends the copy another account made before the prescription's own patient had an account.
+     *
+     * @param  Collection<int, PatientMedication>  $copies
+     */
+    private function takeBack(Collection $copies): void
+    {
+        foreach ($copies->whereNull('deleted_at') as $copy) {
+            $copy->schedules()->update(['is_active' => false]);
+            $copy->logs()->where('status', 'upcoming')->where('scheduled_at', '>', now())->delete();
+            $copy->update(['status' => 'discontinued']);
+            $copy->delete();
+        }
     }
 
     private function addMedicine(Prescription $prescription, Patient $patient, PrescriptionMedicine $medicine): void

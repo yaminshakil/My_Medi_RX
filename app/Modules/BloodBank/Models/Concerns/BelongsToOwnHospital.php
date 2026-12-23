@@ -2,6 +2,7 @@
 
 namespace App\Modules\BloodBank\Models\Concerns;
 
+use App\Models\HospitalStaff;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -22,8 +23,8 @@ trait BelongsToOwnHospital
                 return;
             }
 
-            if ($user->hospital !== null || $user->hasRole('Hospital')) {
-                static::limitToHospital($query, (int) $user->hospital?->id);
+            if ($user->hasAnyRole(['Hospital', ...HospitalStaff::JOBS]) || $user->workplace() !== null) {
+                static::limitToHospital($query, (int) $user->workplace()?->id);
             }
         });
     }

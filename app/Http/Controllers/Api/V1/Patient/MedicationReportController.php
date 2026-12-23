@@ -92,6 +92,12 @@ class MedicationReportController extends Controller
                 ->get(),
         ];
 
+        // The PDF maker cannot draw Bangla, so the website shows the page to print instead.
+        if (! $printable && ! $request->is('api/*')
+            && preg_match('/\p{Bengali}/u', view('reports.medication-history', $data)->render()) === 1) {
+            $printable = $data['printable'] = true;
+        }
+
         return $printable
             ? view('reports.medication-history', $data)
             : Pdf::loadView('reports.medication-history', $data)->download('health-report-'.now()->format('Y-m-d').'.pdf');

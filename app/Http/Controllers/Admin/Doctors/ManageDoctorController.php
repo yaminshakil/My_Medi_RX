@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Doctor\CreateDoctorRequest;
 use App\Http\Requests\Doctor\UpdateDoctorRequest;
 use App\Models\Doctor;
+use App\Models\MedicalSpecialty;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Doctors\DoctorService;
@@ -42,6 +43,12 @@ class ManageDoctorController extends Controller
             );
         }
 
+        $approval = $request->input('approval');
+        $doctors
+            ->when(in_array($approval, Doctor::VERIFICATION_STATUSES, true), fn ($query) => $query->whereHas('doctor', fn ($query) => $query->where('verification_status', $approval)))
+            ->when($request->filled('active'), fn ($query) => $query->whereHas('doctor', fn ($query) => $query->where('active', $request->boolean('active'))))
+            ->when($request->filled('specialty'), fn ($query) => $query->whereHas('specialties', fn ($query) => $query->whereKey($request->integer('specialty'))));
+
         $perPage = $request->input('per_page', $recordsPerPage); // default 10
 
         $doctors = $doctors->role('Doctor')
@@ -63,9 +70,10 @@ class ManageDoctorController extends Controller
         ]);
 
         return Inertia::render('Admin/Doctors/Index', [
-            'doctors'   => $doctors,
-            'canManage' => $request->user()->hasRole('Admin'),
-            'filters'   => $request->only(['search', 'per_page']),
+            'doctors'     => $doctors,
+            'canManage'   => $request->user()->hasRole('Admin'),
+            'filters'     => $request->only(['search', 'per_page', 'approval', 'active', 'specialty']),
+            'specialties' => MedicalSpecialty::query()->orderBy('name')->toBase()->get(['id', 'name']),
         ]);
     }
 

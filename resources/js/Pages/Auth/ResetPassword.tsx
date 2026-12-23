@@ -1,3 +1,4 @@
+import { useText } from "@/lib/bilingual";
 import { Head, useForm } from "@inertiajs/react";
 import { LoaderCircle } from "lucide-react";
 import { FormEventHandler } from "react";
@@ -22,6 +23,7 @@ type ResetPasswordForm = {
 };
 
 export default function ResetPassword({ token, email }: ResetPasswordProps) {
+    const { t } = useText();
     const { data, setData, post, processing, errors, reset } = useForm<
         Required<ResetPasswordForm>
     >({
@@ -40,15 +42,18 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
 
     return (
         <AuthLayout
-            title="Reset password"
-            description="Please enter your new password below"
+            title={t("Reset password", "পাসওয়ার্ড বদলান")}
+            description={t(
+                "Please enter your new password below",
+                "নিচে নতুন পাসওয়ার্ড দিন",
+            )}
         >
-            <Head title="Reset password" />
+            <Head title={t("Reset password", "পাসওয়ার্ড বদলান")} />
 
             <form role="form" onSubmit={submit}>
                 <div className="grid gap-6">
                     <div className="grid gap-2">
-                        <Label htmlFor="email">Email</Label>
+                        <Label htmlFor="email">{t("Email", "ইমেইল")}</Label>
                         <Input
                             id="email"
                             type="email"
@@ -63,7 +68,9 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                     </div>
 
                     <div className="grid gap-2">
-                        <Label htmlFor="password">Password</Label>
+                        <Label htmlFor="password">
+                            {t("Password", "পাসওয়ার্ড")}
+                        </Label>
                         <Input
                             id="password"
                             type="password"
@@ -75,7 +82,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                             onChange={(e) =>
                                 setData("password", e.target.value)
                             }
-                            placeholder="New password"
+                            placeholder={t("New password", "নতুন পাসওয়ার্ড")}
                             aria-invalid={!!errors.password}
                             aria-describedby="password_rules"
                         />
@@ -89,7 +96,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
 
                     <div className="grid gap-2">
                         <Label htmlFor="password_confirmation">
-                            Confirm password
+                            {t("Confirm password", "পাসওয়ার্ড আবার দিন")}
                         </Label>
                         <Input
                             id="password_confirmation"
@@ -101,7 +108,10 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                             onChange={(e) =>
                                 setData("password_confirmation", e.target.value)
                             }
-                            placeholder="Confirm password"
+                            placeholder={t(
+                                "Confirm password",
+                                "পাসওয়ার্ড আবার দিন",
+                            )}
                         />
                         <InputError
                             message={errors.password_confirmation}
@@ -117,7 +127,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                         {processing && (
                             <LoaderCircle className="h-4 w-4 animate-spin" />
                         )}
-                        Reset password
+                        {t("Reset password", "পাসওয়ার্ড বদলান")}
                     </Button>
                 </div>
             </form>

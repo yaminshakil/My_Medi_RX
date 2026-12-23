@@ -429,7 +429,7 @@ export default function Index({
 
                                                 <TableCell>
                                                     {vaccine.manufacturer
-                                                        .name || "—"}
+                                                        ?.name || "—"}
                                                 </TableCell>
 
                                                 <TableCell>

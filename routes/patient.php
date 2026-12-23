@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\V1\Patient\MedicationScanController;
 use App\Http\Controllers\Api\V1\Patient\MedicationScheduleController;
 use App\Http\Controllers\Api\V1\Patient\PatientBackupController;
 use App\Http\Controllers\Api\V1\Patient\PatientDashboardController;
+use App\Http\Controllers\Doctor\ClinicalSummaryController;
 use App\Http\Controllers\Patient\DoseResponseController;
 use App\Http\Controllers\Patient\FamilyAccessController;
 use App\Http\Controllers\Patient\PatientActivationController;
@@ -41,9 +42,7 @@ Route::prefix('admin')->middleware(['web', 'auth'])->group(function () {
     Route::post('/pateint/profile/create', [PatientProfileController::class, 'store'])->name('patients.profile.store');
     Route::get('/pateint/profile/{id}/edit', [PatientProfileController::class, 'edit'])->name('patients.profile.edit');
     Route::post('/pateint/profile/{id}/update', [PatientProfileController::class, 'update'])->name('patients.profile.update');
-    Route::get('/pateint/profile/{id}', [PatientProfileController::class, 'show'])->name('patients.profile.show');
     Route::delete('/pateint/profile/{id}/delete', [PatientProfileController::class, 'destroy'])->name('patients.profile.destroy');
-    Route::delete('/pateint/appointment/{id}/delete', [PatientProfileController::class, 'appointmentDestroy'])->name('patients.appointment.destroy');
 });
 
 Route::prefix('admin')->middleware(['web', 'auth', 'profile.exists', 'role.redirect:Admin,Assistant'])->group(function () {
@@ -58,6 +57,7 @@ Route::prefix('admin')->middleware(['web', 'auth', 'profile.exists', 'role.redir
         Route::get('/month', 'month')->name('month');
         Route::get('/day', 'day')->name('day');
     });
+    Route::get('patients/{patient:id}/clinical-summary', ClinicalSummaryController::class)->whereNumber('patient')->name('patients.clinical-summary');
     Route::get('patients/{patient}/reports', [PatientReportController::class, 'index'])->whereNumber('patient')->name('patients.reports.index');
     Route::post('patients/{patient}/reports', [PatientReportController::class, 'store'])->whereNumber('patient')->name('patients.reports.store');
     Route::get('patient-reports/{document}', [PatientReportController::class, 'show'])->whereNumber('document')->name('patients.reports.show');
@@ -226,6 +226,7 @@ Route::middleware(['auth', 'verified', 'role.redirect:Patient'])
                 Route::get('/', 'index')->name('index');
                 Route::post('/', 'store')->middleware('throttle:10,1')->name('store');
                 Route::post('/{backup}/restore', 'restore')->whereNumber('backup')->name('restore');
+                Route::get('/{backup}/download', 'download')->whereNumber('backup')->name('download');
                 Route::delete('/{backup}', 'destroy')->whereNumber('backup')->name('destroy');
             });
         });

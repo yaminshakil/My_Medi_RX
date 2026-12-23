@@ -105,20 +105,26 @@ class HospitalDashboardService
             ->keyBy('doctor_id');
 
         $stateOf = fn (int $doctorId, string $from, string $to): string => match (true) {
-            $onLeaveNow->has($doctorId)   => 'on_leave',
-            $from <= $time && $to > $time => 'on_duty',
-            $from > $time                 => 'later',
-            default                       => 'finished',
+            $onLeaveNow->has($doctorId)                                            => 'on_leave',
+            $from <= $time && ($to > $time || ShiftTimes::isOvernight($from, $to)) => 'on_duty',
+            $from > $time                                                          => 'later',
+            default                                                                => 'finished',
         };
 
         $shifts = DoctorRoster::query()
             ->where('hospital_id', $hospital->id)
-            ->whereDate('roster_date', $today)
+            ->whereDate('roster_date', '>=', $now->subDay()->toDateString())
+            ->whereDate('roster_date', '<=', $today)
             ->where('status', '!=', 'cancelled')
             ->with(['doctor:id,name,first_name,last_name', 'department:id,name'])
             ->orderBy('start_time')
             ->get()
-            ->map(function (DoctorRoster $shift) use ($stateOf): array {
+            // Yesterday's night shift counts until it ends this morning.
+            ->filter(fn (DoctorRoster $shift): bool => $shift->roster_date->toDateString() === $today
+                || (ShiftTimes::isOvernight($shift->start_time, $shift->end_time) && $shift->end_time > $time))
+            ->map(function (DoctorRoster $shift) use ($stateOf, $onLeaveNow, $today): array {
+                $isFromYesterday = $shift->roster_date->toDateString() !== $today;
+
                 return [
                     'doctorId'   => $shift->doctor_id,
                     'doctor'     => $this->personName($shift->doctor),
@@ -126,9 +132,14 @@ class HospitalDashboardService
                     'room'       => $shift->room_label,
                     'from'       => substr($shift->start_time, 0, 5),
                     'to'         => substr($shift->end_time, 0, 5),
-                    'state'      => $stateOf($shift->doctor_id, $shift->start_time, $shift->end_time),
+                    'state'      => match (true) {
+                        ! $isFromYesterday                  => $stateOf($shift->doctor_id, $shift->start_time, $shift->end_time),
+                        $onLeaveNow->has($shift->doctor_id) => 'on_leave',
+                        default                             => 'on_duty',
+                    },
                 ];
-            });
+            })
+            ->values();
 
         // Doctors without a rostered shift today still work their weekly or visiting hours.
         $visiting = $hospital->chambers()

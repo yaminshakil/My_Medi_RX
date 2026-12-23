@@ -46,7 +46,7 @@ class PatientController extends Controller
 
         $perPage = $request->input('per_page', $recordsPerPage); // default 10
 
-        $patients = $this->patientService->all($search, $sortBy, $sortDirection, $perPage);
+        $patients = $this->patientService->all($search, $sortBy, $sortDirection, $perPage, $request->only(['gender', 'blood_group']));
 
         $patients->getCollection()->transform(fn ($patient) => [
             'id'             => $patient->id,
@@ -59,11 +59,13 @@ class PatientController extends Controller
             'vitals'         => $patient->vitals()->latest()->take(1)->get(),
             'prescriptions'  => $patient->prescriptions,
             'created_at'     => $patient->created_at->format('Y-m-d'),
+            'can_edit'       => Gate::allows('change', $patient),
+            'can_delete'     => Gate::allows('remove', $patient),
         ]);
 
         return Inertia::render('Admin/Patients/Index', [
             'patients' => $patients,
-            'filters'  => $request->only(['search', 'per_page', 'sort_by', 'sort_direction']),
+            'filters'  => $request->only(['search', 'per_page', 'sort_by', 'sort_direction', 'gender', 'blood_group']),
             'canAdd'   => Gate::allows('register', Patient::class),
         ]);
     }
@@ -95,6 +97,7 @@ class PatientController extends Controller
 
         return Inertia::render('Admin/Patients/Show', [
             'patient'    => $patient,
+            'canEdit'    => Gate::allows('change', $patient),
             'invitation' => $activation->invitation($patient),
             'categories' => PatientDocumentCategory::options(),
             'history'    => $patient->medicalHistory()->latest('id')->get()->map(fn (PatientMedicalHistory $entry): array => [
@@ -134,7 +137,7 @@ class PatientController extends Controller
 
     public function edit($id)
     {
-        $patient = $this->patientService->find($id);
+        $patient = $this->mayChange((int) $id);
         $patient->load('user');
 
         return Inertia::render('Admin/Patients/Edit', [
@@ -144,16 +147,29 @@ class PatientController extends Controller
 
     public function update(UpdatePatientRequest $request, $id)
     {
-        $data = $request->validated();
-        $this->patientService->update($id, $data);
+        $this->mayChange((int) $id);
+        $this->patientService->update($id, $request->validated());
 
         return redirect()->route('patients.index')->with('success', 'Patient updated successfully');
     }
 
     public function destroy($id)
     {
+        $patient = $this->patientService->find((int) $id);
+        abort_if($patient === null, 404);
+        abort_unless(Gate::allows('remove', $patient), 403, 'Only an administrator can delete a patient.');
+
         $this->patientService->delete($id);
 
         return redirect()->route('patients.index')->with('success', 'Patient deleted successfully');
+    }
+
+    private function mayChange(int $id): Patient
+    {
+        $patient = $this->patientService->find($id);
+        abort_if($patient === null, 404);
+        abort_unless(Gate::allows('change', $patient), 403, 'You can only change the details of patients you treat.');
+
+        return $patient;
     }
 }

@@ -23,7 +23,7 @@ import { useText } from "@/lib/bilingual";
 import { cn } from "@/lib/utils";
 import { Head, Link, router, useForm, usePoll } from "@inertiajs/react";
 import { ClipboardList, QrCode } from "lucide-react";
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 type Order = {
     id: number;
@@ -160,10 +160,12 @@ export default function Index({
     orders,
     counts,
     filters,
+    scan,
 }: {
     orders: Paginated<Order>;
     counts: Record<string, number>;
     filters: { status: string; search: string };
+    scan: string | null;
 }) {
     const { t, dateTime, number } = useText();
     const [scanning, setScanning] = useState(false);
@@ -171,6 +173,17 @@ export default function Index({
     const title = t("Prescription orders", "প্রেসক্রিপশন অর্ডার");
     const count = (...statuses: string[]) =>
         statuses.reduce((sum, status) => sum + Number(counts[status] ?? 0), 0);
+
+    // The phone's own camera brought the code; it is used once, so going back does not reopen it.
+    useEffect(() => {
+        if (scan) {
+            router.post(
+                route("pharmacy.prescriptions.lookup"),
+                { code: scan },
+                { replace: true },
+            );
+        }
+    }, [scan]);
 
     usePoll(REFRESH_EVERY, { only: ["orders", "counts"] });
 
@@ -198,7 +211,7 @@ export default function Index({
                         "রোগীর পাঠানো ও কাউন্টারে খোলা প্রেসক্রিপশন।",
                     )}
                 </PageIntro>
-                <FlashBanner />
+                <FlashBanner errorKeys={["code"]} />
                 <Panel
                     title={t("Patient at the counter", "কাউন্টারে রোগী এসেছেন")}
                     action={

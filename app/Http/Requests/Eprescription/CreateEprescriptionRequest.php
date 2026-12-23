@@ -2,8 +2,11 @@
 
 namespace App\Http\Requests\Eprescription;
 
+use App\Models\Prescription;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 
 class CreateEprescriptionRequest extends FormRequest
 {
@@ -12,7 +15,11 @@ class CreateEprescriptionRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        $prescription = $this->route('prescription');
+
+        // Only the doctor who wrote a draft may finish it.
+        return ! $this->isMethod('PUT') && ! $this->isMethod('PATCH')
+            || (int) Prescription::query()->findOrFail($prescription)->doctor_id === (int) $this->user()->id;
     }
 
     /**
@@ -38,14 +45,20 @@ class CreateEprescriptionRequest extends FormRequest
             'medications.*.duration'    => 'required|string',
             'medications.*.advice'      => 'nullable|string',
             'medications.*.meal_time'   => 'nullable|string',
-            'vital_id'                  => 'nullable|exists:vitals,id',
+            'vital_id'                  => ['nullable', Rule::exists('vitals', 'id')->where('patient_id', $this->input('patient_id'))],
             'language'                  => 'nullable|in:en,bn',
             'instructions'              => 'nullable|string',
             'follow_up_advice'          => 'nullable|string',
             'status'                    => 'required|in:draft,issued,completed,cancelled',
             'onexaminations'            => 'nullable|array',
             'investigations'            => 'nullable|array',
-            'appointment_id'            => 'required|exists:appointments,id',
+            'appointment_id'            => [
+                'required',
+                // The visit must be this patient's, and with the doctor who is writing.
+                Rule::exists('appointments', 'id')
+                    ->where('patient_id', $this->input('patient_id'))
+                    ->when($this->user()->hasRole('Doctor'), fn (Exists $rule) => $rule->where('doctor_id', $this->user()->id)),
+            ],
             // Nested gynae_history rules
             'gynae_history'                   => 'nullable|array',
             'gynae_history.marital_status'    => 'nullable|string|max:255',

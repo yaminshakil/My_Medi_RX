@@ -35,12 +35,8 @@ class SignInDeviceController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'password'           => ['required', 'current_password:web'],
-            'credential_id'      => ['required', 'string', 'max:512'],
-            'public_key'         => ['required', 'string', 'max:2000'],
-            'client_data'        => ['required', 'string', 'max:4000'],
-            'authenticator_data' => ['required', 'string', 'max:4000'],
-            'device_name'        => ['nullable', 'string', 'max:100'],
+            'password' => ['required', 'current_password:web'],
+            ...PasskeyService::REGISTER_RULES,
         ]);
         $this->passkeys->register($request->user(), $request->session(), $data);
 

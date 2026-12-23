@@ -1,4 +1,5 @@
 // Components
+import { useText } from "@/lib/bilingual";
 import { Head, useForm } from "@inertiajs/react";
 import { LoaderCircle } from "lucide-react";
 import { FormEventHandler } from "react";
@@ -11,6 +12,7 @@ import { Label } from "@/Components/ui/label";
 import AuthLayout from "@/Layouts/auth-layout";
 
 export default function ForgotPassword({ status }: { status?: string }) {
+    const { t } = useText();
     const { data, setData, post, processing, errors } = useForm<
         Required<{ email: string }>
     >({
@@ -25,10 +27,13 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
     return (
         <AuthLayout
-            title="Forgot password"
-            description="Enter your email to receive a password reset link"
+            title={t("Forgot password", "পাসওয়ার্ড ভুলে গেছেন")}
+            description={t(
+                "Enter your email to receive a password reset link",
+                "ইমেইল দিন, পাসওয়ার্ড বদলানোর লিংক পাঠানো হবে",
+            )}
         >
-            <Head title="Forgot password" />
+            <Head title={t("Forgot password", "পাসওয়ার্ড ভুলে গেছেন")} />
 
             {status && (
                 <div className="mb-4 text-center text-sm font-medium text-green-600">
@@ -39,7 +44,9 @@ export default function ForgotPassword({ status }: { status?: string }) {
             <div className="space-y-6">
                 <form onSubmit={submit}>
                     <div className="grid gap-2">
-                        <Label htmlFor="email">Email address</Label>
+                        <Label htmlFor="email">
+                            {t("Email address", "ইমেইল")}
+                        </Label>
                         <Input
                             id="email"
                             type="email"
@@ -59,14 +66,16 @@ export default function ForgotPassword({ status }: { status?: string }) {
                             {processing && (
                                 <LoaderCircle className="h-4 w-4 animate-spin" />
                             )}
-                            Email password reset link
+                            {t("Email password reset link", "লিংক পাঠান")}
                         </Button>
                     </div>
                 </form>
 
                 <div className="space-x-1 text-center text-sm text-muted-foreground">
-                    <span>Or, return to</span>
-                    <TextLink href={route("login")}>log in</TextLink>
+                    <span>{t("Or, return to", "অথবা ফিরে যান:")}</span>
+                    <TextLink href={route("login")}>
+                        {t("log in", "লগইন")}
+                    </TextLink>
                 </div>
             </div>
         </AuthLayout>

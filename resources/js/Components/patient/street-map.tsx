@@ -52,6 +52,8 @@ export default function StreetMap({
     selectedId,
     onSelect,
     className,
+    startZoom = 14,
+    onPick,
 }: {
     center: Point;
     you?: Point;
@@ -59,12 +61,16 @@ export default function StreetMap({
     selectedId?: string | null;
     onSelect: (id: string) => void;
     className?: string;
+    startZoom?: number;
+    /** Called with the place that was tapped, when the map is used to pick one. */
+    onPick?: (point: Point) => void;
 }) {
     const { t } = useText();
     const frame = useRef<HTMLDivElement>(null);
     const drag = useRef<{ x: number; y: number } | null>(null);
+    const start = useRef<{ x: number; y: number } | null>(null);
     const [size, setSize] = useState({ width: 0, height: 0 });
-    const [zoom, setZoom] = useState(14);
+    const [zoom, setZoom] = useState(startZoom);
     const [middle, setMiddle] = useState(center);
 
     useLayoutEffect(() => {
@@ -166,9 +172,30 @@ export default function StreetMap({
                 onPointerDown={(event) => {
                     event.currentTarget.setPointerCapture(event.pointerId);
                     drag.current = { x: event.clientX, y: event.clientY };
+                    start.current = drag.current;
                 }}
                 onPointerMove={move}
-                onPointerUp={() => (drag.current = null)}
+                onPointerUp={(event) => {
+                    const box = event.currentTarget.getBoundingClientRect();
+                    const wasTap =
+                        start.current !== null &&
+                        Math.hypot(
+                            event.clientX - start.current.x,
+                            event.clientY - start.current.y,
+                        ) < 5;
+
+                    drag.current = null;
+
+                    if (wasTap && onPick) {
+                        onPick(
+                            toPoint(
+                                left + event.clientX - box.left,
+                                top + event.clientY - box.top,
+                                zoom,
+                            ),
+                        );
+                    }
+                }}
                 onPointerCancel={() => (drag.current = null)}
             >
                 {tiles}

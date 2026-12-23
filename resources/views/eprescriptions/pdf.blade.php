@@ -375,6 +375,9 @@
             @endif
             <p class="font-semibold text-base-color">_________________________</p>
             <p>{{ $prescription->doctor?->name ?? '-' }}</p>
+            @foreach ($prescription->doctorCredentials() as $line)
+                <p class="text-[10px]">{{ $line }}</p>
+            @endforeach
         </div>
     </div>
 

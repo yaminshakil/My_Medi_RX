@@ -86,6 +86,7 @@ class HospitalAppointmentController extends Controller
             'hospital'     => $hospital?->only(['id', 'hospital_name']),
             'hospitals'    => $this->currentHospital->choices($request->user()),
             'filters'      => [...$filters, 'view' => $view, 'date' => $date],
+            'canExport'    => $request->user()->hasAnyRole(['Admin', 'Hospital']),
             'today'        => today()->toDateString(),
             'chambers'     => $hospital ? $this->chambers($hospital) : [],
             'appointments' => $items?->through(fn (Appointment $appointment): array => [
@@ -213,6 +214,9 @@ class HospitalAppointmentController extends Controller
         }
 
         $this->appointments->update(['status' => $data['status']], $appointment->id);
+        QueueToken::query()->where('appointment_id', $appointment->id)
+            ->whereNotIn('status', [QueueTokenStatus::Completed, QueueTokenStatus::Cancelled])
+            ->update(['status' => $data['status'] === 'completed' ? QueueTokenStatus::Completed : QueueTokenStatus::Cancelled]);
 
         return back()->with('success', "Appointment {$appointment->appointment_number}: {$data['status']}.");
     }
@@ -263,6 +267,8 @@ class HospitalAppointmentController extends Controller
     {
         return QueueToken::query()
             ->whereIn('appointment_id', $appointmentIds)
+            // The queue of an earlier day is over; whoever was left in it is settled here.
+            ->whereDate('queue_date', '>=', today())
             ->whereNotIn('status', [QueueTokenStatus::Completed, QueueTokenStatus::Cancelled]);
     }
 

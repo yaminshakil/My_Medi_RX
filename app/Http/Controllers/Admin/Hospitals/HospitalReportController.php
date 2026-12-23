@@ -47,7 +47,12 @@ class HospitalReportController extends Controller
         $fileName = sprintf('hospital-%d-report-%s-to-%s', $hospital->id, $report['period']['from'], $report['period']['to']);
 
         if ($format === 'pdf') {
-            return Pdf::loadView('reports.hospital-report', ['report' => $report])
+            // The PDF maker cannot draw Bangla; the browser can, and prints it to PDF.
+            if (preg_match('/\p{Bengali}/u', $html = view('reports.hospital-report', ['report' => $report, 'print' => true])->render()) === 1) {
+                return response($html);
+            }
+
+            return Pdf::loadView('reports.hospital-report', ['report' => $report, 'print' => false])
                 ->setPaper('a4', 'landscape')
                 ->download($fileName.'.pdf');
         }
@@ -78,6 +83,8 @@ class HospitalReportController extends Controller
             throw new \RuntimeException('Unable to open the report output stream.');
         }
 
+        // Excel needs this mark to show Bangla correctly.
+        fwrite($output, "\xEF\xBB\xBF");
         $write = fn (array $row) => fputcsv($output, array_map(fn ($value) => $this->spreadsheetSafe($value), $row), ',', '"', '');
         $rate = fn (?float $value): string => $value === null ? '' : $value.'%';
 
@@ -89,6 +96,7 @@ class HospitalReportController extends Controller
         $write(['Summary', 'Value']);
         $write(['Appointments', $summary['appointments']]);
         $write(['Completed visits', $summary['completed']]);
+        $write(['Of these visits, walk-ins without an appointment', $summary['walk_ins']]);
         $write(['Cancelled', $summary['cancelled']]);
         $write(['No-shows', $summary['absent']]);
         $write(['Still pending or confirmed', $summary['upcoming']]);

@@ -30,7 +30,7 @@ Route::prefix('admin')->middleware('auth')->group(function () {
     })->name('appearance');
 });
 
-Route::prefix('admin')->middleware('auth', 'role:Admin')->group(function () {
+Route::prefix('admin')->middleware('auth', 'role_or_permission:Admin|staff.settings.manage')->group(function () {
     Route::prefix('settings/system')->name('settings.system.')->group(function () {
         Route::get('/', [SystemSettngsController::class, 'index'])->name('index');
         Route::get('/general/edit', [SystemSettngsController::class, 'editGeneralSettings'])->name('general.edit');
@@ -41,6 +41,11 @@ Route::prefix('admin')->middleware('auth', 'role:Admin')->group(function () {
         Route::post('/color/update', [SystemSettngsController::class, 'updateColorSettings'])->name('color.update');
         Route::get('/seo/edit', [SystemSettngsController::class, 'editSeoSettings'])->name('seo.edit');
         Route::post('/seo/update', [SystemSettngsController::class, 'updateSeoSettings'])->name('seo.update');
+    });
+});
+
+Route::prefix('admin')->middleware('auth', 'role:Admin')->group(function () {
+    Route::prefix('settings/system')->name('settings.system.')->group(function () {
         Route::get('/systemconfig', [SystemSettngsController::class, 'systemConfiguration'])->name('systemconfig.index');
         Route::get('/cachesettings', [SystemSettngsController::class, 'cacheSettings'])->name('cachesettings.index');
         Route::get('/routecachesettings', [SystemSettngsController::class, 'clearRouteCachSettings'])->name('routecachesettings.clear');
@@ -48,6 +53,6 @@ Route::prefix('admin')->middleware('auth', 'role:Admin')->group(function () {
         Route::get('/configcachesettings', [SystemSettngsController::class, 'clearConfigCachSettings'])->name('configcachesettings.clear');
         Route::get('/eventcachesettings', [SystemSettngsController::class, 'clearEventCachSettings'])->name('eventcachesettings.clear');
         Route::get('/allcachesettings', [SystemSettngsController::class, 'clearAllCachSettings'])->name('allcachesettings.clear');
-        Route::resource('email-templates', EmailTemplateController::class);
+        Route::resource('email-templates', EmailTemplateController::class)->except(['show']);
     });
 });

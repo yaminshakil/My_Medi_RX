@@ -31,6 +31,8 @@ type StockOption = {
     dosage_form: string | null;
     regular_price: string;
     discount_percentage: string;
+    discount_min_quantity: number;
+    discount_running: boolean;
     available: number;
     same_strength?: boolean;
 };
@@ -71,10 +73,23 @@ type Order = {
 
 type Line = { item: StockOption; quantity: string };
 
-const unitPrice = (item: StockOption) =>
-    Math.round(
-        Number(item.regular_price) * (100 - Number(item.discount_percentage)),
-    ) / 100;
+const unitPrice = (item: StockOption, quantity: number) => {
+    const discount =
+        item.discount_running && quantity >= item.discount_min_quantity
+            ? Number(item.discount_percentage)
+            : 0;
+
+    return Math.round(Number(item.regular_price) * (100 - discount)) / 100;
+};
+
+/** Reason in English as the patient receives it, and in Bangla for the pharmacy. */
+const CANCEL_REASONS: [string, string][] = [
+    ["The medicine is out of stock", "ওষুধ স্টকে নেই"],
+    ["The patient did not come", "রোগী আসেননি"],
+    ["The prescription is not clear", "প্রেসক্রিপশন স্পষ্ট নয়"],
+    ["The patient asked to cancel", "রোগী বাতিল করতে বলেছেন"],
+    ["The pharmacy is closed", "ফার্মেসি বন্ধ"],
+];
 
 /** Chooses what is handed over. Each line takes stock from the shelf. */
 function DispensePanel({
@@ -93,7 +108,9 @@ function DispensePanel({
     const [sending, setSending] = useState(false);
     const chosen = new Set(lines.map((line) => line.item.id));
     const total = lines.reduce(
-        (sum, line) => sum + unitPrice(line.item) * Number(line.quantity),
+        (sum, line) =>
+            sum +
+            unitPrice(line.item, Number(line.quantity)) * Number(line.quantity),
         0,
     );
 
@@ -274,7 +291,8 @@ function DispensePanel({
                         <span className="w-24 text-right text-sm tabular-nums">
                             {currencySymbol}
                             {(
-                                unitPrice(line.item) * Number(line.quantity)
+                                unitPrice(line.item, Number(line.quantity)) *
+                                Number(line.quantity)
                             ).toFixed(2)}
                         </span>
                         <Button
@@ -328,6 +346,7 @@ export default function Show({
     const { t, dateTime, date, number } = useText();
     const word = useWord();
     const [cancelling, setCancelling] = useState(false);
+    const [other, setOther] = useState(false);
     const open = order.status === "received" || order.status === "processing";
     const steps = [
         [t("Received", "এসেছে"), order.received_at],
@@ -387,7 +406,10 @@ export default function Show({
                         {open && (
                             <Button
                                 variant="outline"
-                                onClick={() => setCancelling(true)}
+                                onClick={() => {
+                                    setOther(false);
+                                    setCancelling(true);
+                                }}
                             >
                                 {t("Cancel order", "অর্ডার বাতিল")}
                             </Button>
@@ -585,17 +607,44 @@ export default function Show({
                                 "রোগী এটি দেখবেন ও অন্য ফার্মেসি বেছে নিতে পারবেন।",
                             )}
                         >
-                            <textarea
-                                name="reason"
+                            <select
+                                name={other ? undefined : "reason"}
                                 required
-                                maxLength={500}
-                                rows={3}
                                 className={fieldClass}
-                                placeholder={t(
-                                    "For example: this medicine is out of stock",
-                                    "যেমন: ওষুধটি স্টকে নেই",
-                                )}
-                            />
+                                defaultValue=""
+                                onChange={(event) =>
+                                    setOther(event.target.value === "other")
+                                }
+                            >
+                                <option value="" disabled>
+                                    {t("Choose…", "বেছে নিন…")}
+                                </option>
+                                {CANCEL_REASONS.map(([english, bangla]) => (
+                                    <option key={english} value={english}>
+                                        {t(english, bangla)}
+                                    </option>
+                                ))}
+                                <option value="other">
+                                    {t("Another reason", "অন্য কারণ")}
+                                </option>
+                            </select>
+                            {other && (
+                                <textarea
+                                    name="reason"
+                                    required
+                                    maxLength={500}
+                                    rows={3}
+                                    className={`${fieldClass} mt-2`}
+                                    aria-label={t(
+                                        "Write the reason",
+                                        "কারণ লিখুন",
+                                    )}
+                                    placeholder={t(
+                                        "Write the reason",
+                                        "কারণ লিখুন",
+                                    )}
+                                />
+                            )}
                         </Field>
                         <Button
                             type="submit"

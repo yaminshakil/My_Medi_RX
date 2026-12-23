@@ -28,7 +28,9 @@ class AiAssistantService
         }
 
         // Without an AI provider the clinic's own knowledge base still answers what it can.
-        $ownAnswer = blank(config('openai.api_key')) ? $this->knowledge->answer($data['message']) : null;
+        $ownAnswer = blank(config('openai.api_key')) && $this->knowledge->isAvailable()
+            ? $this->knowledge->answer($data['message']) ?? self::nothingFound($data['message'])
+            : null;
 
         if (blank(config('openai.api_key')) && $ownAnswer === null) {
             throw new RuntimeException('The AI provider is not configured.');
@@ -76,6 +78,13 @@ class AiAssistantService
             'suggestedActions' => [],
             'disclaimer'       => self::DISCLAIMER,
         ];
+    }
+
+    private static function nothingFound(string $message): string
+    {
+        return preg_match('/\p{Bengali}/u', $message) === 1
+            ? 'এ বিষয়ে আমার কাছে তথ্য নেই। অনুগ্রহ করে একজন ডাক্তারের সাথে কথা বলুন। খুব জরুরি হলে ৯৯৯ নম্বরে ফোন করুন।'
+            : 'I have no information about this. Please talk to a doctor. In an emergency, call 999.';
     }
 
     private function askProvider(AiChatSession $session, string $message): string

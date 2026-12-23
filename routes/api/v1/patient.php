@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\MenstrualCycle\MenstrualCycleController;
+use App\Http\Controllers\Api\V1\Patient\FamilyAccessController;
 use App\Http\Controllers\Api\V1\Patient\ImmunizationController;
 use App\Http\Controllers\Api\V1\Patient\MedicationAdherenceController;
 use App\Http\Controllers\Api\V1\Patient\MedicationController;
@@ -162,7 +163,17 @@ Route::prefix('/patient')
             Route::get('/', 'index');
             Route::post('/', 'store')->middleware('throttle:10,1');
             Route::post('/{backup}/restore', 'restore')->whereNumber('backup');
+            Route::get('/{backup}/download', 'download')->whereNumber('backup');
             Route::delete('/{backup}', 'destroy')->whereNumber('backup');
+        });
+
+        // A read-only view of the medicines, shared with family or a caregiver
+        Route::controller(FamilyAccessController::class)->prefix('family')->name('patient.family.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware('throttle:5,1')->name('store');
+            Route::get('/{caregiver}', 'show')->whereNumber('caregiver')->name('show');
+            Route::post('/{caregiver}/accept', 'accept')->whereNumber('caregiver')->name('accept');
+            Route::delete('/{caregiver}', 'destroy')->whereNumber('caregiver')->name('destroy');
         });
 
         // Reports

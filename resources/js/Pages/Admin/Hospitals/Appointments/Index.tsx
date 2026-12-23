@@ -1,5 +1,6 @@
 import Panel from "@/Components/dashboard/Panel";
 import NewPatientForm from "@/Components/doctor/new-patient-form";
+import ExportButtons from "@/Components/hospital/export-buttons";
 import FlashBanner from "@/Components/hospital/FlashBanner";
 import HospitalPageHeader, {
     type HospitalOption,
@@ -66,6 +67,7 @@ type Props = {
         doctor_id?: string | number | null;
         search?: string | null;
     };
+    canExport: boolean;
     today: string;
     chambers: Chamber[];
     appointments: Paginated<Row> | null;
@@ -89,6 +91,7 @@ export default function HospitalAppointments({
     hospital,
     hospitals,
     filters,
+    canExport,
     today,
     chambers,
     appointments,
@@ -170,6 +173,13 @@ export default function HospitalAppointments({
                                     {t("OPD queue", "ওপিডি সারি")}
                                 </Link>
                             </Button>
+                            {canExport && (
+                                <ExportButtons
+                                    list="appointments"
+                                    hospitalId={hospital.id}
+                                    from={filters.date}
+                                />
+                            )}
                             <Button
                                 onClick={() => setOpen("new")}
                                 disabled={chambers.length === 0}

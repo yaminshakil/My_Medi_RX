@@ -49,6 +49,11 @@ export default function MedicineRow({
     const [newTime, setNewTime] = useState("08:00");
     const [bought, setBought] = useState("");
     const [open, setOpen] = useState(false);
+    const [details, setDetails] = useState({
+        medicine_name: medicine.medicine_name,
+        strength: medicine.strength ?? "",
+        end_date: medicine.end_date?.slice(0, 10) ?? "",
+    });
     const times = medicine.schedules
         .filter(({ is_active }) => is_active)
         .sort((a, b) => a.scheduled_time.localeCompare(b.scheduled_time));
@@ -65,6 +70,23 @@ export default function MedicineRow({
                 start_date: today(),
                 end_date: medicine.end_date,
             }),
+        );
+    };
+
+    const saveDetails = (event: FormEvent) => {
+        event.preventDefault();
+        void run(
+            () =>
+                send(
+                    `medicines/${medicine.id}`,
+                    {
+                        medicine_name: details.medicine_name,
+                        strength: details.strength || null,
+                        end_date: details.end_date || null,
+                    },
+                    "put",
+                ),
+            t("Medicine updated.", "ওষুধ আপডেট হয়েছে।"),
         );
     };
 
@@ -136,6 +158,58 @@ export default function MedicineRow({
 
             {open && (
                 <div className="mt-3 grid gap-4 border-t border-sidebar-border/70 pt-3">
+                    <form
+                        onSubmit={saveDetails}
+                        className="grid items-end gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]"
+                    >
+                        <label className="grid gap-1 text-sm text-foreground">
+                            {t("Name", "নাম")}
+                            <input
+                                className={fieldClass}
+                                value={details.medicine_name}
+                                maxLength={255}
+                                onChange={(event) =>
+                                    setDetails({
+                                        ...details,
+                                        medicine_name: event.target.value,
+                                    })
+                                }
+                                required
+                            />
+                        </label>
+                        <label className="grid gap-1 text-sm text-foreground">
+                            {t("Strength", "পাওয়ার")}
+                            <input
+                                className={fieldClass}
+                                value={details.strength}
+                                maxLength={100}
+                                onChange={(event) =>
+                                    setDetails({
+                                        ...details,
+                                        strength: event.target.value,
+                                    })
+                                }
+                            />
+                        </label>
+                        <label className="grid gap-1 text-sm text-foreground">
+                            {t("Last day", "শেষ দিন")}
+                            <input
+                                type="date"
+                                className={fieldClass}
+                                value={details.end_date}
+                                min={medicine.start_date.slice(0, 10)}
+                                onChange={(event) =>
+                                    setDetails({
+                                        ...details,
+                                        end_date: event.target.value,
+                                    })
+                                }
+                            />
+                        </label>
+                        <Button type="submit" variant="outline" disabled={busy}>
+                            {t("Save", "সেভ করুন")}
+                        </Button>
+                    </form>
                     <div className="grid gap-2">
                         {times.map((dose) => (
                             <div

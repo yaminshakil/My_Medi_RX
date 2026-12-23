@@ -53,8 +53,8 @@ class RoleNavigationMenuTest extends TestCase
             'doctor'   => ['Doctor', ['/admin/dashboard', '/admin/appointments', '/admin/prescriptions', '/admin/patients', '/admin/chambers', '/admin/medical-specialties', '/admin/doctor/profile', '/doctor/reports', '/doctor/attendance', '/admin/settings/devices']],
             'patient'  => ['Patient', ['/admin/dashboard', '/admin/appointments', '/admin/prescriptions', '/patient/medicines', '/patient/vaccinations', '/patient/blood-bank', '/patient/assistant', '/admin/pediatric-dose', '/patient/nearby', '/patient/records', '/patient/security', '/patient/family', '/admin/pateint/profile']],
             'pharmacy' => ['Pharmacy', ['/admin/dashboard', '/pharmacy/prescriptions', '/admin/inventory', '/pharmacy/stock-history', '/pharmacy/suppliers', '/pharmacy/profile']],
-            'hospital' => ['Hospital', ['/admin/dashboard', '/admin/doctor-attendance', '/admin/hospitals', '/admin/hospital-appointments', '/admin/hospital-doctors', '/admin/hospital-prescriptions', '/blood-bank']],
-            'admin'    => ['Admin', ['/admin/dashboard', '/admin/doctors', '/admin/medical-specialties', '/admin/patients', '/vaccination-schedules', '/admin/doctor-attendance', '/admin/hospital-appointments', '/admin/hospital-doctors', '/admin/hospital-prescriptions', '/blood-bank']],
+            'hospital' => ['Hospital', ['/admin/dashboard', '/admin/doctor-attendance', '/admin/hospitals', '/admin/hospital-appointments', '/admin/hospital-doctors', '/admin/hospital-prescriptions', '/admin/hospital-team', '/blood-bank']],
+            'admin'    => ['Admin', ['/admin/dashboard', '/admin/doctors', '/admin/medical-specialties', '/admin/patients', '/vaccination-schedules', '/admin/doctor-attendance', '/admin/hospital-appointments', '/admin/hospital-doctors', '/admin/hospital-prescriptions', '/admin/hospital-team', '/blood-bank']],
         ];
     }
 

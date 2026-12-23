@@ -3,8 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <title>Doctor Clinical Analytics</title>
+    @if ($print)
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600&display=swap">
+        <script>window.addEventListener('load', () => window.print());</script>
+    @endif
     <style>
-        body { color: #172033; font-family: DejaVu Sans, sans-serif; font-size: 11px; }
+        body { color: #172033; font-family: {!! $print ? "'Noto Sans Bengali', 'Nirmala UI', sans-serif" : 'DejaVu Sans, sans-serif' !!}; font-size: 11px; }
         h1, h2 { color: #123b62; }
         h1 { margin-bottom: 4px; }
         .muted { color: #64748b; }
@@ -45,6 +49,15 @@
                 <td>{{ $dashboard['monthly']['new_visits'] }}</td>
                 <td>{{ $dashboard['monthly']['follow_up_visits'] }}</td>
             </tr>
+            @if ($period)
+                <tr>
+                    <td>{{ $periodName }}</td>
+                    <td>{{ $period['patients'] }}</td>
+                    <td>{{ $period['prescriptions'] }}</td>
+                    <td>{{ $period['new_visits'] }}</td>
+                    <td>{{ $period['follow_up_visits'] }}</td>
+                </tr>
+            @endif
         </tbody>
     </table>
 

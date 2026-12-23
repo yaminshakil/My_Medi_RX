@@ -114,11 +114,13 @@ export default function MedicalHistoryPanel({
     options,
     patientUuid,
     hospitalQuery,
+    canRemove = true,
 }: {
     history: MedicalHistory;
     options: HistoryOptions;
     patientUuid: string;
     hospitalQuery: Record<string, string | number>;
+    canRemove?: boolean;
 }) {
     const [editing, setEditing] = useState<{
         category: string;
@@ -215,7 +217,11 @@ export default function MedicalHistoryPanel({
                                                 entry,
                                             })
                                         }
-                                        onRemove={() => setRemoving(entry)}
+                                        onRemove={
+                                            canRemove
+                                                ? () => setRemoving(entry)
+                                                : undefined
+                                        }
                                     />
                                 ))}
                             </ul>
@@ -278,7 +284,7 @@ function HistoryItem({
 }: {
     entry: HistoryEntry;
     onEdit: () => void;
-    onRemove: () => void;
+    onRemove?: () => void;
 }) {
     return (
         <li
@@ -341,16 +347,18 @@ function HistoryItem({
                         >
                             <Pencil />
                         </Button>
-                        <Button
-                            size="icon"
-                            variant="ghost"
-                            className="size-7"
-                            aria-label={`Remove ${entry.title}`}
-                            title="Remove"
-                            onClick={onRemove}
-                        >
-                            <Trash2 />
-                        </Button>
+                        {onRemove && (
+                            <Button
+                                size="icon"
+                                variant="ghost"
+                                className="size-7"
+                                aria-label={`Remove ${entry.title}`}
+                                title="Remove"
+                                onClick={onRemove}
+                            >
+                                <Trash2 />
+                            </Button>
+                        )}
                     </div>
                 )}
             </div>

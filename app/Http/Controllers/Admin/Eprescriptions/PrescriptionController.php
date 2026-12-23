@@ -85,8 +85,11 @@ class PrescriptionController extends Controller
      */
     public function destroy($id)
     {
-        abort_if($this->user->hasRole('Patient'), 403, 'Only your doctor can delete a prescription.');
-        Gate::authorize('access', [Patient::class, Prescription::findOrFail($id)->patient]);
+        abort_unless(
+            Gate::allows('deletePrescription', [Patient::class, Prescription::findOrFail($id)]),
+            403,
+            'Only the doctor who wrote this prescription can delete it.'
+        );
 
         $this->prescriptionService->delete($id);
 

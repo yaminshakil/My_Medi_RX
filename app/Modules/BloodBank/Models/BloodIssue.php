@@ -62,7 +62,7 @@ class BloodIssue extends Model
 
     public function issuer(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'issued_by');
+        return $this->belongsTo(User::class, 'issued_by')->withTrashed();
     }
 
     public function emergencyRequest(): BelongsTo

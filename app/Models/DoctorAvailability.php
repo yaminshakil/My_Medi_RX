@@ -31,7 +31,7 @@ class DoctorAvailability extends Model
 
     public function doctor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'doctor_id');
+        return $this->belongsTo(User::class, 'doctor_id')->withTrashed();
     }
 
     public function shift(): BelongsTo

@@ -131,11 +131,15 @@ class OpdQueueService
             throw ValidationException::withMessages(['appointment_id' => 'This appointment is already '.$appointment->status.'.']);
         }
 
-        if (QueueToken::query()->where('appointment_id', $appointment->id)->exists()) {
+        $earlier = QueueToken::query()->where('appointment_id', $appointment->id)->first();
+
+        if ($earlier !== null && $earlier->status !== QueueTokenStatus::Cancelled) {
             throw ValidationException::withMessages(['appointment_id' => 'This patient is already checked in.']);
         }
 
-        return DB::transaction(function () use ($hospital, $chamber, $appointment, $staff, $priority): QueueToken {
+        return DB::transaction(function () use ($hospital, $chamber, $appointment, $staff, $priority, $earlier): QueueToken {
+            // Whoever cancelled and came back waits at the end of the line, with a new number.
+            $earlier?->update(['appointment_id' => null]);
             $token = $this->issueToken($hospital, $chamber, $appointment->patient_id, $staff, $priority, $appointment->id, null);
 
             if ($appointment->status === 'pending') {
@@ -349,7 +353,7 @@ class OpdQueueService
             ->whereIn('chamber_id', $hospital->chambers()->select('id'))
             ->whereDate('appointment_date', $date->toDateString())
             ->whereIn('status', ['pending', 'confirmed'])
-            ->whereNotIn('id', QueueToken::query()->whereNotNull('appointment_id')->select('appointment_id'))
+            ->whereNotIn('id', QueueToken::query()->whereNotNull('appointment_id')->where('status', '!=', QueueTokenStatus::Cancelled)->select('appointment_id'))
             ->with(['patient:id,name,patient_number', 'doctor:id,name,first_name,last_name'])
             ->orderBy('appointment_time')
             ->get()

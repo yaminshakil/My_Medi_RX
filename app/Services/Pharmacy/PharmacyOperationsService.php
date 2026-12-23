@@ -337,10 +337,10 @@ class PharmacyOperationsService
                 ->lockForUpdate()
                 ->findOrFail($orderId);
 
-            if (! in_array($order->status, ['received', 'processing'], true)) {
-                throw new PharmacyOperationException(
-                    'Only received or processing prescriptions can be dispensed.',
-                );
+            if ($order->status !== 'processing') {
+                throw new PharmacyOperationException($order->status === 'received'
+                    ? 'Start preparing this prescription before you dispense it.'
+                    : 'This prescription is already dispensed or cancelled.');
             }
 
             // Always lock in the same order, so two orders cannot wait for each other.
@@ -356,7 +356,7 @@ class PharmacyOperationsService
                     'dispensed_by'                   => $owner->id,
                     'quantity'                       => $itemData['quantity'],
                     'unit_regular_price'             => $inventoryItem->regular_price,
-                    'discount_percentage'            => $inventoryItem->discount_percentage,
+                    'discount_percentage'            => $inventoryItem->discountFor($itemData['quantity']),
                     'dispensed_at'                   => now(),
                 ]);
             }

@@ -57,6 +57,8 @@ class PharmacyPrescriptionController extends Controller
                 ->through(fn (PharmacyPrescriptionOrder $order): array => $this->summary($order)),
             'counts'  => (clone $orders)->toBase()->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status'),
             'filters' => ['status' => $status, 'search' => $search],
+            // From a QR code opened with the phone's own camera.
+            'scan' => $request->string('scan')->limit(200, '')->toString() ?: null,
         ]);
     }
 
@@ -90,7 +92,7 @@ class PharmacyPrescriptionController extends Controller
             ->with(['prescription.patient', 'prescription.doctor:id,name', 'prescription.medications.medicine', 'dispenses.inventoryItem'])
             ->findOrFail($order);
         $prescription = $order->prescription;
-        $canDispense = in_array($order->status, ['received', 'processing'], true);
+        $canDispense = $order->status === 'processing';
 
         return Inertia::render('Pharmacy/Prescriptions/Show', [
             'order' => [
@@ -228,7 +230,8 @@ class PharmacyPrescriptionController extends Controller
             ->with(['batches' => fn ($query) => $query->where('quantity', '>', 0)])
             ->orderBy('medicine_name')->limit(self::MATCHES)->get()
             ->map(fn (PharmacyInventoryItem $item): array => [
-                ...$item->only(['id', 'medicine_name', 'generic_name', 'strength', 'dosage_form', 'regular_price', 'discount_percentage']),
+                ...$item->only(['id', 'medicine_name', 'generic_name', 'strength', 'dosage_form', 'regular_price', 'discount_percentage', 'discount_min_quantity']),
+                'discount_running' => $item->isDiscountRunning(),
                 // Expired units are on the shelf but may not be handed out.
                 'available' => $item->batches->isEmpty() ? $item->stock_quantity : $item->batches->reject->isExpired()->sum('quantity'),
             ]);

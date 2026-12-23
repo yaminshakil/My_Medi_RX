@@ -74,7 +74,7 @@ class EmergencyBroadcastService
                 $radius,
                 $eligibleGroups,
                 config('blood-bank.emergency.max_donors_per_broadcast')
-            );
+            )->reject(fn (BloodDonor $donor): bool => (int) $donor->user_id === (int) $user->id)->values();
 
             $this->requests->attachDonors(
                 $request,

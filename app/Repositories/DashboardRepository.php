@@ -16,6 +16,8 @@ use App\Services\MenstrualCycle\MenstrualCycleService;
 use App\Services\Pregnancy\PregnancyStatusService;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -64,193 +66,14 @@ class DashboardRepository implements DashboardRepositoryInterface
 
     public function ePrescriptionDashboardInfo()
     {
-        $user_id = $this->doctor_id;
-        $totalpatients = Patient::count();
-        $totalappoinments = Appointment::where('doctor_id', $user_id)->count();
-        $todayappointments = Appointment::where('doctor_id', $user_id)
-            ->whereDate('created_at', Carbon::today())->count();
-        $todayonlineappointments = Appointment::where('doctor_id', $user_id)
-            ->where('appointment_type', 'online')
-            ->whereDate('created_at', Carbon::today())->count();
-        $todayofflineappointments = Appointment::where('doctor_id', $user_id)
-            ->where('appointment_type', 'offline')
-            ->whereDate('created_at', Carbon::today())->count();
-        $totalprescription = Prescription::where('doctor_id', $user_id)->count();
-        $todaytotalprescription = Prescription::where('doctor_id', $user_id)->whereDate('created_at', Carbon::today())->count();
-        $todaynewprescriptions = Prescription::where('doctor_id', $user_id)
-            ->where('is_followup', 0)
-            ->whereDate('created_at', Carbon::today())->count();
-        $todayoldprescriptions = Prescription::where('doctor_id', $user_id)
-            ->where('is_followup', 1)
-            ->whereDate('created_at', Carbon::today())->count();
-
-        $monthlyPrescribes = DB::table('prescriptions')
-            ->selectRaw('count(prescriptions.id) as total, MONTHNAME(prescriptions.created_at) as month, year(prescriptions.created_at) as year')
-            ->where('prescriptions.doctor_id', $user_id)
-            ->groupBy('month', 'year')
-            ->orderByRaw('MIN(prescriptions.created_at)')
-            ->get();
-
-        $dailyPrescription = DB::table('prescriptions')
-            ->selectRaw('count(prescriptions.id) as daily_total, DATE(prescriptions.created_at) as prescription_date')
-            ->where('prescriptions.doctor_id', $user_id)
-            ->whereBetween('prescriptions.created_at', [now()->subDays(30)->startOfDay(), now()->endOfDay()])
-            ->groupBy('prescription_date')
-            ->orderBy('prescription_date', 'ASC')
-            ->get();
-
-        $period = CarbonPeriod::create(now()->subDays(30)->startOfDay(), now()->endOfDay()); // Same date range as above
-        $allDates = collect($period)->map(fn ($date) => $date->format('Y-m-d'));
-
-        $dailyPrescriptionchartData = $allDates->mapWithKeys(function ($date) use ($dailyPrescription) {
-            $prescription = $dailyPrescription->firstWhere('prescription_date', $date);
-
-            return [$date => $prescription ? $prescription->daily_total : 0];
-        });
-
-        $dailyPrescriptionlabels = $dailyPrescriptionchartData->keys()->toArray();
-        $dailyPrescriptiondataset = $dailyPrescriptionchartData->values()->toArray();
-
-        $toptenmedicines = Medicine::select(
-            'medicines.brand_name',
-            'manufacturers.company_name',
-            DB::raw('COUNT(prescription_medicines.id) as total_used')
-        )
-            ->join('manufacturers', 'manufacturers.id', '=', 'medicines.manufacturer_id')
-            ->join('prescription_medicines', 'prescription_medicines.medicine_id', '=', 'medicines.id')
-            ->join('prescriptions', 'prescriptions.id', '=', 'prescription_medicines.prescription_id')
-            ->where('prescriptions.doctor_id', $user_id)
-            ->groupBy('medicines.id', 'medicines.brand_name', 'manufacturers.company_name')
-            ->orderByDesc('total_used')
-            ->take(10)
-            ->get()->map(function ($item, $index) {
-                $item->id = $index + 1; // 👈 add incremented id starting from 1
-
-                return $item;
-            });
-
-        $toptencompanies = Medicine::select(
-            'manufacturers.company_name',
-            DB::raw('COUNT(prescription_medicines.id) as total_used')
-        )
-            ->join('manufacturers', 'manufacturers.id', '=', 'medicines.manufacturer_id')
-            ->join('prescription_medicines', 'prescription_medicines.medicine_id', '=', 'medicines.id')
-            ->join('prescriptions', 'prescriptions.id', '=', 'prescription_medicines.prescription_id')
-            ->where('prescriptions.doctor_id', $user_id)
-            ->groupBy('manufacturers.id', 'manufacturers.company_name')
-            ->orderByDesc('total_used')
-            ->take(10)
-            ->get()
-            ->map(function ($item, $index) {
-                $item->id = $index + 1; // add incremented ID for display
-
-                return $item;
-            });
-
-        return collect([
-            'totalmedicine'          => $this->getTotalMedicine(),
-            'totalpatients'          => $totalpatients,
-            'totalprescription'      => $totalprescription,
-            'todaytotalprescription' => $todaytotalprescription,
-            'todaynewprescriptions'  => $todaynewprescriptions,
-            'todayoldprescriptions'  => $todayoldprescriptions,
-            'monthlyPrescribes'      => response()->json($monthlyPrescribes),
-            'toptenmedicines'        => $toptenmedicines,
-            'toptencompanies'        => $toptencompanies,
-            'appointments'           => [
-                'totalappointments'        => $totalappoinments,
-                'todaysappointments'       => $todayappointments,
-                'todayonlineappointments'  => $todayonlineappointments,
-                'todayofflineappointments' => $todayofflineappointments,
-            ],
-            'dailyPrescriptionformattedData' => collect(['dailyPrescriptionlabels' => $dailyPrescriptionlabels,
-                'dailyPrescriptiondataset'                                         => $dailyPrescriptiondataset,
-            ]),
-        ]);
+        return $this->practice((int) $this->doctor_id)->put('totalmedicine', $this->getTotalMedicine());
     }
 
     // Admin Dashboard
 
     public function getAdminDashboardInfo()
     {
-        $totalpatients = Patient::count();
-        $totalappoinments = Appointment::count();
-
-        $todayappointments = Appointment::whereDate('created_at', Carbon::today())->count();
-
-        $todayonlineappointments = Appointment::where('appointment_type', 'online')
-            ->whereDate('created_at', Carbon::today())->count();
-
-        $todayofflineappointments = Appointment::where('appointment_type', 'offline')
-            ->whereDate('created_at', Carbon::today())->count();
-
-        $totalprescription = Prescription::count();
-
-        $todaytotalprescription = Prescription::whereDate('created_at', Carbon::today())->count();
-        $todaynewprescriptions = Prescription::where('is_followup', 0)
-            ->whereDate('created_at', Carbon::today())->count();
-        $todayoldprescriptions = Prescription::where('is_followup', 1)
-            ->whereDate('created_at', Carbon::today())->count();
-
-        $monthlyPrescribes = DB::table('prescriptions')
-            ->selectRaw('count(prescriptions.id) as total, MONTHNAME(prescriptions.created_at) as month, year(prescriptions.created_at) as year')->groupBy('month', 'year')
-            ->orderByRaw('MIN(prescriptions.created_at)')
-            ->get();
-
-        $dailyPrescription = DB::table('prescriptions')
-            ->selectRaw('count(prescriptions.id) as daily_total, DATE(prescriptions.created_at) as prescription_date')
-            ->whereBetween('prescriptions.created_at', [now()->subDays(30)->startOfDay(), now()->endOfDay()])
-            ->groupBy('prescription_date')
-            ->orderBy('prescription_date', 'ASC')
-            ->get();
-
-        $period = CarbonPeriod::create(now()->subDays(30)->startOfDay(), now()->endOfDay()); // Same date range as above
-        $allDates = collect($period)->map(fn ($date) => $date->format('Y-m-d'));
-
-        $dailyPrescriptionchartData = $allDates->mapWithKeys(function ($date) use ($dailyPrescription) {
-            $prescription = $dailyPrescription->firstWhere('prescription_date', $date);
-
-            return [$date => $prescription ? $prescription->daily_total : 0];
-        });
-
-        $dailyPrescriptionlabels = $dailyPrescriptionchartData->keys()->toArray();
-        $dailyPrescriptiondataset = $dailyPrescriptionchartData->values()->toArray();
-
-        $toptenmedicines = Medicine::select(
-            'medicines.brand_name',
-            'manufacturers.company_name',
-            DB::raw('COUNT(prescription_medicines.id) as total_used')
-        )
-            ->join('manufacturers', 'manufacturers.id', '=', 'medicines.manufacturer_id')
-            ->join('prescription_medicines', 'prescription_medicines.medicine_id', '=', 'medicines.id')
-            ->join('prescriptions', 'prescriptions.id', '=', 'prescription_medicines.prescription_id')
-            ->groupBy('medicines.id', 'medicines.brand_name', 'manufacturers.company_name')
-            ->orderByDesc('total_used')
-            ->take(10)
-            ->get()->map(function ($item, $index) {
-                $item->id = $index + 1; // 👈 add incremented id starting from 1
-
-                return $item;
-            });
-
-        $toptencompanies = Medicine::select(
-            'manufacturers.company_name',
-            DB::raw('COUNT(prescription_medicines.id) as total_used')
-        )
-            ->join('manufacturers', 'manufacturers.id', '=', 'medicines.manufacturer_id')
-            ->join('prescription_medicines', 'prescription_medicines.medicine_id', '=', 'medicines.id')
-            ->join('prescriptions', 'prescriptions.id', '=', 'prescription_medicines.prescription_id')
-            ->groupBy('manufacturers.id', 'manufacturers.company_name')
-            ->orderByDesc('total_used')
-            ->take(10)
-            ->get()
-            ->map(function ($item, $index) {
-                $item->id = $index + 1; // add incremented ID for display
-
-                return $item;
-            });
-
-        $dailyrawdata = DB::table('prescriptions')
+        $dailyrawdata = Prescription::query()->toBase()
             ->join('users', 'prescriptions.doctor_id', '=', 'users.id')
             ->select(
                 DB::raw('DATE(prescriptions.created_at) as date'),
@@ -268,26 +91,78 @@ class DashboardRepository implements DashboardRepositoryInterface
 
         $dailychartData = $this->transformPrescriptionData($dailyrawdata);
 
-        return collect([
-            'totalpatients'          => $totalpatients,
-            'totalprescription'      => $totalprescription,
-            'todaytotalprescription' => $todaytotalprescription,
-            'todaynewprescriptions'  => $todaynewprescriptions,
-            'todayoldprescriptions'  => $todayoldprescriptions,
-            'monthlyPrescribes'      => response()->json($monthlyPrescribes),
-            'toptenmedicines'        => $toptenmedicines,
-            'toptencompanies'        => $toptencompanies,
-            'appointments'           => [
-                'totalappointments'        => $totalappoinments,
-                'todaysappointments'       => $todayappointments,
-                'todayonlineappointments'  => $todayonlineappointments,
-                'todayofflineappointments' => $todayofflineappointments,
-            ],
-            'dailyPrescriptionformattedData' => collect(['dailyPrescriptionlabels' => $dailyPrescriptionlabels,
-                'dailyPrescriptiondataset'                                         => $dailyPrescriptiondataset,
-            ]),
+        return $this->practice(null)->merge([
             'dailychartData' => $dailychartData['data'],
             'doctorsMap'     => $dailychartData['doctors'],
+        ]);
+    }
+
+    /**
+     * The figures of one doctor's practice, or of the whole platform.
+     *
+     * @return Collection<string, mixed>
+     */
+    private function practice(?int $doctorId): Collection
+    {
+        $prescriptions = fn (): Builder => Prescription::query()->when($doctorId !== null, fn (Builder $query) => $query->where('doctor_id', $doctorId));
+        $written = $prescriptions()->toBase()
+            ->selectRaw('DATE(created_at) as day, COUNT(*) as total')
+            ->groupBy('day')
+            ->orderBy('day')
+            ->pluck('total', 'day')
+            ->map(fn ($total): int => (int) $total);
+
+        $monthly = $written
+            ->groupBy(fn (int $total, string $day): string => substr($day, 0, 7), true)
+            ->map(fn (Collection $days, string $month): array => [
+                'total' => $days->sum(),
+                'month' => Carbon::parse("{$month}-01")->format('F'),
+                'year'  => (int) substr($month, 0, 4),
+            ])
+            ->values();
+
+        $daily = collect(CarbonPeriod::create(now()->subDays(30)->startOfDay(), now()->endOfDay()))
+            ->mapWithKeys(fn ($date): array => [$date->format('Y-m-d') => $written->get($date->format('Y-m-d'), 0)]);
+
+        $today = fn (): Builder => $prescriptions()->whereDate('created_at', today());
+        $visits = fn (): Builder => Appointment::query()->when($doctorId !== null, fn (Builder $query) => $query->where('doctor_id', $doctorId));
+        $visitsToday = fn (): Builder => $visits()->whereDate('appointment_date', today())->where('status', '!=', 'cancelled');
+
+        $prescribed = fn (): Builder => Medicine::query()
+            ->join('prescription_medicines', 'prescription_medicines.medicine_id', '=', 'medicines.id')
+            ->whereIn('prescription_medicines.prescription_id', $prescriptions()->select('id'))
+            ->leftJoin('manufacturers', 'manufacturers.id', '=', 'medicines.manufacturer_id')
+            ->selectRaw('COUNT(prescription_medicines.id) as total_used')
+            ->orderByDesc('total_used')
+            ->limit(10);
+        $numbered = fn (Medicine $item, int $index): array => ['id' => $index + 1, ...$item->only(['brand_name', 'company_name', 'total_used'])];
+
+        return collect([
+            'totalpatients'          => $doctorId === null ? Patient::count() : Patient::query()->treatedBy($doctorId)->count(),
+            'totalprescription'      => $prescriptions()->count(),
+            'todaytotalprescription' => $today()->count(),
+            'todaynewprescriptions'  => $today()->where('is_followup', 0)->count(),
+            'todayoldprescriptions'  => $today()->where('is_followup', 1)->count(),
+            'monthlyPrescribes'      => response()->json($monthly),
+            'toptenmedicines'        => $prescribed()
+                ->addSelect('medicines.brand_name', 'manufacturers.company_name')
+                ->groupBy('medicines.id', 'medicines.brand_name', 'manufacturers.company_name')
+                ->get()->toBase()->map($numbered),
+            'toptencompanies' => $prescribed()
+                ->whereNotNull('manufacturers.id')
+                ->addSelect('manufacturers.company_name')
+                ->groupBy('manufacturers.id', 'manufacturers.company_name')
+                ->get()->toBase()->map($numbered),
+            'appointments' => [
+                'totalappointments'        => $visits()->count(),
+                'todaysappointments'       => $visitsToday()->count(),
+                'todayonlineappointments'  => $visitsToday()->where('appointment_type', 'online')->count(),
+                'todayofflineappointments' => $visitsToday()->where('appointment_type', 'offline')->count(),
+            ],
+            'dailyPrescriptionformattedData' => collect([
+                'dailyPrescriptionlabels'  => $daily->keys()->all(),
+                'dailyPrescriptiondataset' => $daily->values()->all(),
+            ]),
         ]);
     }
 

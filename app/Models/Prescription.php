@@ -37,6 +37,8 @@ class Prescription extends Model
         'footer_info',
         'chamber_logo',
         'signature_path',
+        'doctor_registration_no',
+        'doctor_qualification',
         'language',
     ];
 
@@ -76,6 +78,22 @@ class Prescription extends Model
         ], JSON_UNESCAPED_UNICODE)) === 1;
     }
 
+    /**
+     * The doctor's degrees and BMDC number, unless the chamber's own heading already prints them.
+     *
+     * @return list<string>
+     */
+    public function doctorCredentials(): array
+    {
+        $heading = mb_strtolower(strip_tags($this->header_left.' '.$this->header_right));
+
+        return collect([
+            $this->doctor_qualification,
+            $this->doctor_registration_no ? "BMDC Reg. No. {$this->doctor_registration_no}" : null,
+        ])->filter(fn (?string $line, int $index): bool => filled($line)
+            && ! str_contains($heading, mb_strtolower((string) ($index === 0 ? $this->doctor_qualification : $this->doctor_registration_no))))->values()->all();
+    }
+
     public function patient()
     {
         return $this->belongsTo(Patient::class, 'patient_id', 'id');
@@ -83,7 +101,7 @@ class Prescription extends Model
 
     public function doctor()
     {
-        return $this->belongsTo(User::class, 'doctor_id', 'id');
+        return $this->belongsTo(User::class, 'doctor_id', 'id')->withTrashed();
     }
 
     public function vitals()

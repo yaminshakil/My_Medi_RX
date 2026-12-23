@@ -7,7 +7,12 @@ import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, Flame } from "lucide-react";
 import { useEffect, useState } from "react";
 
-type Day = { day: number; date: string; consistency: number | null };
+type Day = {
+    day: number;
+    date: string;
+    consistency: number | null;
+    status: string;
+};
 
 type DayDose = {
     name: string;
@@ -52,6 +57,12 @@ const LEVELS = [
         bangla: "একটিও না",
     },
 ];
+
+const SKIPPED = {
+    color: "bg-slate-400 text-slate-950",
+    english: "Skipped on purpose",
+    bangla: "ইচ্ছা করে নেওয়া হয়নি",
+};
 
 /** A month of colored days, the current streak, and the doses of a chosen day. */
 export default function AdherenceCalendar({
@@ -219,9 +230,13 @@ export default function AdherenceCalendar({
                         </span>
                     ))}
                     {days.map((day, index) => {
-                        const level = LEVELS.find(
-                            ({ from }) => (day.consistency ?? -1) >= from,
-                        );
+                        const level =
+                            day.status === "skipped"
+                                ? SKIPPED
+                                : LEVELS.find(
+                                      ({ from }) =>
+                                          (day.consistency ?? -1) >= from,
+                                  );
 
                         return (
                             <button
@@ -257,8 +272,11 @@ export default function AdherenceCalendar({
             )}
 
             <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
-                {LEVELS.map((level) => (
-                    <li key={level.from} className="flex items-center gap-1.5">
+                {[...LEVELS, SKIPPED].map((level) => (
+                    <li
+                        key={level.english}
+                        className="flex items-center gap-1.5"
+                    >
                         <span
                             className={cn("size-3 rounded-sm", level.color)}
                             aria-hidden="true"

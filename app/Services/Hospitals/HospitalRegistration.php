@@ -3,8 +3,8 @@
 namespace App\Services\Hospitals;
 
 use App\Models\Hospital;
-use App\Models\User;
 use App\Notifications\HospitalSubmitted;
+use App\Services\Admin\Staff;
 use Illuminate\Support\Facades\Notification;
 
 class HospitalRegistration
@@ -13,7 +13,7 @@ class HospitalRegistration
     public function tellAdmins(Hospital $hospital): void
     {
         Notification::send(
-            User::query()->whereHas('roles', fn ($query) => $query->where('name', 'Admin'))->get(),
+            Staff::whoCan('staff.facilities.verify'),
             new HospitalSubmitted($hospital),
         );
     }

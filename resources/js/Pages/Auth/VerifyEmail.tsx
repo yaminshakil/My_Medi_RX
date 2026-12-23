@@ -1,4 +1,5 @@
 // Components
+import { useText } from "@/lib/bilingual";
 import { Head, useForm } from "@inertiajs/react";
 import { LoaderCircle } from "lucide-react";
 import { FormEventHandler } from "react";
@@ -8,6 +9,7 @@ import { Button } from "@/Components/ui/button";
 import AuthLayout from "@/Layouts/auth-layout";
 
 export default function VerifyEmail({ status }: { status?: string }) {
+    const { t } = useText();
     const { post, processing } = useForm({});
 
     const submit: FormEventHandler = (e) => {
@@ -18,15 +20,20 @@ export default function VerifyEmail({ status }: { status?: string }) {
 
     return (
         <AuthLayout
-            title="Verify email"
-            description="Please verify your email address by clicking on the link we just emailed to you."
+            title={t("Verify email", "ইমেইল যাচাই")}
+            description={t(
+                "Please verify your email address by clicking on the link we just emailed to you.",
+                "আমরা আপনার ইমেইলে একটি লিংক পাঠিয়েছি। সেটিতে চাপ দিয়ে ইমেইল যাচাই করুন।",
+            )}
         >
-            <Head title="Email verification" />
+            <Head title={t("Email verification", "ইমেইল যাচাই")} />
 
             {status === "verification-link-sent" && (
                 <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    A new verification link has been sent to the email address
-                    you provided during registration.
+                    {t(
+                        "A new verification link has been sent to the email address you provided during registration.",
+                        "আপনার ইমেইলে নতুন একটি লিংক পাঠানো হয়েছে।",
+                    )}
                 </div>
             )}
 
@@ -35,7 +42,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
                     {processing && (
                         <LoaderCircle className="h-4 w-4 animate-spin" />
                     )}
-                    Resend verification email
+                    {t("Resend verification email", "আবার লিংক পাঠান")}
                 </Button>
 
                 <TextLink
@@ -43,7 +50,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
                     method="post"
                     className="mx-auto block text-sm"
                 >
-                    Log out
+                    {t("Log out", "লগ আউট")}
                 </TextLink>
             </form>
         </AuthLayout>

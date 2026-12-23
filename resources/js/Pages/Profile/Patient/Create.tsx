@@ -1,16 +1,10 @@
-import AppLayout from '@/Layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import { Head, useForm, usePage } from '@inertiajs/react';
-import { FormEventHandler, useEffect } from 'react';
-import { ToastContainer, toast } from 'react-toastify';
-import From from './Form';
-
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Patient Profile',
-        href: '/pateint/profile',
-    },
-];
+import { useText } from "@/lib/bilingual";
+import AppLayout from "@/Layouts/app-layout";
+import { type BreadcrumbItem } from "@/types";
+import { Head, useForm, usePage } from "@inertiajs/react";
+import { FormEventHandler, useEffect } from "react";
+import { ToastContainer, toast } from "react-toastify";
+import From from "./Form";
 
 type PatientForm = {
     profile_image?: File | null;
@@ -26,23 +20,31 @@ type PatientForm = {
 };
 
 export default function Create() {
+    const { t } = useText();
+    const breadcrumbs: BreadcrumbItem[] = [
+        {
+            title: t("Patient Profile", "রোগীর প্রোফাইল"),
+            href: "/pateint/profile",
+        },
+    ];
+
     const { flash } = usePage().props;
     const { data, setData, post, errors, processing } = useForm<PatientForm>({
-        name: '',
-        phone: '',
-        email: '',
-        date_of_birth: '',
-        address: '',
-        city: '',
-        gender: '',
-        blood_group: '',
+        name: "",
+        phone: "",
+        email: "",
+        date_of_birth: "",
+        address: "",
+        city: "",
+        gender: "",
+        blood_group: "",
         profile_image: null,
-        marital_status: '',
+        marital_status: "",
     });
 
     const handleSubmit: FormEventHandler = (e) => {
         e.preventDefault();
-        post(route('patients.profile.store'), {
+        post(route("patients.profile.store"), {
             onError: (err) => console.log(err),
         });
     };
@@ -58,7 +60,7 @@ export default function Create() {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Patient Profile" />
+            <Head title={t("Patient Profile", "রোগীর প্রোফাইল")} />
             <ToastContainer />
             <div className="flex h-full flex-1 flex-col items-center gap-4 overflow-x-auto rounded-xl p-4">
                 <From
@@ -70,7 +72,7 @@ export default function Create() {
                     initialImage={null}
                     setShowConfirm={null}
                     is_delete={false}
-                    submitTitle="Create"
+                    submitTitle={t("Create", "তৈরি করুন")}
                 />
             </div>
         </AppLayout>

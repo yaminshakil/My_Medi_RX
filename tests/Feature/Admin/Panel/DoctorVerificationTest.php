@@ -107,6 +107,8 @@ class DoctorVerificationTest extends AdminPanelTestCase
         Notification::fake();
         $doctor = $this->doctor('pending');
         $this->actingAs($this->admin);
+        $this->patch(route('admin.doctor-verifications.update', $doctor->doctor->id), ['status' => 'approved'])->assertSessionHasErrors('status');
+        $doctor->doctor->verificationDocuments()->create(['document_type' => 'bmdc_certificate', 'original_name' => 'bmdc.pdf', 'path' => 'x/bmdc.pdf']);
 
         $this->get(route('admin.doctor-verifications.index'))->assertInertia(fn (AssertableInertia $page) => $page->where('doctors.data.0.id', $doctor->doctor->id)->where('waiting.doctors', 1));
         $this->get(route('admin.doctor-verifications.show', $doctor->doctor->id))->assertInertia(fn (AssertableInertia $page) => $page->where('doctor.registration_no', 'A-10001'));

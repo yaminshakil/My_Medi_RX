@@ -14,6 +14,7 @@ class MenstrualCycleLogController extends Controller
     {
         $logs = MenstrualCycleLog::query()
             ->with('profile.user:id,name,email')
+            ->whereHas('profile', fn ($query) => $query->visibleTo($request->user()))
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->string('search')->toString();
 

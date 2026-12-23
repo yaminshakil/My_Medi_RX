@@ -4,8 +4,10 @@ namespace App\Repositories\Eprescriptions;
 
 use App\Interfaces\Eprescriptions\ManufacturerRepositoryInterface;
 use App\Models\Manufacturer;
+use App\Models\Medicine;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 class ManufacturerRepository implements ManufacturerRepositoryInterface
 {
@@ -64,6 +66,11 @@ class ManufacturerRepository implements ManufacturerRepositoryInterface
     {
         $manufacturer = Manufacturer::findOrFail($id);
 
-        return $manufacturer->delete();
+        // Deleting it would take its medicines, and the prescriptions naming them, along.
+        if (Medicine::query()->where('manufacturer_id', $id)->exists()) {
+            throw ValidationException::withMessages(['manufacturer' => 'This manufacturer still has medicines. Move or delete them first.']);
+        }
+
+        return (bool) $manufacturer->delete();
     }
 }

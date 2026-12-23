@@ -1,361 +1,243 @@
-import React, { useEffect, useState } from "react";
+import InputError from "@/Components/input-error";
+import { Field, fieldClass } from "@/Components/patient/ui";
+import { useText } from "@/lib/bilingual";
 import axios from "axios";
+import { useEffect, useState } from "react";
 
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/Components/ui/select";
-import { Label } from "@/Components/ui/label";
+type Option = { id: number; name: string };
 
-type Option = {
-    id: number;
-    name: string;
+export type Assignment = {
+    hospital_id: string;
+    department_id: string;
+    doctor_id: string;
+    shift_id: string;
 };
 
-type Hospital = {
-    id: number;
-    hospital_name: string;
-};
-
-type Shift = {
-    id: number;
+export type ShiftOption = Option & {
     hospital_id: number;
-    name: string;
     start_time: string;
     end_time: string;
     is_active: boolean;
 };
 
-type Props = {
-    hospitals: Hospital[];
-    shifts: Shift[];
-    hospitalId: string;
-    departmentId: string;
-    doctorId: string;
-    shiftId: string;
-    errors: Partial<
-        Record<
-            "hospital_id" | "department_id" | "doctor_id" | "shift_id",
-            string
-        >
-    >;
-    setHospitalId: (value: string) => void;
-    setDepartmentId: (value: string) => void;
-    setDoctorId: (value: string) => void;
-    setShiftId: (value: string) => void;
-};
+const items = (body: Option[] | { data?: Option[] }): Option[] =>
+    Array.isArray(body) ? body : (body.data ?? []);
 
-function getItems<T>(response: unknown): T[] {
-    const result = response as {
-        data?: T[] | { data?: T[] };
-    };
+/** Loads a list again whenever its address changes; no address means an empty list. */
+function useOptions(url: string | null) {
+    const [state, setState] = useState<{
+        options: Option[];
+        loading: boolean;
+        failed: boolean;
+    }>({ options: [], loading: false, failed: false });
 
-    if (Array.isArray(result.data)) return result.data;
-    if (Array.isArray(result.data?.data)) return result.data.data;
+    useEffect(() => {
+        let active = true;
 
-    return [];
+        setState({ options: [], loading: url !== null, failed: false });
+
+        if (url) {
+            axios
+                .get(url)
+                .then(
+                    ({ data }) =>
+                        active &&
+                        setState({
+                            options: items(data),
+                            loading: false,
+                            failed: false,
+                        }),
+                )
+                .catch(
+                    () =>
+                        active &&
+                        setState({
+                            options: [],
+                            loading: false,
+                            failed: true,
+                        }),
+                );
+        }
+
+        return () => {
+            active = false;
+        };
+    }, [url]);
+
+    return state;
 }
 
+/** Hospital, department, doctor and shift. Saved entries stay with their hospital. */
 export default function DoctorAssignmentFields({
     hospitals,
     shifts,
-    hospitalId,
-    departmentId,
-    doctorId,
-    shiftId,
+    value,
     errors,
-    setHospitalId,
-    setDepartmentId,
-    setDoctorId,
-    setShiftId,
-}: Props) {
-    const [departments, setDepartments] = useState<Option[]>([]);
-    const [doctors, setDoctors] = useState<Option[]>([]);
-
-    const [loadingDepartments, setLoadingDepartments] = useState(false);
-    const [loadingDoctors, setLoadingDoctors] = useState(false);
-
-    const [departmentError, setDepartmentError] = useState("");
-    const [doctorError, setDoctorError] = useState("");
-    const availableShifts = shifts.filter(
-        (shift) => shift.hospital_id === Number(hospitalId) && shift.is_active,
+    lockHospital,
+    showShift = true,
+    onChange,
+    onShift,
+}: {
+    hospitals: { id: number; hospital_name: string }[];
+    shifts: ShiftOption[];
+    value: Assignment;
+    errors: Partial<Record<keyof Assignment, string>>;
+    lockHospital: boolean;
+    showShift?: boolean;
+    onChange: (value: Assignment) => void;
+    onShift: (shift: ShiftOption) => void;
+}) {
+    const { t } = useText();
+    const departments = useOptions(
+        value.hospital_id
+            ? `/admin/api/hospitals/${value.hospital_id}/departments`
+            : null,
+    );
+    const doctors = useOptions(
+        value.hospital_id && value.department_id
+            ? `/admin/api/departments/${value.department_id}/doctors?hospital_id=${value.hospital_id}`
+            : null,
+    );
+    const hospitalShifts = shifts.filter(
+        (shift) =>
+            shift.hospital_id === Number(value.hospital_id) &&
+            (shift.is_active || String(shift.id) === value.shift_id),
+    );
+    const loading = t("Loading…", "আনা হচ্ছে…");
+    const choose = t("Choose", "বেছে নিন");
+    const failed = t(
+        "The list could not be loaded. Reload the page.",
+        "তালিকা আনা যায়নি। পেজটি আবার লোড করুন।",
     );
 
-    // Load departments whenever the hospital changes.
-    useEffect(() => {
-        let active = true;
-
-        setDepartments([]);
-        setDoctors([]);
-        setDepartmentError("");
-        setDoctorError("");
-
-        if (!hospitalId) {
-            setLoadingDepartments(false);
-            setLoadingDoctors(false);
-            return;
-        }
-
-        setLoadingDepartments(true);
-
-        axios
-            .get(`/admin/api/hospitals/${hospitalId}/departments`)
-            .then((response) => {
-                if (active) {
-                    setDepartments(getItems<Option>(response.data));
-                }
-            })
-            .catch(() => {
-                if (active) {
-                    setDepartmentError("Unable to load departments.");
-                }
-            })
-            .finally(() => {
-                if (active) setLoadingDepartments(false);
-            });
-
-        return () => {
-            active = false;
-        };
-    }, [hospitalId]);
-
-    // Load only doctors assigned to the selected department.
-    useEffect(() => {
-        let active = true;
-
-        setDoctors([]);
-        setDoctorError("");
-
-        if (!hospitalId || !departmentId) {
-            setLoadingDoctors(false);
-            return;
-        }
-
-        setLoadingDoctors(true);
-
-        axios
-            .get(`/admin/api/departments/${departmentId}/doctors`, {
-                params: { hospital_id: hospitalId },
-            })
-            .then((response) => {
-                if (active) {
-                    setDoctors(getItems<Option>(response.data));
-                }
-            })
-            .catch(() => {
-                if (active) {
-                    setDoctorError("Unable to load department doctors.");
-                }
-            })
-            .finally(() => {
-                if (active) setLoadingDoctors(false);
-            });
-
-        return () => {
-            active = false;
-        };
-    }, [hospitalId, departmentId]);
-
     return (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {/* Hospital */}
-            <div className="space-y-2">
-                <Label>Hospital *</Label>
-
-                <Select
-                    value={hospitalId}
-                    onValueChange={(value) => {
-                        setHospitalId(value);
-                        setDepartmentId("");
-                        setDoctorId("");
-                        setShiftId("");
-                    }}
-                >
-                    <SelectTrigger>
-                        <SelectValue placeholder="Select hospital" />
-                    </SelectTrigger>
-
-                    <SelectContent>
+        <>
+            {hospitals.length > 1 && (
+                <Field label={`${t("Hospital", "হাসপাতাল")} *`}>
+                    <select
+                        className={fieldClass}
+                        required
+                        disabled={lockHospital}
+                        value={value.hospital_id}
+                        onChange={(event) =>
+                            onChange({
+                                hospital_id: event.target.value,
+                                department_id: "",
+                                doctor_id: "",
+                                shift_id: "",
+                            })
+                        }
+                    >
+                        <option value="">{choose}</option>
                         {hospitals.map((hospital) => (
-                            <SelectItem
-                                key={hospital.id}
-                                value={String(hospital.id)}
-                            >
+                            <option key={hospital.id} value={hospital.id}>
                                 {hospital.hospital_name}
-                            </SelectItem>
+                            </option>
                         ))}
-                    </SelectContent>
-                </Select>
-                {errors.hospital_id && (
-                    <p className="text-sm text-destructive">
-                        {errors.hospital_id}
-                    </p>
-                )}
-            </div>
+                    </select>
+                    <InputError message={errors.hospital_id} />
+                </Field>
+            )}
+            <Field label={`${t("Department", "বিভাগ")} *`}>
+                <select
+                    className={fieldClass}
+                    required
+                    disabled={!value.hospital_id || departments.loading}
+                    value={value.department_id}
+                    onChange={(event) =>
+                        onChange({
+                            ...value,
+                            department_id: event.target.value,
+                            doctor_id: "",
+                        })
+                    }
+                >
+                    <option value="">
+                        {departments.loading ? loading : choose}
+                    </option>
+                    {departments.options.map((department) => (
+                        <option key={department.id} value={department.id}>
+                            {department.name}
+                        </option>
+                    ))}
+                </select>
+                <InputError
+                    message={
+                        errors.department_id ??
+                        (departments.failed ? failed : undefined)
+                    }
+                />
+            </Field>
+            <Field label={`${t("Doctor", "ডাক্তার")} *`}>
+                <select
+                    className={fieldClass}
+                    required
+                    disabled={!value.department_id || doctors.loading}
+                    value={value.doctor_id}
+                    onChange={(event) =>
+                        onChange({ ...value, doctor_id: event.target.value })
+                    }
+                >
+                    <option value="">
+                        {doctors.loading ? loading : choose}
+                    </option>
+                    {doctors.options.map((doctor) => (
+                        <option key={doctor.id} value={doctor.id}>
+                            {doctor.name}
+                        </option>
+                    ))}
+                </select>
+                <InputError
+                    message={
+                        errors.doctor_id ??
+                        (doctors.failed ? failed : undefined)
+                    }
+                />
+                {value.department_id !== "" &&
+                    !doctors.loading &&
+                    !doctors.failed &&
+                    doctors.options.length === 0 && (
+                        <span className="text-xs text-muted-foreground">
+                            {t(
+                                "No doctor is in this department yet.",
+                                "এই বিভাগে এখনো কোনো ডাক্তার নেই।",
+                            )}
+                        </span>
+                    )}
+            </Field>
+            {showShift && (
+                <Field label={t("Shift", "শিফট")}>
+                    <select
+                        className={fieldClass}
+                        disabled={!value.hospital_id}
+                        value={value.shift_id}
+                        onChange={(event) => {
+                            const shift = hospitalShifts.find(
+                                (item) =>
+                                    String(item.id) === event.target.value,
+                            );
 
-            {/* Department */}
-            {hospitalId && (
-                <div className="space-y-2">
-                    <Label>Department *</Label>
+                            onChange({
+                                ...value,
+                                shift_id: event.target.value,
+                            });
 
-                    <Select
-                        value={departmentId}
-                        onValueChange={(value) => {
-                            setDepartmentId(value);
-                            setDoctorId("");
-                            setShiftId("");
+                            if (shift) {
+                                onShift(shift);
+                            }
                         }}
-                        disabled={!hospitalId || loadingDepartments}
                     >
-                        <SelectTrigger>
-                            <SelectValue
-                                placeholder={
-                                    !hospitalId
-                                        ? "Select hospital first"
-                                        : loadingDepartments
-                                          ? "Loading departments..."
-                                          : "Select department"
-                                }
-                            />
-                        </SelectTrigger>
-
-                        <SelectContent>
-                            {departments.map((department) => (
-                                <SelectItem
-                                    key={department.id}
-                                    value={String(department.id)}
-                                >
-                                    {department.name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-
-                    {errors.department_id && (
-                        <p className="text-sm text-destructive">
-                            {errors.department_id}
-                        </p>
-                    )}
-
-                    {departmentError && (
-                        <p className="text-sm text-destructive">
-                            {departmentError}
-                        </p>
-                    )}
-
-                    {hospitalId &&
-                        !loadingDepartments &&
-                        !departmentError &&
-                        departments.length === 0 && (
-                            <p className="text-sm text-muted-foreground">
-                                No departments found for this hospital.
-                            </p>
-                        )}
-                </div>
+                        <option value="">{t("No shift", "শিফট নেই")}</option>
+                        {hospitalShifts.map((shift) => (
+                            <option key={shift.id} value={shift.id}>
+                                {shift.name} ({shift.start_time.slice(0, 5)}–
+                                {shift.end_time.slice(0, 5)})
+                            </option>
+                        ))}
+                    </select>
+                    <InputError message={errors.shift_id} />
+                </Field>
             )}
-
-            {/* Doctor */}
-            {departmentId && (
-                <div className="space-y-2">
-                    <Label>Doctor *</Label>
-
-                    <Select
-                        value={doctorId}
-                        onValueChange={setDoctorId}
-                        disabled={
-                            !departmentId ||
-                            loadingDoctors ||
-                            departments.length === 0
-                        }
-                    >
-                        <SelectTrigger>
-                            <SelectValue
-                                placeholder={
-                                    !departmentId
-                                        ? "Select department first"
-                                        : loadingDoctors
-                                          ? "Loading doctors..."
-                                          : "Select doctor"
-                                }
-                            />
-                        </SelectTrigger>
-
-                        <SelectContent>
-                            {doctors.map((doctor) => (
-                                <SelectItem
-                                    key={doctor.id}
-                                    value={String(doctor.id)}
-                                >
-                                    {doctor.name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-
-                    {errors.doctor_id && (
-                        <p className="text-sm text-destructive">
-                            {errors.doctor_id}
-                        </p>
-                    )}
-
-                    {doctorError && (
-                        <p className="text-sm text-destructive">
-                            {doctorError}
-                        </p>
-                    )}
-
-                    {departmentId &&
-                        !loadingDoctors &&
-                        !doctorError &&
-                        doctors.length === 0 && (
-                            <p className="text-sm text-muted-foreground">
-                                No doctors assigned to this department.
-                            </p>
-                        )}
-                </div>
-            )}
-
-            {/* Shift */}
-            {doctorId && (
-                <div className="space-y-2">
-                    <Label>Shift (optional)</Label>
-                    <Select
-                        value={shiftId || "none"}
-                        onValueChange={(value) =>
-                            setShiftId(value === "none" ? "" : value)
-                        }
-                    >
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select shift" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="none">No shift</SelectItem>
-                            {availableShifts.map((shift) => (
-                                <SelectItem
-                                    key={shift.id}
-                                    value={String(shift.id)}
-                                >
-                                    {shift.name} ({shift.start_time}–
-                                    {shift.end_time})
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                    {errors.shift_id && (
-                        <p className="text-sm text-destructive">
-                            {errors.shift_id}
-                        </p>
-                    )}
-                    {availableShifts.length === 0 && (
-                        <p className="text-sm text-muted-foreground">
-                            No active shifts are set up for this hospital.
-                        </p>
-                    )}
-                </div>
-            )}
-        </div>
+        </>
     );
 }

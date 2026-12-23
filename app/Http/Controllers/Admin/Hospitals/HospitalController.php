@@ -30,10 +30,11 @@ class HospitalController extends Controller
             $search = $request->search;
         }
         $perPage = $request->input('per_page', $recordsPerPage); // default 10
-        $hospital = $this->hospitalRepository->getAllHospital($perPage, $search);
+        $hospital = $this->hospitalRepository->getAllHospital($perPage, $search, isActive: $request->filled('status') ? $request->boolean('status') : null);
 
         return Inertia::render('Admin/Hospitals/Main', [
             'hospital' => $hospital,
+            'filters'  => $request->only(['search', 'per_page', 'status']),
             'status'   => session('status'),
         ]);
     }

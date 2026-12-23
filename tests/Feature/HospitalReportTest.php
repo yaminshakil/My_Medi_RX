@@ -255,7 +255,7 @@ class HospitalReportTest extends TestCase
 
         $rows = array_map(
             fn (string $line): array => str_getcsv($line, ',', '"', ''),
-            explode("\n", trim($response->streamedContent()))
+            explode("\n", trim($response->streamedContent(), "\xEF\xBB\xBF\n"))
         );
 
         $this->assertSame(['Hospital report', "'=HYPERLINK(\"http://evil.test\")"], $rows[0]);

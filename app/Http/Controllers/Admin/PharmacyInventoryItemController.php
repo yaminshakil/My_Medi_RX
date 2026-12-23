@@ -62,7 +62,7 @@ class PharmacyInventoryItemController extends Controller
             );
 
         $items = (clone $inventoryQuery)
-            ->with(['pharmacy:id,name', 'batches' => fn ($query) => $query->where('quantity', '>', 0)])
+            ->with(['pharmacy:id,name', 'batches'])
             ->when(
                 $isAdmin && $pharmacyId !== '',
                 fn (Builder $query) => $query->where('pharmacy_id', $filters['pharmacy_id'])
@@ -76,7 +76,7 @@ class PharmacyInventoryItemController extends Controller
                             ->where('name', 'like', "%{$search}%"));
                 });
             })
-            ->when($stockStatus === 'low', fn (Builder $query) => $query->whereColumn('stock_quantity', '<=', 'reorder_level'))
+            ->when($stockStatus === 'low', fn (Builder $query) => $query->lowStock())
             ->when($stockStatus === 'out', fn (Builder $query) => $query->where('stock_quantity', 0))
             ->when($stockStatus === 'expiring', fn (Builder $query) => $query->expiringWithin($expiryDays))
             ->when($stockStatus === 'expired', fn (Builder $query) => $query->expired())
@@ -85,6 +85,10 @@ class PharmacyInventoryItemController extends Controller
             ->paginate($perPage)
             ->withQueryString()
             ->through(fn (PharmacyInventoryItem $item): array => [
+                ...$item->only(['discount_min_quantity']),
+                'discount_starts_on'  => $item->discount_starts_on?->toDateString(),
+                'discount_ends_on'    => $item->discount_ends_on?->toDateString(),
+                'discount_running'    => $item->isDiscountRunning(),
                 'id'                  => $item->id,
                 'pharmacy_id'         => $item->pharmacy_id,
                 'medicine_name'       => $item->medicine_name,
@@ -92,8 +96,8 @@ class PharmacyInventoryItemController extends Controller
                 'strength'            => $item->strength,
                 'dosage_form'         => $item->dosage_form,
                 'manufacturer'        => $item->manufacturer,
-                'batch_count'         => $item->batches->count(),
-                'batch_number'        => $item->batches->count() === 1 ? $item->batches->first()->batch_number : null,
+                'batch_count'         => $item->batches->where('quantity', '>', 0)->count(),
+                'batch_number'        => $this->batchNumber($item),
                 'regular_price'       => $item->regular_price,
                 'discount_percentage' => $item->discount_percentage,
                 'stock_quantity'      => $item->stock_quantity,
@@ -129,7 +133,7 @@ class PharmacyInventoryItemController extends Controller
             'stats' => [
                 'totalItems'        => (clone $inventoryQuery)->count(),
                 'totalUnits'        => (clone $inventoryQuery)->sum('stock_quantity'),
-                'lowStockItems'     => (clone $inventoryQuery)->whereColumn('stock_quantity', '<=', 'reorder_level')->count(),
+                'lowStockItems'     => (clone $inventoryQuery)->lowStock()->count(),
                 'outOfStockItems'   => (clone $inventoryQuery)->where('stock_quantity', 0)->count(),
                 'expiringSoonItems' => (clone $inventoryQuery)->expiringWithin($expiryDays)->count(),
                 'expiredItems'      => (clone $inventoryQuery)->expired()->count(),
@@ -145,8 +149,10 @@ class PharmacyInventoryItemController extends Controller
 
         return Inertia::render('Admin/Inventory/Show', [
             'item' => [
-                ...$inventoryItem->only(['id', 'medicine_name', 'generic_name', 'strength', 'dosage_form', 'manufacturer', 'regular_price', 'discount_percentage', 'stock_quantity', 'reorder_level']),
-                'pharmacy' => $inventoryItem->pharmacy->name,
+                ...$inventoryItem->only(['id', 'medicine_name', 'generic_name', 'strength', 'dosage_form', 'manufacturer', 'regular_price', 'discount_percentage', 'discount_min_quantity', 'stock_quantity', 'reorder_level']),
+                'discount_starts_on' => $inventoryItem->discount_starts_on?->toDateString(),
+                'discount_ends_on'   => $inventoryItem->discount_ends_on?->toDateString(),
+                'pharmacy'           => $inventoryItem->pharmacy->name,
             ],
             'batches' => $inventoryItem->batches()->where('quantity', '>', 0)
                 ->orderByRaw('expiry_date IS NULL')->orderBy('expiry_date')->get()
@@ -187,7 +193,7 @@ class PharmacyInventoryItemController extends Controller
         $this->stock->updateBatch($inventoryItem, $batch, $request->validate([
             'batch_number' => ['nullable', 'string', 'max:100'],
             'expiry_date'  => ['nullable', 'date'],
-        ]));
+        ]), $request->user());
 
         return back()->with('success', 'Batch updated.');
     }
@@ -258,7 +264,7 @@ class PharmacyInventoryItemController extends Controller
             }
 
             // Deleting would erase what was bought from suppliers, returned or written off.
-            if ($lockedItem->movements()->whereNotIn('type', ['opening', 'import', 'correction'])->exists()) {
+            if ($lockedItem->movements()->whereNotIn('type', ['opening', 'import', 'correction', 'batch_edit'])->exists()) {
                 throw ValidationException::withMessages([
                     'inventoryItem' => 'This item cannot be deleted because it has stock history. Set its reorder level to 0 if you no longer sell it.',
                 ]);
@@ -268,6 +274,18 @@ class PharmacyInventoryItemController extends Controller
         });
 
         return to_route('admin.inventory.index')->with('success', 'Inventory item deleted.');
+    }
+
+    /** The one number that can be shown for the medicine: of its only batch, or of the one expected first. */
+    private function batchNumber(PharmacyInventoryItem $item): ?string
+    {
+        $stocked = $item->batches->where('quantity', '>', 0);
+
+        return match ($stocked->count()) {
+            0       => $item->batches->sortBy('id')->last()?->batch_number,
+            1       => $stocked->first()->batch_number,
+            default => null,
+        };
     }
 
     private function authorizeItem(Request $request, PharmacyInventoryItem $item): void

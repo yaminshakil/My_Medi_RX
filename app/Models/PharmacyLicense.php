@@ -22,14 +22,16 @@ class PharmacyLicense extends Model
         'verified_at',
         'verified_by',
         'rejection_reason',
+        'expiry_warned_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'issued_date' => 'date:Y-m-d',
-            'expiry_date' => 'date:Y-m-d',
-            'verified_at' => 'datetime',
+            'issued_date'      => 'date:Y-m-d',
+            'expiry_date'      => 'date:Y-m-d',
+            'verified_at'      => 'datetime',
+            'expiry_warned_at' => 'datetime',
         ];
     }
 
@@ -46,7 +48,7 @@ class PharmacyLicense extends Model
 
     public function verifier(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'verified_by');
+        return $this->belongsTo(User::class, 'verified_by')->withTrashed();
     }
 
     /*
@@ -85,6 +87,15 @@ class PharmacyLicense extends Model
     public function scopeVerified(Builder $query): Builder
     {
         return $query->where('status', 'verified');
+    }
+
+    /** The type is free text in older records and in the phone app. */
+    public function scopeDrug(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $query) => $query
+            ->where('license_type', 'like', '%drug%')
+            ->orWhere('license_type', 'like', '%pharmacy%')
+            ->orWhere('license_type', 'like', '%ড্রাগ%'));
     }
 
     public function scopePending(Builder $query): Builder

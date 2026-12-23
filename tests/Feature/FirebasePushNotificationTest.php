@@ -52,11 +52,11 @@ class FirebasePushNotificationTest extends TestCase
         $this->assertDatabaseCount('firebase_device_tokens', 0);
     }
 
-    public function test_successful_authenticated_api_post_queues_a_contextual_push(): void
+    public function test_a_successful_api_post_is_listed_in_the_app_without_a_push(): void
     {
         Queue::fake([SendFirebasePushNotification::class]);
         $user = User::factory()->create();
-        $deviceToken = FirebaseDeviceToken::create([
+        FirebaseDeviceToken::create([
             'user_id'    => $user->id,
             'token'      => 'firebase-device-token-value',
             'token_hash' => hash('sha256', 'firebase-device-token-value'),
@@ -74,15 +74,7 @@ class FirebasePushNotificationTest extends TestCase
             'notifiable_id'   => $user->id,
             'type'            => ApiPostActionNotification::class,
         ]);
-        Queue::assertPushed(SendFirebasePushNotification::class, function (SendFirebasePushNotification $job) use ($deviceToken): bool {
-            return $job->deviceTokenId === $deviceToken->id
-                && $job->title === 'Action completed'
-                && $job->message === 'The Test Firebase Push action completed successfully.'
-                && $job->data === [
-                    'type'   => 'api_post_action',
-                    'action' => 'Test Firebase Push',
-                ];
-        });
+        Queue::assertNotPushed(SendFirebasePushNotification::class);
 
         $notificationResponse = $this->getJson('/api/v1/notifications');
 

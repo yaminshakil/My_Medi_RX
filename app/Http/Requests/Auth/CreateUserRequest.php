@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\User;
+use App\Rules\FreeMobile;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
@@ -17,6 +18,13 @@ class CreateUserRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('mobile')) {
+            $this->merge(['mobile' => FreeMobile::clean($this->input('mobile'))]);
+        }
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -27,6 +35,7 @@ class CreateUserRequest extends FormRequest
         return [
             'name'                  => 'required|string|max:255',
             'email'                 => 'required|string|lowercase|email|max:255|unique:'.User::class,
+            'mobile'                => ['nullable', 'string', new FreeMobile],
             'password'              => ['required', Password::defaults()],
             'password_confirmation' => ['required_with:password', 'same:password'],
             'roles'                 => 'required|array',

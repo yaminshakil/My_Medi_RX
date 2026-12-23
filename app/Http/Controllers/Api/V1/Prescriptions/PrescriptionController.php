@@ -93,7 +93,7 @@ class PrescriptionController extends Controller
     {
         $prescription = Prescription::findOrFail($id);
         abort_unless(
-            $request->user()->hasRole('Admin') || $this->wrote($request, $prescription),
+            Gate::allows('deletePrescription', [Patient::class, $prescription]),
             403,
             'Only the doctor who wrote this prescription can delete it.'
         );

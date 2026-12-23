@@ -45,8 +45,9 @@ class OpdQueueController extends Controller
             'hospitals' => $request->user()->hasRole('Admin')
                 ? Hospital::query()->orderBy('hospital_name')->get(['id', 'hospital_name'])
                 : [],
-            'today' => today()->toDateString(),
-            'board' => $hospital ? $this->queue->board($hospital, CarbonImmutable::today()) : null,
+            'canExport' => $request->user()->hasAnyRole(['Admin', 'Hospital']),
+            'today'     => today()->toDateString(),
+            'board'     => $hospital ? $this->queue->board($hospital, CarbonImmutable::today()) : null,
         ]);
     }
 

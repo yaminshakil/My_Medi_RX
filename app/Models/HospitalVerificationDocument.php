@@ -41,7 +41,7 @@ class HospitalVerificationDocument extends Model
 
     public function verifier(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'verified_by');
+        return $this->belongsTo(User::class, 'verified_by')->withTrashed();
     }
 
     /** Licences are private: the link checks who is asking. */

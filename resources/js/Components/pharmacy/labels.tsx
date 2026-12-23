@@ -52,7 +52,24 @@ export const MOVEMENTS: Record<string, [string, string]> = {
     supplier_return: ["Returned to supplier", "সরবরাহকারীকে ফেরত"],
     damaged: ["Damaged", "নষ্ট হয়েছে"],
     expired: ["Expired and removed", "মেয়াদ শেষে সরানো"],
+    batch_edit: ["Batch details changed", "ব্যাচের তথ্য বদলানো"],
 };
+
+export const LICENCE_TYPES: [string, string, string][] = [
+    ["drug_license", "Drug licence", "ড্রাগ লাইসেন্স"],
+    ["trade_license", "Trade licence", "ট্রেড লাইসেন্স"],
+    ["other", "Other", "অন্যান্য"],
+];
+
+export function useLicenceType() {
+    const { t } = useText();
+
+    return (value: string | null) => {
+        const known = LICENCE_TYPES.find(([key]) => key === value);
+
+        return known ? t(known[1], known[2]) : (value ?? "");
+    };
+}
 
 export const DOSAGE_FORMS: [string, string, string][] = [
     ["tablet", "Tablet", "ট্যাবলেট"],

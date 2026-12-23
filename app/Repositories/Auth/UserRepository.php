@@ -74,7 +74,7 @@ class UserRepository implements UserRepositoryInterface
         $updateData = [
             'name'  => $data['name'],
             'email' => $data['email'],
-        ] + $this->nameParts($data);
+        ] + (array_key_exists('mobile', $data) ? ['mobile' => $data['mobile']] : []) + $this->nameParts($data);
 
         if (! empty($data['password'])) {
             $updateData['password'] = Hash::make($data['password']);

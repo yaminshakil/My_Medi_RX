@@ -2,13 +2,16 @@
 
 namespace App\Models;
 
+use App\Observers\UserObserver;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
@@ -16,6 +19,7 @@ use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
+#[ObservedBy(UserObserver::class)]
 class User extends Authenticatable implements JWTSubject, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -24,6 +28,13 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
     use HasFactory;
     use HasRoles;
     use Notifiable;
+    use SoftDeletes;
+
+    /** A closed account has no working address any more. */
+    public function routeNotificationForMail(): ?string
+    {
+        return $this->trashed() ? null : $this->email;
+    }
 
     /**
      * The attributes that are mass assignable.
@@ -166,11 +177,22 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
      */
     public function blockedMessage(): ?string
     {
+        $this->reopenAfterSuspension();
+
         return match ($this->currentStatus()) {
             'suspended' => __('auth.suspended'),
             'inactive'  => __('auth.inactive'),
             default     => null,
         };
+    }
+
+    /** Clears a suspension whose time is up, also in the doctor directory. */
+    public function reopenAfterSuspension(): void
+    {
+        if ($this->status === 'suspended' && $this->suspended_until?->isPast()) {
+            $this->update(['status' => 'active', 'suspended_until' => null, 'suspension_reason' => null]);
+            $this->doctor?->update(['active' => true]);
+        }
     }
 
     /** A suspension with an end date is over once that date has passed. */
@@ -240,6 +262,18 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
             'is_department_head',
             'status',
         ])->withTimestamps();
+    }
+
+    /** @return HasOne<HospitalStaff, $this> */
+    public function hospitalStaff(): HasOne
+    {
+        return $this->hasOne(HospitalStaff::class);
+    }
+
+    /** The hospital this account runs, or works for as receptionist or nurse. */
+    public function workplace(): ?Hospital
+    {
+        return $this->hospital ?? $this->hospitalStaff?->hospital;
     }
 
     public function hospital()

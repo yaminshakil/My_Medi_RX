@@ -139,11 +139,14 @@ class PharmacyPanelTest extends TestCase
             ->where('order.medicines.0.name', 'Napa')
             ->where('order.medicines.0.generic', 'Paracetamol')
             ->where('order.medicines.0.dosage', '1+0+1')
+            ->where('order.medicines.0.stock', []));
+
+        $this->patch(route('pharmacy.prescriptions.process', $order))->assertSessionHas('success');
+        $this->get(route('pharmacy.prescriptions.show', $order))->assertInertia(fn (Assert $page) => $page
             ->where('order.medicines.0.stock.0.id', $item->id)
             ->where('order.medicines.0.stock.0.same_strength', true)
             ->where('order.medicines.0.stock.0.available', 20));
 
-        $this->patch(route('pharmacy.prescriptions.process', $order))->assertSessionHas('success');
         $this->patch(route('pharmacy.prescriptions.dispense', $order), ['items' => [['inventory_item_id' => $item->id, 'quantity' => 14]]])
             ->assertSessionHas('success');
 

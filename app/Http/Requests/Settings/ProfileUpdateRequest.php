@@ -3,8 +3,7 @@
 namespace App\Http\Requests\Settings;
 
 use App\Models\User;
-use App\Services\Auth\LoginIdentity;
-use Closure;
+use App\Rules\FreeMobile;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -13,17 +12,7 @@ class ProfileUpdateRequest extends FormRequest
 {
     protected function prepareForValidation(): void
     {
-        if ($this->filled('mobile')) {
-            $this->merge(['mobile' => LoginIdentity::mobile($this->string('mobile')->toString()) ?? $this->input('mobile')]);
-        }
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return ['mobile.regex' => 'Enter an 11-digit mobile number, for example 01712345678.'];
+        $this->merge(['mobile' => FreeMobile::clean($this->input('mobile'))]);
     }
 
     /**
@@ -45,21 +34,7 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
-            'mobile' => [
-                'nullable',
-                'regex:/^01[3-9]\d{8}$/',
-                // Older accounts may hold the same number with the country code.
-                function (string $attribute, mixed $value, Closure $fail): void {
-                    $taken = User::query()
-                        ->whereKeyNot($this->user()->id)
-                        ->whereIn('mobile', [$value, "88{$value}", "+88{$value}"])
-                        ->exists();
-
-                    if ($taken) {
-                        $fail('Another account already uses this mobile number.');
-                    }
-                },
-            ],
+            'mobile'        => ['nullable', new FreeMobile($this->user()->id)],
             'profile_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }

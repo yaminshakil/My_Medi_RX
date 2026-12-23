@@ -244,11 +244,7 @@
             <td>
                 Age:
                 <strong>
-                    @if ($prescription->patient?->date_of_birth)
-                        {{ \Carbon\Carbon::parse($prescription->patient->date_of_birth)->diff(\Carbon\Carbon::now())->format('%y Yrs, %m Mo') }}
-                    @else
-                        -
-                    @endif
+                    {{ $prescription->patient?->age?->format('%y Yrs, %m Mo') ?? '-' }}
                 </strong>
             </td>
             <td>
@@ -466,6 +462,9 @@
         @endif
         <div class="signature-line">
             <strong>{{ $prescription->doctor?->name ?? '-' }}</strong><br>
+            @foreach ($prescription->doctorCredentials() as $line)
+                <span class="small">{{ $line }}</span><br>
+            @endforeach
             <span class="small">Doctor's signature</span>
         </div>
     </div>

@@ -13,6 +13,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 type UserForm = {
     name: string;
     email: string;
+    mobile: string;
     password: string;
     password_confirmation: string;
     roles: [];
@@ -24,6 +25,7 @@ export default function Edit({ user, userRoles, roles }) {
     >({
         name: user.name,
         email: user.email,
+        mobile: user.mobile ?? "",
         password: "",
         password_confirmation: "",
         roles: userRoles || [],

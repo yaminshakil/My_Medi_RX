@@ -83,8 +83,8 @@ export default function DeleteUser() {
                         </DialogTitle>
                         <DialogDescription>
                             {t(
-                                "Once your account is deleted, all of its resources and data will also be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.",
-                                "অ্যাকাউন্ট মুছলে এর সব তথ্যও চিরতরে মুছে যাবে। নিশ্চিত করতে পাসওয়ার্ড দিন।",
+                                "You will not be able to sign in again, and your sign-in details, chats and backups are removed. Prescriptions and other records made by doctors, hospitals or pharmacies stay with them. Enter your password to confirm.",
+                                "আর লগইন করা যাবে না এবং আপনার লগইনের তথ্য, চ্যাট ও ব্যাকআপ মুছে যাবে। ডাক্তার, হাসপাতাল বা ফার্মেসির তৈরি প্রেসক্রিপশন ও রেকর্ড তাঁদের কাছে থেকে যাবে। নিশ্চিত করতে পাসওয়ার্ড দিন।",
                             )}
                         </DialogDescription>
                         <form className="space-y-6" onSubmit={deleteUser}>

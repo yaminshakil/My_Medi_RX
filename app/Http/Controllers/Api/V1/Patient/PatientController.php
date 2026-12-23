@@ -91,7 +91,7 @@ class PatientController extends Controller
     {
         $existingPatient = $this->patients->find($id);
 
-        if ($existingPatient && ! Gate::allows('access', $existingPatient)) {
+        if ($existingPatient && ! Gate::allows('change', $existingPatient)) {
             return ApiResponseService::error('You are not allowed to update this patient.', [], 403);
         }
 
@@ -113,6 +113,16 @@ class PatientController extends Controller
      */
     public function destroy(string $id)
     {
+        $patient = $this->patients->find($id);
+
+        if (! $patient) {
+            return ApiResponseService::error('Patient not found', [], 404);
+        }
+
+        if (! Gate::allows('remove', $patient)) {
+            return ApiResponseService::error('Only an administrator can delete a patient.', [], 403);
+        }
+
         $this->patients->delete($id);
 
         return ApiResponseService::success([], 'Patient Profile deleted successfully!');

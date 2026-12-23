@@ -110,7 +110,7 @@ export default function Index({ hospital }) {
      * Edit
      */
     const handleEdit: FormEventHandler = (item) => {
-        router.get(item.edit_url ?? route("hospital.edit", { id: item.id }));
+        router.get(item.edit_url ?? route("hospital.edit", { id: item.uuid }));
     };
 
     /**

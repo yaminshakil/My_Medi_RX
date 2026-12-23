@@ -39,6 +39,9 @@ type Item = {
     manufacturer: string | null;
     regular_price: string;
     discount_percentage: string;
+    discount_min_quantity: number;
+    discount_starts_on: string | null;
+    discount_ends_on: string | null;
     stock_quantity: number;
     reorder_level: number;
     pharmacy: string;
@@ -71,7 +74,18 @@ export default function Show({
             t("MRP per unit", "প্রতি ইউনিটের এমআরপি"),
             `${currencySymbol}${item.regular_price}`,
         ],
-        [t("Discount", "ছাড়"), `${item.discount_percentage}%`],
+        [
+            t("Discount", "ছাড়"),
+            [
+                `${item.discount_percentage}%`,
+                item.discount_min_quantity > 1 &&
+                    `${t("from", "কমপক্ষে")} ${number(item.discount_min_quantity)} ${t("units", "ইউনিট")}`,
+                (item.discount_starts_on || item.discount_ends_on) &&
+                    `${item.discount_starts_on ? date(item.discount_starts_on) : "…"} – ${item.discount_ends_on ? date(item.discount_ends_on) : "…"}`,
+            ]
+                .filter(Boolean)
+                .join(" · "),
+        ],
         [t("In stock", "স্টকে আছে"), number(item.stock_quantity)],
         [t("Low-stock level", "কম স্টকের সীমা"), number(item.reorder_level)],
     ];

@@ -247,7 +247,7 @@ class DoctorPanelTest extends TestCase
     {
         return [
             'patient_id'     => $patient->id,
-            'appointment_id' => ($patient->appointment ?? Appointment::factory()->create(['patient_id' => $patient->id]))->id,
+            'appointment_id' => ($patient->appointment ?? Appointment::factory()->create(['patient_id' => $patient->id, 'doctor_id' => $this->doctor->id]))->id,
             'followup_date'  => now()->addWeek()->toDateString(),
             'status'         => 'issued',
             'symptoms'       => [['name' => 'Fever']],

@@ -1,3 +1,4 @@
+import ExportButtons from "@/Components/hospital/export-buttons";
 import Panel from "@/Components/dashboard/Panel";
 import { Banner } from "@/Components/hospital/FlashBanner";
 import StatCard from "@/Components/dashboard/StatCard";
@@ -70,6 +71,7 @@ type Board = {
 };
 
 type PatientMatch = {
+    uuid: string;
     id: number;
     name: string;
     patient_number: string;
@@ -79,6 +81,7 @@ type PatientMatch = {
 type Props = {
     hospital: { id: number; hospital_name: string } | null;
     hospitals: { id: number; hospital_name: string }[];
+    canExport: boolean;
     today: string;
     board: Board | null;
 };
@@ -91,7 +94,13 @@ type PageProps = {
 const minutes = (value: number | null) =>
     value === null ? "—" : `${value} min`;
 
-export default function OpdQueue({ hospital, hospitals, today, board }: Props) {
+export default function OpdQueue({
+    hospital,
+    hospitals,
+    canExport,
+    today,
+    board,
+}: Props) {
     const { errors, flash } = usePage().props as unknown as PageProps;
     const hospitalId = hospitals.length > 0 && hospital ? hospital.id : null;
     const hospitalQuery = hospitalId ? { hospital_id: hospitalId } : {};
@@ -158,6 +167,13 @@ export default function OpdQueue({ hospital, hospitals, today, board }: Props) {
                                     </option>
                                 ))}
                             </select>
+                        )}
+                        {hospital && canExport && (
+                            <ExportButtons
+                                list="queue"
+                                hospitalId={hospital.id}
+                                from={today}
+                            />
                         )}
                         {hospital && (
                             <Button asChild variant="outline">

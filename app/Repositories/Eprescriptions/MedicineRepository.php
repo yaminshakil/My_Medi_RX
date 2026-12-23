@@ -5,6 +5,7 @@ namespace App\Repositories\Eprescriptions;
 use App\Interfaces\Eprescriptions\MedicineRepositoryInterface;
 use App\Models\Manufacturer;
 use App\Models\Medicine;
+use App\Models\PrescriptionMedicine;
 use Illuminate\Support\Facades\Auth;
 
 class MedicineRepository implements MedicineRepositoryInterface
@@ -73,7 +74,10 @@ class MedicineRepository implements MedicineRepositoryInterface
             return false;
         }
 
-        return $medicine->delete();
+        // Prescriptions keep naming it, so a prescribed medicine only leaves the search list.
+        return PrescriptionMedicine::query()->where('medicine_id', $id)->exists()
+            ? $medicine->update(['is_active' => 0])
+            : (bool) $medicine->delete();
     }
 
     public function getManufacturer()

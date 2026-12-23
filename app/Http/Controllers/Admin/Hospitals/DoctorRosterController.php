@@ -7,15 +7,20 @@ use App\Http\Requests\Hospital\DoctorAvailabilityRequest;
 use App\Http\Requests\Hospital\DoctorLeaveRequest;
 use App\Http\Requests\Hospital\DoctorRosterRequest;
 use App\Http\Requests\Hospital\DoctorShiftRequest;
+use App\Models\Appointment;
 use App\Models\Department;
 use App\Models\DoctorAvailability;
+use App\Models\DoctorChamber;
 use App\Models\DoctorLeave;
 use App\Models\DoctorRoster;
 use App\Models\DoctorShift;
 use App\Models\Hospital;
 use App\Models\User;
+use App\Services\Hospitals\ShiftTimes;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -62,7 +67,7 @@ class DoctorRosterController extends Controller
     {
         $department = Department::query()->whereKey($departmentId)
             ->where('hospital_id', $hospitalId)->first();
-        abort_unless($department, 422, 'Department does not belong to this hospital.');
+        $this->require($department !== null, 'Department does not belong to this hospital.');
 
         // The current staff-mapping feature uses a department-doctor pivot.
         // Confirm the relationship name in your Department model; change doctors() if needed.
@@ -70,7 +75,7 @@ class DoctorRosterController extends Controller
             ? $department->doctors()->where('users.id', $doctorId)->exists()
             : User::query()->whereKey($doctorId)->exists();
 
-        abort_unless($assigned, 422, 'Doctor is not assigned to the selected department.');
+        $this->require($assigned, 'Doctor is not assigned to the selected department.');
     }
 
     public function index(Request $request): Response
@@ -96,7 +101,8 @@ class DoctorRosterController extends Controller
                 ->orderByDesc('roster_date')->paginate(15, ['*'], 'roster_page')->withQueryString(),
             'leaves' => DoctorLeave::query()->with(['doctor:id,name', 'approver:id,name'])
                 ->when($hospitalId !== null, fn ($q) => $q->where('hospital_id', $hospitalId))
-                ->orderByDesc('start_date')->paginate(15, ['*'], 'leave_page')->withQueryString(),
+                ->orderByDesc('start_date')->paginate(15, ['*'], 'leave_page')->withQueryString()
+                ->through(fn (DoctorLeave $leave): DoctorLeave => $leave->setAttribute('booked', $leave->status === 'pending' ? $this->bookedDuring($leave) : 0)),
             'filters'   => ['hospital_id' => $hospitalId ?: null],
             'days'      => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
             'hospitals' => Hospital::query()
@@ -119,7 +125,7 @@ class DoctorRosterController extends Controller
     public function updateShift(DoctorShiftRequest $request, DoctorShift $shift): RedirectResponse
     {
         $this->assertHospitalAccess($request, (int) $shift->hospital_id);
-        abort_unless((int) $request->validated()['hospital_id'] === (int) $shift->hospital_id, 422, 'Hospital cannot be changed.');
+        $this->require((int) $request->validated()['hospital_id'] === (int) $shift->hospital_id, 'Hospital cannot be changed.');
         $shift->update($request->validated());
 
         return back()->with('success', 'Shift updated successfully.');
@@ -129,7 +135,7 @@ class DoctorRosterController extends Controller
     {
         abort_unless($request->user()?->can('manage doctor shifts'), 403);
         $this->assertHospitalAccess($request, (int) $shift->hospital_id);
-        abort_if($shift->availabilities()->exists() || $shift->rosters()->exists(), 422, 'Remove shift assignments before deleting this shift.');
+        $this->require(! ($shift->availabilities()->exists() || $shift->rosters()->exists()), 'Remove shift assignments before deleting this shift.');
         $shift->delete();
 
         return back()->with('success', 'Shift deleted.');
@@ -151,7 +157,7 @@ class DoctorRosterController extends Controller
     {
         $data = $request->validated();
         $this->assertHospitalAccess($request, (int) $availability->hospital_id);
-        abort_unless((int) $data['hospital_id'] === (int) $availability->hospital_id, 422, 'Hospital cannot be changed.');
+        $this->require((int) $data['hospital_id'] === (int) $availability->hospital_id, 'Hospital cannot be changed.');
         $this->assertDoctorDepartment((int) $data['hospital_id'], (int) $data['department_id'], (int) $data['doctor_id']);
         $this->assertShiftHospital($data['shift_id'] ?? null, (int) $data['hospital_id']);
         $this->assertAvailabilityNoOverlap($data, $availability->id);
@@ -185,7 +191,7 @@ class DoctorRosterController extends Controller
     {
         $data = $request->validated();
         $this->assertHospitalAccess($request, (int) $roster->hospital_id);
-        abort_unless((int) $data['hospital_id'] === (int) $roster->hospital_id, 422, 'Hospital cannot be changed.');
+        $this->require((int) $data['hospital_id'] === (int) $roster->hospital_id, 'Hospital cannot be changed.');
         $this->assertDoctorDepartment((int) $data['hospital_id'], (int) $data['department_id'], (int) $data['doctor_id']);
         $this->assertShiftHospital($data['shift_id'] ?? null, (int) $data['hospital_id']);
         $this->assertRosterAvailable($data, $roster->id);
@@ -207,12 +213,11 @@ class DoctorRosterController extends Controller
     {
         $data = $request->validated();
         $this->assertHospitalAccess($request, (int) $data['hospital_id']);
-        abort_unless(
+        $this->require(
             Department::query()
                 ->where('hospital_id', $data['hospital_id'])
                 ->whereHas('doctors', fn ($q) => $q->where('users.id', $data['doctor_id']))
                 ->exists(),
-            422,
             'Doctor is not assigned to a department of this hospital.',
         );
         $data['status'] = 'pending';
@@ -240,6 +245,12 @@ class DoctorRosterController extends Controller
             throw ValidationException::withMessages(['leave' => 'This leave overlaps a scheduled duty. Reassign or cancel that duty first.']);
         }
 
+        $booked = $this->bookedDuring($leave);
+
+        if ($booked > 0 && ! $request->boolean('confirmed')) {
+            throw ValidationException::withMessages(['leave' => "{$booked} booked ".Str::plural('appointment', $booked).' fall in this leave. Move or cancel them, or confirm that you approve anyway.']);
+        }
+
         $leave->update([
             'status'      => 'approved',
             'approved_by' => $request->user()->id,
@@ -253,7 +264,7 @@ class DoctorRosterController extends Controller
     {
         abort_unless($request->user()?->can('approve doctor leaves'), 403);
         $this->assertHospitalAccess($request, (int) $leave->hospital_id);
-        abort_unless($leave->status === 'pending', 422, 'Only pending leave requests can be rejected.');
+        $this->require($leave->status === 'pending', 'Only pending leave requests can be rejected.');
         $leave->update([
             'status'      => 'rejected',
             'approved_by' => $request->user()->id,
@@ -264,24 +275,46 @@ class DoctorRosterController extends Controller
         return back()->with('success', 'Leave rejected.');
     }
 
+    /** A refused action is explained on the page itself. */
+    private function require(bool $isFine, string $message): void
+    {
+        if (! $isFine) {
+            throw ValidationException::withMessages(['roster' => $message]);
+        }
+    }
+
+    /** Patients already booked with the doctor at this hospital while they would be away. */
+    private function bookedDuring(DoctorLeave $leave): int
+    {
+        return Appointment::query()
+            ->whereIn('chamber_id', DoctorChamber::query()->where('hospital_id', $leave->hospital_id)->where('doctor_id', $leave->doctor_id)->select('id'))
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->whereDate('appointment_date', '>=', max($leave->start_date->toDateString(), today()->toDateString()))
+            ->whereDate('appointment_date', '<=', $leave->end_date->toDateString())
+            ->when($leave->start_time, fn ($query) => $query->whereTime('appointment_time', '>=', $leave->start_time)->whereTime('appointment_time', '<', $leave->end_time))
+            ->count();
+    }
+
     private function assertShiftHospital(?int $shiftId, int $hospitalId): void
     {
         if (! $shiftId) {
             return;
         }
-        abort_unless(DoctorShift::whereKey($shiftId)->where('hospital_id', $hospitalId)->exists(), 422, 'Shift does not belong to this hospital.');
+        $this->require(DoctorShift::whereKey($shiftId)->where('hospital_id', $hospitalId)->exists(), 'Shift does not belong to this hospital.');
     }
 
     private function assertAvailabilityNoOverlap(array $data, ?int $ignoreId = null): void
     {
+        $new = ['day' => (int) $data['day_of_week'], 'start' => $data['start_time'], 'end' => $data['end_time']];
         $overlap = DoctorAvailability::where('hospital_id', $data['hospital_id'])
             ->where('doctor_id', $data['doctor_id'])
-            ->where('day_of_week', $data['day_of_week'])
             ->where('is_available', true)
-            ->where('start_time', '<', $data['end_time'])
-            ->where('end_time', '>', $data['start_time'])
             ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
-            ->exists();
+            ->get()
+            // Saturday night runs into Sunday, so the week is compared with the one before and after it.
+            ->contains(fn (DoctorAvailability $hours): bool => collect([-7, 0, 7])->contains(fn (int $week): bool => ShiftTimes::overlap($new, [
+                'day' => $hours->day_of_week + $week, 'start' => $hours->start_time, 'end' => $hours->end_time,
+            ])));
 
         if ($data['is_available'] && $overlap) {
             throw ValidationException::withMessages(['start_time' => 'This time overlaps another weekly availability entry.']);
@@ -294,14 +327,18 @@ class DoctorRosterController extends Controller
             return;
         }
 
+        $day = CarbonImmutable::parse($data['roster_date'])->startOfDay();
+        $new = ['day' => 0, 'start' => $data['start_time'], 'end' => $data['end_time']];
         $roster = DoctorRoster::where('hospital_id', $data['hospital_id'])
             ->where('doctor_id', $data['doctor_id'])
-            ->whereDate('roster_date', $data['roster_date'])
+            ->whereDate('roster_date', '>=', $day->subDay()->toDateString())
+            ->whereDate('roster_date', '<=', $day->addDay()->toDateString())
             ->where('status', 'scheduled')
-            ->where('start_time', '<', $data['end_time'])
-            ->where('end_time', '>', $data['start_time'])
             ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
-            ->exists();
+            ->get()
+            ->contains(fn (DoctorRoster $duty): bool => ShiftTimes::overlap($new, [
+                'day' => (int) $day->diffInDays($duty->roster_date->startOfDay(), false), 'start' => $duty->start_time, 'end' => $duty->end_time,
+            ]));
 
         $leave = DoctorLeave::where('hospital_id', $data['hospital_id'])
             ->where('doctor_id', $data['doctor_id'])

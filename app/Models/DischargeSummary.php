@@ -91,7 +91,7 @@ class DischargeSummary extends Model
 
     public function doctor(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'doctor_id');
+        return $this->belongsTo(User::class, 'doctor_id')->withTrashed();
     }
 
     public function department(): BelongsTo
@@ -101,7 +101,7 @@ class DischargeSummary extends Model
 
     public function finalizer(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'finalized_by');
+        return $this->belongsTo(User::class, 'finalized_by')->withTrashed();
     }
 
     public function isFinalized(): bool

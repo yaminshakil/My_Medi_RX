@@ -42,12 +42,13 @@ Route::prefix('admin')->middleware(['auth', 'verified', 'role.redirect:Admin,Doc
         ->where(['id' => '[0-9]+', 'format' => 'csv|pdf'])
         ->middleware('permission:users.menu')
         ->name('users.analytics.export');
-    Route::resource('users', UserController::class)->except(['index', 'show'])->middleware('permission:users.menu');
-    Route::resource('users', UserController::class)->only(['index', 'show'])->middleware('permission:users.menu|staff.users.view');
+    Route::resource('users', UserController::class)->only(['create', 'store'])->middleware('permission:users.menu');
+    Route::resource('users', UserController::class)->only(['edit', 'update', 'destroy'])->middleware('permission:users.menu|staff.users.manage');
+    Route::resource('users', UserController::class)->only(['index', 'show'])->middleware('permission:users.menu|staff.users.view|staff.users.manage');
 
-    Route::resource('roles', RoleController::class)->middleware('permission:roles.menu');
+    Route::resource('roles', RoleController::class)->except(['show'])->middleware('permission:roles.menu');
 
-    Route::resource('permissions', PermissionController::class)->middleware('permission:permissions.menu');
+    Route::resource('permissions', PermissionController::class)->except(['show'])->middleware('permission:permissions.menu');
 
     Route::post('/notifications/{notification}/read', function ($id) {
         $notification = auth()->user()
@@ -78,7 +79,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(
             Route::get('/', 'index')->name('index');
             Route::post('scan', 'scan')->middleware('throttle:6,1')->name('scan');
             Route::get('{prescription:id}', 'show')->whereNumber('prescription')->withTrashed()->name('show');
-            Route::post('{prescription:id}/flags', 'flag')->whereNumber('prescription')->name('flag');
+            Route::post('{prescription:id}/flags', 'flag')->whereNumber('prescription')->withTrashed()->name('flag');
             Route::patch('flags/{flag}', 'review')->whereNumber('flag')->name('review');
         });
 
@@ -169,7 +170,7 @@ Route::middleware(['auth', 'verified', 'role.redirect:Admin,Pharmacy'])
     });
 
 Route::middleware(['auth', 'role.redirect:Admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::resource('reviews', AdminReviewController::class);
+    Route::resource('reviews', AdminReviewController::class)->except(['show']);
     Route::patch('reviews/{review}/toggle-approved', [AdminReviewController::class, 'toggleApproved'])
         ->name('reviews.toggle-approved');
 });

@@ -54,7 +54,7 @@ Route::prefix('admin')->middleware(['web', 'profile.exists', 'auth', 'role.redir
 Route::prefix('admin')->middleware(['web', 'profile.exists', 'auth', 'role.redirect:Admin,Doctor'])->group(function () {
     Route::resource('doctors', ManageDoctorController::class)->only(['destroy']);
 
-    Route::resource('medical-specialties', MedicalSpecialtyController::class);
+    Route::resource('medical-specialties', MedicalSpecialtyController::class)->except(['show']);
 });
 
 Route::prefix('doctor')->name('doctor.')->middleware(['web', 'auth', 'verified', 'role.redirect:Doctor'])->group(function () {

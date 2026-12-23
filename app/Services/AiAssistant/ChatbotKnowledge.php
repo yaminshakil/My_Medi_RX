@@ -114,6 +114,14 @@ class ChatbotKnowledge
         return implode("\n\n", $parts);
     }
 
+    /** Whether patients can ask anything: by an AI provider or from the clinic's own texts. */
+    public function isAvailable(): bool
+    {
+        return $this->behaviour()['enabled'] && (filled(config('openai.api_key'))
+            || AiKnowledgeEntry::query()->where('is_active', true)->exists()
+            || AiSymptomRule::query()->where('is_active', true)->exists());
+    }
+
     /** An answer from the knowledge base alone, or null when nothing in it fits. */
     public function answer(string $message): ?string
     {

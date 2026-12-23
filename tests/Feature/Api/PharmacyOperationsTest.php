@@ -209,6 +209,10 @@ class PharmacyOperationsTest extends TestCase
         $prescription = $this->createPrescription($patientUser);
         $order = $this->sharePrescription($patientUser, $prescription, $pharmacy);
         $inventoryItem = $this->createInventoryItem($pharmacy, 12, 2);
+        $items = ['items' => [['inventory_item_id' => $inventoryItem->id, 'quantity' => 4]]];
+
+        $this->actingAs($pharmacyOwner, 'api')->patchJson("/api/v1/pharmacies/prescriptions/{$order->id}/dispense", $items)->assertStatus(409);
+        $this->patchJson("/api/v1/pharmacies/prescriptions/{$order->id}/process")->assertOk();
 
         $response = $this->actingAs($pharmacyOwner, 'api')
             ->patchJson("/api/v1/pharmacies/prescriptions/{$order->id}/dispense", [
@@ -264,6 +268,7 @@ class PharmacyOperationsTest extends TestCase
             ->assertJsonPath('data.discount_percentage', '10.00');
         $inventoryItemId = $inventoryResponse->json('data.id');
 
+        $this->patchJson("/api/v1/pharmacies/prescriptions/{$order->id}/process")->assertOk();
         $dispenseResponse = $this->actingAs($pharmacyOwner, 'api')
             ->patchJson("/api/v1/pharmacies/prescriptions/{$order->id}/dispense", [
                 'items' => [

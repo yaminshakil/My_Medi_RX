@@ -1,9 +1,9 @@
 <?php
 
 use App\Http\Controllers\Admin\SubscriptionPlanController;
+use App\Http\Controllers\AppLinkController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\LocationController;
-use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SeederController;
 use App\Http\Controllers\SslCommerzController;
 use App\Http\Controllers\SubscriptionController;
@@ -101,7 +101,6 @@ Route::get('/run-seeder', [SeederController::class, 'runSeeder'])
 
 Route::prefix('admin')->middleware(['auth', 'verified', 'profile.exists'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('user/profile', [ProfileController::class, 'index'])->name('user.profile');
 });
 
 Route::get('/divisions', [LocationController::class, 'getDivisions']);
@@ -163,3 +162,7 @@ require __DIR__.'/prescription.php';
 require __DIR__.'/hospital.php';
 require __DIR__.'/pharmacy.php';
 require __DIR__.'/admin.php';
+
+// Tells phones that the published app belongs to this website, so it may use the same fingerprints.
+Route::get('/.well-known/assetlinks.json', AppLinkController::class)->name('app-links.android');
+Route::get('/.well-known/apple-app-site-association', AppLinkController::class)->name('app-links.ios');

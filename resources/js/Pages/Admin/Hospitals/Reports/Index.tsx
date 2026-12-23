@@ -84,6 +84,7 @@ type Report = {
     summary: Outcomes & {
         unique_patients: number;
         new_patients: number;
+        walk_ins: number;
         cancellation_rate: number | null;
         no_show_rate: number | null;
     };
@@ -345,6 +346,7 @@ export default function HospitalReports({
                                 value={report.summary.completed}
                                 icon={CalendarCheck2}
                                 tone="emerald"
+                                hint={`${report.summary.walk_ins} walk-ins without an appointment`}
                             />
                             <StatCard
                                 label="Unique patients"
@@ -595,12 +597,14 @@ export default function HospitalReports({
                         </Panel>
 
                         <p className="text-xs text-muted-foreground">
-                            A visit is a completed appointment. Fulfilment rate
-                            = completed ÷ (completed + cancelled + no-shows);
-                            appointments still pending or confirmed are left
-                            out. An appointment counts toward the department the
-                            doctor was rostered in that day, otherwise the
-                            doctor's first department at this hospital.
+                            A visit is a completed appointment, or a walk-in the
+                            doctor has seen. Fulfilment rate = completed
+                            appointments ÷ (completed + cancelled + no-shows),
+                            without walk-ins; appointments still pending or
+                            confirmed are left out. An appointment counts toward
+                            the department the doctor was rostered in that day,
+                            otherwise the doctor's first department at this
+                            hospital.
                         </p>
                     </>
                 )}

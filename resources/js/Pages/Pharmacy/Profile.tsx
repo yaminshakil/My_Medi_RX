@@ -8,7 +8,11 @@ import {
     Panel,
     fieldClass,
 } from "@/Components/patient/ui";
-import { StatusTag } from "@/Components/pharmacy/labels";
+import {
+    LICENCE_TYPES,
+    useLicenceType,
+    StatusTag,
+} from "@/Components/pharmacy/labels";
 import { Button } from "@/Components/ui/button";
 import AppLayout from "@/Layouts/app-layout";
 import { today, useText } from "@/lib/bilingual";
@@ -340,18 +344,21 @@ function LicenseForm() {
                 <InputError message={errors.license_number} />
             </Field>
             <Field label={t("Licence type", "লাইসেন্সের ধরন")}>
-                <input
+                <select
                     required
                     className={fieldClass}
                     value={data.license_type}
                     onChange={(event) =>
                         setData("license_type", event.target.value)
                     }
-                    placeholder={t(
-                        "Drug licence, trade licence…",
-                        "ড্রাগ লাইসেন্স, ট্রেড লাইসেন্স…",
-                    )}
-                />
+                >
+                    <option value="">{t("Choose…", "বেছে নিন…")}</option>
+                    {LICENCE_TYPES.map(([value, english, bangla]) => (
+                        <option key={value} value={value}>
+                            {t(english, bangla)}
+                        </option>
+                    ))}
+                </select>
                 <InputError message={errors.license_type} />
             </Field>
             <Field label={t("Issued on", "ইস্যুর তারিখ")}>
@@ -549,6 +556,7 @@ export default function Profile({
     pharmacists: Pharmacist[];
 }) {
     const { t, date } = useText();
+    const licenceType = useLicenceType();
     const title = t("Pharmacy profile", "ফার্মেসির প্রোফাইল");
     const steps: [string, boolean][] = [
         [t("Pharmacy details", "ফার্মেসির তথ্য"), pharmacy !== null],
@@ -626,7 +634,9 @@ export default function Profile({
                                             key={license.id}
                                             title={license.license_number}
                                             details={[
-                                                license.license_type,
+                                                licenceType(
+                                                    license.license_type,
+                                                ),
                                                 license.expiry_date &&
                                                     `${t("Valid until", "মেয়াদ")} ${date(license.expiry_date)}`,
                                             ]

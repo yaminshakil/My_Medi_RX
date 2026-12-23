@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Doctor;
 use App\Http\Controllers\Controller;
 use App\Models\Doctor;
 use App\Models\DoctorVerificationDocument;
-use App\Models\User;
 use App\Notifications\PharmacyNotice;
+use App\Services\Admin\Staff;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
@@ -62,7 +62,7 @@ class VerificationController extends Controller
 
         if (! $doctor->isApproved()) {
             Notification::send(
-                User::query()->whereHas('roles', fn ($query) => $query->where('name', 'Admin'))->get(),
+                Staff::whoCan('staff.doctors.verify'),
                 new PharmacyNotice('doctor_documents', 'A doctor is waiting for approval', "{$request->user()->name} sent a document to be checked.", route('admin.doctor-verifications.show', $doctor->id, false)),
             );
         }

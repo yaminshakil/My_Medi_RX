@@ -7,7 +7,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 interface PatientRepositoryInterface
 {
-    public function all($search, $sortBy, $sortDirection, $perPage): LengthAwarePaginator;
+    public function all($search, $sortBy, $sortDirection, $perPage, array $filters = []): LengthAwarePaginator;
 
     public function find(int $id): ?Patient;
 

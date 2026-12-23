@@ -13,12 +13,20 @@ class SavePharmacyRequest extends FormRequest
     }
 
     /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return ['user_id.unique' => 'This owner already has a pharmacy. Each owner account can have only one.'];
+    }
+
+    /**
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
         return [
-            'user_id'                => ['required', 'integer', Rule::exists('users', 'id')],
+            'user_id'                => ['required', 'integer', Rule::exists('users', 'id'), Rule::unique('pharmacies', 'user_id')->ignore($this->route('pharmacy'))],
             'name'                   => ['required', 'string', 'max:255'],
             'phone'                  => ['nullable', 'string', 'max:30'],
             'email'                  => ['nullable', 'email', 'max:255'],

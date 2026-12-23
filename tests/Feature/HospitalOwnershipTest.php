@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Department;
+use App\Models\DoctorChamber;
 use App\Models\DoctorLeave;
 use App\Models\DoctorRoster;
 use App\Models\Hospital;
@@ -116,6 +117,7 @@ class HospitalOwnershipTest extends TestCase
         $department = Department::factory()->for($this->hospital)->create();
         $patient = $this->userWithRole('Patient');
         $doctor = $this->userWithRole('Doctor');
+        DoctorChamber::factory()->for($this->hospital)->create(['doctor_id' => $doctor->id]);
         $assignment = ['room_number' => '204', 'extension_number' => '1204', 'is_department_head' => false, 'status' => true];
 
         $this->actingAs($this->owner)
@@ -176,7 +178,7 @@ class HospitalOwnershipTest extends TestCase
                 'end_date'    => '2026-12-21',
                 'leave_type'  => 'sick',
             ])
-            ->assertStatus(422);
+            ->assertSessionHasErrors('roster');
 
         $this->assertSame(0, DoctorLeave::query()->count());
     }

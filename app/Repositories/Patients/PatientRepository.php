@@ -22,7 +22,7 @@ class PatientRepository implements PatientRepositoryInterface
         $this->user = Auth::user();
     }
 
-    public function all($search, $sortBy, $sortDirection, $perPage): LengthAwarePaginator
+    public function all($search, $sortBy, $sortDirection, $perPage, array $filters = []): LengthAwarePaginator
     {
         $patients = Patient::query()
         // Eager load relations to avoid N+1 queries
@@ -49,6 +49,10 @@ class PatientRepository implements PatientRepositoryInterface
                     ->orWhere('address', 'like', "%{$search}%")
                     ->orWhere('city', 'like', "%{$search}%")
             );
+        }
+
+        foreach (['gender', 'blood_group'] as $field) {
+            $patients->when($filters[$field] ?? null, fn ($query, $value) => $query->where($field, $value));
         }
 
         if (in_array($sortBy, ['patient_number', 'name', 'phone', 'gender', 'address', 'city', 'created_at'])) {
@@ -94,7 +98,7 @@ class PatientRepository implements PatientRepositoryInterface
         if (isset($data['profile_image'])) {
             // Delete old image if exists
             if ($patient->profile_image) {
-                Storage::disk('public')->delete($this->user->profile_image->path);
+                Storage::disk('public')->delete($patient->profile_image->path);
                 $patient->profile_image()->delete();
             }
 

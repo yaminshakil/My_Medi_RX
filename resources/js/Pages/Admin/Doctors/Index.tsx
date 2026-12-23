@@ -1,5 +1,6 @@
 import { StatusTag } from "@/Components/admin/ui";
 import { ConfirmDialog } from "@/Components/ConfirmDialog";
+import FilterSelect from "@/Components/filter-select";
 import PageHeader from "@/Components/PageHeader";
 import { Pagination } from "@/Components/pagination";
 import Table from "@/Components/Table";
@@ -19,7 +20,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-export default function Index({ doctors, canManage }) {
+export default function Index({ doctors, canManage, specialties = [] }) {
     const { t, number } = useText();
     const { flash, filters } = usePage().props;
     const [showConfirm, setShowConfirm] = useState(false);
@@ -32,14 +33,18 @@ export default function Index({ doctors, canManage }) {
         search: filters?.search || "",
     });
 
+    const handleFilter = (change) => {
+        router.get(
+            route("doctors.index"),
+            { ...filters, ...change },
+            { preserveState: true, preserveScroll: true },
+        );
+    };
+
     const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         setData("search", value);
-        const queryString = value ? { search: value } : {};
-        router.get(route("doctors.index"), queryString, {
-            preserveState: true,
-            preserveScroll: true,
-        });
+        handleFilter({ search: value });
     };
 
     const handleReset = () => {
@@ -159,6 +164,50 @@ export default function Index({ doctors, canManage }) {
                     handleCreate={handleCreate}
                     canCreate={canCreate}
                 />
+                <div className="flex flex-wrap gap-4">
+                    <FilterSelect
+                        label={t("Approval", "অনুমোদন")}
+                        value={filters.approval ?? ""}
+                        onChange={(approval) => handleFilter({ approval })}
+                        options={[
+                            { value: "", label: t("All", "সব") },
+                            {
+                                value: "pending",
+                                label: t("Pending", "অপেক্ষায়"),
+                            },
+                            {
+                                value: "approved",
+                                label: t("Approved", "অনুমোদিত"),
+                            },
+                            {
+                                value: "rejected",
+                                label: t("Rejected", "বাতিল"),
+                            },
+                        ]}
+                    />
+                    <FilterSelect
+                        label={t("Status", "অবস্থা")}
+                        value={filters.active ?? ""}
+                        onChange={(active) => handleFilter({ active })}
+                        options={[
+                            { value: "", label: t("All", "সব") },
+                            { value: "1", label: t("Active", "সক্রিয়") },
+                            { value: "0", label: t("Inactive", "নিষ্ক্রিয়") },
+                        ]}
+                    />
+                    <FilterSelect
+                        label={t("Specialization", "বিশেষত্ব")}
+                        value={String(filters.specialty ?? "")}
+                        onChange={(specialty) => handleFilter({ specialty })}
+                        options={[
+                            { value: "", label: t("All", "সব") },
+                            ...specialties.map((specialty) => ({
+                                value: String(specialty.id),
+                                label: specialty.name,
+                            })),
+                        ]}
+                    />
+                </div>
 
                 <div className="relative overflow-x-auto shadow-md sm:rounded-lg">
                     <div className="inline-block min-w-full">

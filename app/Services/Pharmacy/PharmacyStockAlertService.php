@@ -34,7 +34,7 @@ class PharmacyStockAlertService
             ->update(['low_stock_alerted_at' => null]);
 
         $items = $pharmacy->inventoryItems()->whereNull('low_stock_alerted_at')
-            ->whereColumn('stock_quantity', '<=', 'reorder_level')
+            ->lowStock()
             ->orderBy('stock_quantity')->get();
 
         if ($items->isEmpty()) {

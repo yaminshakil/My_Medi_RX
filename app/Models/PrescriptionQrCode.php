@@ -32,6 +32,7 @@ class PrescriptionQrCode extends Model
     public function isValid(): bool
     {
         return $this->revoked_at === null
+            && $this->prescription !== null
             && (
                 $this->expires_at === null
                 || $this->expires_at->isFuture()
