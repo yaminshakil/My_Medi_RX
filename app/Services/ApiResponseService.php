@@ -2,12 +2,14 @@
 
 namespace App\Services;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 class ApiResponseService
 {
-    public static function success($data = [], $message = 'Success', $code = Response::HTTP_OK): JsonResponse
+    /** Give the page a list was cut from, so that the app knows whether there is more. */
+    public static function success($data = [], $message = 'Success', $code = Response::HTTP_OK, ?LengthAwarePaginator $page = null): JsonResponse
     {
         return response()->json([
             'success' => true,
@@ -15,6 +17,12 @@ class ApiResponseService
             'message' => $message,
             'data'    => $data,
             'errors'  => [],
+            ...($page === null ? [] : ['pagination' => [
+                'current_page' => $page->currentPage(),
+                'last_page'    => $page->lastPage(),
+                'per_page'     => $page->perPage(),
+                'total'        => $page->total(),
+            ]]),
         ], $code);
     }
 

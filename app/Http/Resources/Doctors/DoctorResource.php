@@ -7,6 +7,16 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class DoctorResource extends JsonResource
 {
+    private bool $showContact = true;
+
+    /** Leaves out the doctor's own email address and number, which patients are not given. */
+    public function withoutContact(bool $hide = true): static
+    {
+        $this->showContact = ! $hide;
+
+        return $this;
+    }
+
     /**
      * Transform the resource into an array.
      *
@@ -16,13 +26,14 @@ class DoctorResource extends JsonResource
     {
         return [
             'id'                  => $this->id,
+            'user_id'             => $this->user_id,
             'uuid'                => $this->uuid,
             'name'                => $this->user?->name,
             'FirstName'           => $this->user?->first_name,
             'LastName'            => $this->user?->last_name,
-            'email'               => $this->user?->email,
+            'email'               => $this->showContact ? $this->user?->email : null,
             'status'              => $this->active,
-            'mobile'              => $this->phone,
+            'mobile'              => $this->showContact ? $this->phone : null,
             'isActive'            => $this->isActive,
             'registration_no'     => $this->registration_no,
             'gender'              => $this->gender,

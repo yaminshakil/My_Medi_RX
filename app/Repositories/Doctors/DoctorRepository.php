@@ -18,6 +18,23 @@ class DoctorRepository implements DoctorRepositoryInterface
         return Doctor::all();
     }
 
+    /**
+     * The doctors a patient may choose from.
+     *
+     * @return Collection<int, Doctor>
+     */
+    public function bookable(): Collection
+    {
+        return Doctor::query()
+            ->active()
+            ->where('verification_status', 'approved')
+            ->whereHas('user', fn ($query) => $query->where('status', 'active'))
+            ->with(['user.profileImage', 'user.reviews', 'educations', 'experiences'])
+            ->latest('featured')
+            ->latest('id')
+            ->get();
+    }
+
     public function create(array $data): ?Doctor
     {
         $user = User::create([

@@ -15,6 +15,9 @@ class Pharmacy extends Model
     use HasFactory;
     use SoftDeletes;
 
+    /** Set by the database: 1 until deleted, so a deleted row does not block a new one. */
+    protected $hidden = ['live'];
+
     protected $fillable = [
         'user_id',
         'name',

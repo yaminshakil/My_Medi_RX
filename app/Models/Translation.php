@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class Translation extends Model
 {
     protected $fillable = [
-        'translation_key',
+        'group',
+        'key',
         'translatable_type',
         'translatable_id',
         'field',

@@ -46,7 +46,8 @@ class PatientController extends Controller
 
         return ApiResponseService::success(
             new PatientCollection($patients),
-            'Patients retrieved successfully!'
+            'Patients retrieved successfully!',
+            page: $patients,
         );
     }
 
@@ -74,7 +75,7 @@ class PatientController extends Controller
         $patientData = $this->patients->find($id);
 
         if (! $patientData) {
-            return ApiResponseService::error('Patient not found', 404);
+            return ApiResponseService::error('Patient not found', [], 404);
         }
 
         if (! Gate::allows('access', $patientData)) {
@@ -100,7 +101,7 @@ class PatientController extends Controller
         $patientUpdated = $this->patients->update($id, $data);
 
         if (! $patientUpdated) {
-            return ApiResponseService::error('Patient Profile not found', 404);
+            return ApiResponseService::error('Patient Profile not found', [], 404);
         }
 
         $patientData = $this->patients->find($id);

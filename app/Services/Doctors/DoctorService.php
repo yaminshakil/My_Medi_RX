@@ -37,6 +37,12 @@ class DoctorService
         return $this->doctorRepository->all();
     }
 
+    /** @return Collection<int, Doctor> */
+    public function bookable(): Collection
+    {
+        return $this->doctorRepository->bookable();
+    }
+
     public function find(int $id): ?User
     {
         return $this->doctorRepository->find($id);

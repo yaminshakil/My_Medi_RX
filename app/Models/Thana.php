@@ -16,9 +16,4 @@ class Thana extends Model
     {
         return $this->belongsTo(District::class);
     }
-
-    public function unions()
-    {
-        return $this->hasMany(Union::class);
-    }
 }

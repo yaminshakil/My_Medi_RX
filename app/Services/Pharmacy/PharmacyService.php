@@ -9,6 +9,7 @@ use App\Models\PharmacyLicense;
 use App\Models\User;
 use App\Notifications\PharmacyNotice;
 use App\Services\Admin\Staff;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -40,20 +41,24 @@ class PharmacyService
             throw new PharmacyConflictException('A pharmacy is already registered for this account.');
         }
 
-        return DB::transaction(function () use ($owner, $data): Pharmacy {
-            $pharmacy = $owner->pharmacy()->create([
-                'name'        => $data['name'],
-                'slug'        => Str::slug($data['name']).'-'.Str::lower(Str::random(8)),
-                'phone'       => $data['phone'] ?? null,
-                'email'       => $data['email'] ?? null,
-                'description' => $data['description'] ?? null,
-                'status'      => 'pending',
-            ]);
+        try {
+            return DB::transaction(function () use ($owner, $data): Pharmacy {
+                $pharmacy = $owner->pharmacy()->create([
+                    'name'        => $data['name'],
+                    'slug'        => Str::slug($data['name']).'-'.Str::lower(Str::random(8)),
+                    'phone'       => $data['phone'] ?? null,
+                    'email'       => $data['email'] ?? null,
+                    'description' => $data['description'] ?? null,
+                    'status'      => 'pending',
+                ]);
 
-            $pharmacy->address()->create($data['address']);
+                $pharmacy->address()->create($data['address']);
 
-            return $pharmacy->load('address');
-        });
+                return $pharmacy->load('address');
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw new PharmacyConflictException('A pharmacy is already registered for this account.');
+        }
     }
 
     /**

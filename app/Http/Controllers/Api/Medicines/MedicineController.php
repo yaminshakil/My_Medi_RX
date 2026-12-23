@@ -38,7 +38,7 @@ class MedicineController extends Controller
         $medicines = $this->service->list($perPage, $search);
         $medicineData = MedicineResource::collection($medicines);
 
-        return ApiResponseService::success($medicineData, 'Manufacturer retrive successfully!');
+        return ApiResponseService::success($medicineData, 'Medicines retrieved successfully!', page: $medicines);
     }
 
     /**

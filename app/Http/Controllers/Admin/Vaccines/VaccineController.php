@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -80,7 +81,7 @@ class VaccineController extends Controller
                 'max:255',
                 Rule::unique('vaccines', 'code'),
             ],
-            'manufacturer_id' => ['nullable', 'string', 'max:255'],
+            'manufacturer_id' => ['nullable', 'integer', $this->existingManufacturer()],
             'description'     => ['nullable', 'string'],
             'is_active'       => ['required', 'boolean'],
         ]);
@@ -100,7 +101,7 @@ class VaccineController extends Controller
                 'max:255',
                 Rule::unique('vaccines', 'code')->ignore($vaccine->id),
             ],
-            'manufacturer_id' => ['nullable', 'string', 'max:255'],
+            'manufacturer_id' => ['nullable', 'integer', $this->existingManufacturer($vaccine->manufacturer_id)],
             'description'     => ['nullable', 'string'],
             'is_active'       => ['required', 'boolean'],
         ]);
@@ -242,7 +243,7 @@ class VaccineController extends Controller
                 $validator = Validator::make($data, [
                     'name'            => ['required', 'string', 'max:255'],
                     'code'            => ['nullable', 'string', 'max:255'],
-                    'manufacturer_id' => ['nullable', 'string', 'max:255'],
+                    'manufacturer_id' => ['nullable', 'integer', $this->existingManufacturer()],
                     'description'     => ['nullable', 'string'],
                     'is_active'       => ['required', 'boolean'],
                 ]);
@@ -335,5 +336,13 @@ class VaccineController extends Controller
         }, 'vaccine-import-template.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    /** A deleted manufacturer may stay on the vaccine that already has it. */
+    private function existingManufacturer(?int $currentId = null): Exists
+    {
+        return Rule::exists('manufacturers', 'id')->where(
+            fn ($query) => $query->where(fn ($query) => $query->whereNull('deleted_at')->orWhere('id', $currentId))
+        );
     }
 }

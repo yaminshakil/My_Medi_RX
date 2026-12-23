@@ -34,32 +34,8 @@ class ProfileRepository implements ProfileRepositoryInterface
 
     public function createDoctorProfile(array $data)
     {
-        if (isset($data['profile_image'])) {
-            $profileImagePath = $data['profile_image']->store('profiles', 'public');
-            $this->user->profileImage()->create([
-                'path' => $profileImagePath,
-            ]);
-        }
-
-        $doctor = Doctor::create([
-            'user_id'           => $this->user_id,
-            'phone'             => $data['phone'] ?? null,
-            'gender'            => $data['gender'] ?? null,
-            'dob'               => $data['dob'] ?? null,
-            'specialization'    => $data['specialization'] ?? null,
-            'working_institute' => $data['working_institute'] ?? null,
-            'designation'       => $data['designation'] ?? null,
-            'qualification'     => $data['qualification'] ?? null,
-            'registration_no'   => $data['registration_no'] ?? null,
-            'experience_years'  => $data['experience_years'] ?? null,
-            'bio'               => $data['bio'] ?? null,
-            'social'            => $data['social'],
-            'active'            => $data['active'] ?? true,
-        ]);
-
-        $this->user->specialties()->sync($data['specialization_ids']);
-
-        return $doctor;
+        // Registering already made the profile, so this fills it in instead of adding a second one.
+        return $this->updateDoctorProfile($data);
     }
 
     public function updateDoctorProfile(array $data)

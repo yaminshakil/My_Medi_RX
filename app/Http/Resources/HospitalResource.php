@@ -15,6 +15,9 @@ class HospitalResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        // What administrators note about a hospital is for the hospital itself, not for its visitors.
+        $visitor = $request->is('api/*') && $request->user() !== null && ! $this->resource->isManagedBy($request->user());
+
         return [
             'id'               => $this->id,
             'uuid'             => $this->uuid,
@@ -50,12 +53,12 @@ class HospitalResource extends JsonResource
             'status'               => $this->status,
             'verification_status'  => str_replace('_', ' ', ucfirst($this->verification_status)),
             'verified_at'          => $this->verified_at,
-            'verified_by'          => $this->verified_by,
-            'verification_note'    => $this->verification_note,
+            'verified_by'          => $visitor ? null : $this->verified_by,
+            'verification_note'    => $visitor ? null : $this->verification_note,
             'doctors'              => $this->whenLoaded('doctors'),
-            'created_by'           => $this->created_by,
-            'updated_by'           => $this->updated_by,
-            'verification_url'     => URL::route('hospital.verification', $this->uuid),
+            'created_by'           => $visitor ? null : $this->created_by,
+            'updated_by'           => $visitor ? null : $this->updated_by,
+            'verification_url'     => $visitor ? null : URL::route('hospital.verification', $this->uuid),
         ];
     }
 }

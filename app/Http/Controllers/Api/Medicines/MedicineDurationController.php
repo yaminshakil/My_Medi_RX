@@ -36,13 +36,12 @@ class MedicineDurationController extends Controller
         $perPage = $request->input('per_page', $recordsPerPage); // default 10
 
         $durations = $this->service->paginate($search, $perPage);
-        $durations = MedicineDurationResource::collection($durations);
         $durationdata = [
-            'durations' => $durations,
+            'durations' => MedicineDurationResource::collection($durations),
             'filters'   => $request->only(['search', 'per_page']),
         ];
 
-        return ApiResponseService::success($durationdata, 'Medicine dose updated successfully.');
+        return ApiResponseService::success($durationdata, 'Medicine durations retrieved successfully.', page: $durations);
     }
 
     /**
@@ -72,6 +71,8 @@ class MedicineDurationController extends Controller
      */
     public function update(UpdateMedicineDurationRequest $request, string $id)
     {
+        abort_if($this->service->find($id) === null, 404, 'Medicine duration not found.');
+
         $data = $request->validated();
 
         $data['updated_by'] = auth()->id();

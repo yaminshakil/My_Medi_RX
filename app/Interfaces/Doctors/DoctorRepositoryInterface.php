@@ -10,6 +10,9 @@ interface DoctorRepositoryInterface
 {
     public function all(): Collection;
 
+    /** @return Collection<int, Doctor> */
+    public function bookable(): Collection;
+
     public function create(array $data): ?Doctor;
 
     public function update(array $data, Doctor $doctor): int;

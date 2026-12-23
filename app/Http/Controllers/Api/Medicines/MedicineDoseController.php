@@ -36,14 +36,12 @@ class MedicineDoseController extends Controller
         $perPage = $request->input('per_page', $recordsPerPage); // default 10
 
         $doses = $this->service->getAll($perPage, $search);
-        $doses = MedicineDoseResource::collection($doses);
-
         $dosesdata = [
-            'doses'   => $doses,
+            'doses'   => MedicineDoseResource::collection($doses),
             'filters' => $request->only(['search', 'per_page']),
         ];
 
-        return ApiResponseService::success($dosesdata, 'Medicine dose updated successfully.');
+        return ApiResponseService::success($dosesdata, 'Medicine doses retrieved successfully.', page: $doses);
     }
 
     /**
@@ -73,6 +71,8 @@ class MedicineDoseController extends Controller
      */
     public function update(UpdateMedicineDosesRequest $request, string $id)
     {
+        abort_if($this->service->getById($id) === null, 404, 'Medicine dose not found.');
+
         $data = $request->validated();
 
         $data['updated_by'] = auth()->id();

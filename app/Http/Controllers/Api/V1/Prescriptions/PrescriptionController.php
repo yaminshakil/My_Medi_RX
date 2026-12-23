@@ -30,7 +30,7 @@ class PrescriptionController extends Controller
     {
         $recordsPerPage = Setting::getValue('records_per_page', 10);
         $filters = $request->only(['search', 'perPage', 'sort_by', 'sort_direction']);
-        $perPage = $request->input('perPage', $recordsPerPage);
+        $perPage = $request->input('perPage', $request->input('per_page', $recordsPerPage));
         $prescriptions = $this->prescriptionService->all($filters, $perPage);
 
         return ApiResponseService::success(

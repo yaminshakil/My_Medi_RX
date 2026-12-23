@@ -15,17 +15,20 @@ use Illuminate\Support\Facades\Storage;
 
 class HospitalRepository implements HospitalRepositoryInterface
 {
-    public function getAllHospital($perPage = 10, $search = null, $verification_status = null, ?bool $isActive = null)
+    public function getAllHospital($perPage = 10, $search = null, $verification_status = null, ?bool $isActive = null, bool $withApproved = false)
     {
         $user = auth()->user();
 
         $hospitals = Hospital::query()
             ->with('hospitalType')
 
-            // Admins, and staff who check facilities, see all; a hospital account sees only its own
+            // Admins, and staff who check facilities, see all; a hospital account sees only its own,
+            // and people looking for a hospital in the app also see the approved ones
             ->when(
                 ! Staff::can($user, 'staff.facilities.verify'),
-                fn ($query) => $query->where('created_by', $user->id)
+                fn ($query) => $query->where(fn ($query) => $query
+                    ->where('created_by', $user->id)
+                    ->when($withApproved, fn ($query) => $query->orWhere(fn ($query) => $query->approved())))
             )
 
             ->when(

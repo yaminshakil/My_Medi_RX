@@ -31,9 +31,9 @@ class HospitalController extends Controller
             $search = $request->search;
         }
         $perPage = $request->input('per_page', $recordsPerPage); // default 10
-        $hospitals = $this->hospitalRepository->getAllHospital($perPage, $search);
+        $hospitals = $this->hospitalRepository->getAllHospital($perPage, $search, withApproved: ! $request->user()->hasRole('Hospital'));
 
-        return ApiResponseService::success($hospitals, 'Hospitals retrieved successfully!');
+        return ApiResponseService::success($hospitals, 'Hospitals retrieved successfully!', page: $hospitals->resource);
     }
 
     /**
@@ -51,9 +51,11 @@ class HospitalController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
-        $hospital = $this->hospitalRepository->getHospitalById($id);
+        $hospital = $this->findHospital($id);
+        abort_unless($hospital->isOpenTo($request->user()), 404);
+        $hospital = $this->hospitalRepository->getHospitalById($hospital->uuid);
 
         return ApiResponseService::success($hospital, 'Hospital retrieved successfully!');
     }

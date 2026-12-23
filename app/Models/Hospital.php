@@ -3,10 +3,11 @@
 namespace App\Models;
 
 use App\Modules\BloodBank\Models\StorageUnit as BloodBankStorageUnit;
+use App\Services\Admin\Staff;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
@@ -119,6 +120,24 @@ class Hospital extends Model
         return $this->belongsTo(HospitalType::class);
     }
 
+    /** Checked by an administrator and not switched off. */
+    public function scopeApproved(Builder $query): void
+    {
+        $query->where('verification_status', 'approved')->where('status', 1);
+    }
+
+    public function isManagedBy(User $user): bool
+    {
+        return (int) $this->created_by === $user->id
+            || $user->workplace()?->id === $this->id
+            || Staff::can($user, 'staff.facilities.verify');
+    }
+
+    public function isOpenTo(User $user): bool
+    {
+        return ($this->verification_status === 'approved' && (int) $this->status === 1) || $this->isManagedBy($user);
+    }
+
     public function verificationDocuments(): HasMany
     {
         return $this->hasMany(HospitalVerificationDocument::class);
@@ -127,16 +146,6 @@ class Hospital extends Model
     public function verifier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'verified_by')->withTrashed();
-    }
-
-    public function hospitals(): BelongsToMany
-    {
-        return $this->belongsToMany(
-            Hospital::class,
-            'doctor_chambers',
-            'user_id',
-            'hospital_id'
-        )->withTimestamps();
     }
 
     public function departments(): HasMany

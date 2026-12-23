@@ -64,7 +64,7 @@ interface Vaccine {
     uuid: string;
     name: string;
     code: string | null;
-    manufacturer_id: string | null;
+    manufacturer_id: number | null;
     description: string | null;
     is_active: boolean;
 }
@@ -160,7 +160,7 @@ export default function Index({
         form.setData({
             name: vaccine.name,
             code: vaccine.code ?? "",
-            manufacturer_id: vaccine.manufacturer_id ?? "",
+            manufacturer_id: vaccine.manufacturer_id?.toString() ?? "",
             description: vaccine.description ?? "",
             is_active: Boolean(vaccine.is_active),
         });

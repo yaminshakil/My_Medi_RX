@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Doctor\CreateDoctorProfileRequest;
 use App\Http\Requests\Doctor\UpdateDoctorProfileRequest;
 use App\Http\Resources\Doctors\DoctorResource;
+use App\Models\Doctor;
 use App\Services\ApiResponseService;
 use App\Services\Doctors\DoctorEducationService;
 use App\Services\Doctors\DoctorExperienceService;
 use App\Services\Doctors\DoctorService;
 use App\Services\Profile\ProfileServices;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class DoctorController extends Controller
@@ -25,12 +27,13 @@ class DoctorController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $doctors = $this->doctorService->all();
+        $seesAll = $request->user()->hasAnyRole(['Admin', 'Doctor']);
+        $doctors = $seesAll ? $this->doctorService->all() : $this->doctorService->bookable();
 
         return ApiResponseService::success(
-            DoctorResource::collection($doctors),
+            $doctors->map(fn (Doctor $doctor): DoctorResource => (new DoctorResource($doctor))->withoutContact(! $seesAll)),
             'Doctors retrieved successfully!'
         );
     }
@@ -52,10 +55,11 @@ class DoctorController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
         $doctor = $this->profileService->getDoctorProfile($id);
-        $doctorData = new DoctorResource($doctor);
+        abort_if($doctor === null, 404, 'Doctor not found.');
+        $doctorData = (new DoctorResource($doctor))->withoutContact(! $request->user()->hasAnyRole(['Admin', 'Doctor']));
 
         return ApiResponseService::success($doctorData, 'Profile retrived successfully!');
     }
@@ -65,9 +69,11 @@ class DoctorController extends Controller
      */
     public function update(UpdateDoctorProfileRequest $request, string $id)
     {
+        abort_if($this->profileService->getDoctorProfile($id) === null, 404, 'Doctor not found.');
+
         $data = $request->validated();
 
-        $doctor = $this->profileService->updateDoctorProfile($data);
+        $this->profileService->updateDoctorProfile($data);
         $doctor = $this->profileService->getDoctorProfile($id);
 
         $doctorData = new DoctorResource($doctor);

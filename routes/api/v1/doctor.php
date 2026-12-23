@@ -15,11 +15,15 @@ use App\Http\Controllers\Doctor\NewPatientController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:api', 'profile.exists', 'role.redirect:Doctor'])->group(function () {
-    Route::get('/medical-specialties', [MedicalSpecialtyController::class, 'index']);
-
     Route::apiResource('/doctors/experience', DoctorExperienceController::class);
     Route::apiResource('/doctors/education', DoctorEducationController::class);
-    Route::apiResource('/doctors', DoctorController::class)->except('show');
+    Route::apiResource('/doctors', DoctorController::class)->except(['index', 'show']);
+});
+
+// Anyone signed in can look for a doctor; what they see depends on who they are
+Route::middleware('auth:api')->group(function () {
+    Route::get('/medical-specialties', [MedicalSpecialtyController::class, 'index']);
+    Route::get('/doctors', [DoctorController::class, 'index'])->name('doctors.index');
 });
 
 Route::prefix('doctor')->name('doctor.')->middleware(['auth:api', 'role:Doctor,api'])->group(function () {

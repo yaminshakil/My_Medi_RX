@@ -505,8 +505,7 @@ class PharmacyOperationsTest extends TestCase
 
     private function createPrescription(User $patientUser, string $status = 'issued'): Prescription
     {
-        $patient = Patient::query()->create([
-            'user_id'        => $patientUser->id,
+        $patient = Patient::query()->firstOrCreate(['user_id' => $patientUser->id], [
             'patient_number' => 'PAT-'.$patientUser->id.'-'.fake()->unique()->numerify('######'),
             'name'           => $patientUser->name,
             'age'            => '30',

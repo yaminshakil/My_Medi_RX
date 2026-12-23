@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
@@ -14,6 +15,9 @@ class Patient extends Model
 {
     use HasFactory;
     use SoftDeletes;
+
+    /** Set by the database: 1 until deleted, so a deleted row does not block a new one. */
+    protected $hidden = ['live'];
 
     protected $fillable = [
         'name', 'date_of_birth', 'age', 'gender',
@@ -203,9 +207,9 @@ class Patient extends Model
         return $this->hasMany(PatientMedication::class, 'patient_id');
     }
 
-    public function medicationSchedules()
+    public function medicationSchedules(): HasManyThrough
     {
-        return $this->hasMany(MedicationSchedule::class, 'patient_id');
+        return $this->hasManyThrough(MedicationSchedule::class, PatientMedication::class);
     }
 
     public function medicationLogs()

@@ -29,12 +29,11 @@ class PatientProfileRepository implements PatientProfileRepositoryInterface
 
     public function create(array $data): Patient
     {
-        $data += ['user_id' => $this->user->id];
-
         $patientnumber = $this->patientnumber->generate();
         $data += ['patient_number' => $patientnumber];
 
-        $patient = Patient::create($data);
+        // The form sent twice at once still makes one record.
+        $patient = Patient::query()->createOrFirst(['user_id' => $this->user->id], $data);
 
         if (isset($data['profile_image'])) {
             $profileImagePath = $data['profile_image']->store('profiles', 'public');

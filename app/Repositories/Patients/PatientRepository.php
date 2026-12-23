@@ -71,7 +71,11 @@ class PatientRepository implements PatientRepositoryInterface
 
     public function create(array $data): Patient
     {
-        $user = User::where('mobile', $data['phone'])->orwhere('email', $data['email'])->first();
+        // An account has one patient record; someone sharing its number gets a record of their own.
+        $user = User::query()
+            ->where(fn ($query) => $query->where('mobile', $data['phone'])->orWhere('email', $data['email']))
+            ->whereDoesntHave('patient')
+            ->first();
         if ($user?->id) {
             $data += ['user_id' => $user->id];
         }
