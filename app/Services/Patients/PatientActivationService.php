@@ -108,18 +108,21 @@ class PatientActivationService
     }
 
     /**
-     * For a patient who already signs in but has no patient record yet.
+     * For a patient who already signs in but whose own patient record is still empty.
      */
     public function linkTo(Patient $patient, User $user): void
     {
         DB::transaction(function () use ($patient, $user): void {
             User::query()->whereKey($user->id)->lockForUpdate()->first();
 
-            if ($user->patient()->exists()) {
+            $own = $user->patient()->lockForUpdate()->first();
+
+            if ($own !== null && ! $own->isUntouched()) {
                 throw ValidationException::withMessages(['account' => 'Your account already has a patient record.']);
             }
 
             $patient = $this->lockUnused($patient);
+            $own?->delete();
             $patient->update(['user_id' => $user->id]);
             $this->addCurrentPrescriptions($patient);
         });

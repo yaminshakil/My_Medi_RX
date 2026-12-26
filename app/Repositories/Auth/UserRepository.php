@@ -4,12 +4,15 @@ namespace App\Repositories\Auth;
 
 use App\Interfaces\Auth\UserRepositoryInterface;
 use App\Models\User;
+use App\Services\Patients\PatientAccountService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Hash;
 
 class UserRepository implements UserRepositoryInterface
 {
+    public function __construct(private readonly PatientAccountService $patientAccounts) {}
+
     public function all(): Collection
     {
         return User::all();
@@ -62,6 +65,7 @@ class UserRepository implements UserRepositoryInterface
         ]);
 
         $user->syncRoles($data['roles']);
+        $this->patientAccounts->open($user);
 
         // An admin created this account for its owner, so it needs no email confirmation.
         $user->markEmailAsVerified();
@@ -83,6 +87,7 @@ class UserRepository implements UserRepositoryInterface
         $updated = $user->update($updateData);
 
         $user->syncRoles($data['roles']);
+        $this->patientAccounts->open($user);
 
         return $updated;
     }

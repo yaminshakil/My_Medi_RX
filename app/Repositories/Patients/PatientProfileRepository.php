@@ -29,6 +29,15 @@ class PatientProfileRepository implements PatientProfileRepositoryInterface
 
     public function create(array $data): Patient
     {
+        // The account already has its record, so sending the form fills that one in.
+        $own = Patient::query()->where('user_id', $this->user->id)->first();
+
+        if ($own !== null) {
+            $this->update($own->id, $data);
+
+            return $own->refresh();
+        }
+
         $patientnumber = $this->patientnumber->generate();
         $data += ['patient_number' => $patientnumber];
 

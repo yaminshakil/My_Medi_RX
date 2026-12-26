@@ -46,7 +46,10 @@ class CreatePatientProfileRequest extends FormRequest
         $validator->after(function ($validator) {
             $userId = auth()->id();
 
-            if (Patient::withTrashed()->where('user_id', $userId)->exists()) {
+            // The record made with the account has no details yet, and this form fills them in.
+            $isWaiting = Patient::query()->where('user_id', $userId)->where('age', '')->exists();
+
+            if (! $isWaiting && Patient::withTrashed()->where('user_id', $userId)->exists()) {
                 $validator->errors()->add('user_id', 'You already have a profile (even if deleted). Contact admin to restore it.');
             }
         });

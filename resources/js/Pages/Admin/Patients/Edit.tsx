@@ -20,7 +20,7 @@ type PatientForm = {
     email: string;
     gender: string;
     date_of_birth?: string;
-    age: number;
+    age: number | string;
     address: string;
     city: string;
     blood_group: string;
@@ -35,7 +35,7 @@ export default function Edit() {
         phone: patient.phone || "",
         email: patient.email || "",
         date_of_birth: patient.birth_date || "",
-        age: patient.age.y || 0,
+        age: patient.age?.y ?? "",
         address: patient.address || "",
         city: patient.city || "",
         gender: patient.gender || "",

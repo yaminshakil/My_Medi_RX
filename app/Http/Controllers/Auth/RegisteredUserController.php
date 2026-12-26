@@ -7,6 +7,7 @@ use App\Models\Doctor;
 use App\Models\Role;
 use App\Models\User;
 use App\Rules\BmdcNumber;
+use App\Services\Patients\PatientAccountService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -62,7 +63,7 @@ class RegisteredUserController extends Controller
      *
      * @throws ValidationException
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, PatientAccountService $patientAccounts): RedirectResponse
     {
         $request->merge([
             'email'       => is_string($request->input('email')) ? strtolower(trim($request->input('email'))) : $request->input('email'),
@@ -96,6 +97,7 @@ class RegisteredUserController extends Controller
             ->where('guard_name', 'web')
             ->firstOrFail();
         $user->syncRoles([$role]);
+        $patientAccounts->open($user);
 
         // Doctor registration
         if ($request['registration_type'] === 'Doctor') {

@@ -66,6 +66,6 @@ class PatientActivationController extends Controller
             return 'create';
         }
 
-        return $user->hasRole('Patient') && ! $user->patient()->exists() ? 'link' : 'other';
+        return $user->hasRole('Patient') && ($user->patient?->isUntouched() ?? true) ? 'link' : 'other';
     }
 }

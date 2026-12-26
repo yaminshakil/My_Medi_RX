@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class Patient extends Model
@@ -28,6 +29,14 @@ class Patient extends Model
     ];
 
     protected $appends = ['age', 'birth_date', 'profile_image_url', 'current_date'];
+
+    /** Every table that keeps something about a patient. */
+    public const RECORD_TABLES = [
+        'appointments', 'bb_blood_issues', 'clinical_notes', 'discharge_summaries', 'medication_logs',
+        'patient_backups', 'patient_caregivers', 'patient_children', 'patient_documents',
+        'patient_medical_histories', 'patient_medications', 'prescriptions', 'queue_tokens',
+        'vaccination_records', 'vitals',
+    ];
 
     protected $casts = [
         'date_of_birth' => 'date', // Ensures Carbon instance
@@ -155,6 +164,24 @@ class Patient extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Made with the account and not used since: no details filled in and nothing recorded.
+     */
+    public function isUntouched(): bool
+    {
+        if (($this->attributes['age'] ?? '') !== '' || $this->gender !== null || $this->date_of_birth !== null) {
+            return false;
+        }
+
+        foreach (self::RECORD_TABLES as $table) {
+            if (DB::table($table)->where('patient_id', $this->id)->exists()) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function latestVital()

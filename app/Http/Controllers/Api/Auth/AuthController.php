@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\UserRegisteredNotification;
 use App\Services\ApiResponseService;
 use App\Services\AuthService;
+use App\Services\Patients\PatientAccountService;
 use App\Services\Sms\SmsInterface;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Registered;
@@ -29,6 +30,8 @@ use Tymon\JWTAuth\Exceptions\JWTException;
 class AuthController extends Controller
 {
     private const LOGIN_TRIES = 5;
+
+    public function __construct(private readonly PatientAccountService $patientAccounts) {}
 
     /**
      * Handle an incoming registration request.
@@ -51,6 +54,8 @@ class AuthController extends Controller
 
                 // The same role as on the website, so the account has its menu and permissions in both.
                 $user->syncRoles([Role::findByName($validated['registration_type'], 'web')]);
+
+                $this->patientAccounts->open($user);
 
                 // Doctor registration
                 if ($validated['registration_type'] === 'Doctor') {

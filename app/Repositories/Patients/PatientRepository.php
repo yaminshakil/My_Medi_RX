@@ -74,8 +74,18 @@ class PatientRepository implements PatientRepositoryInterface
         // An account has one patient record; someone sharing its number gets a record of their own.
         $user = User::query()
             ->where(fn ($query) => $query->where('mobile', $data['phone'])->orWhere('email', $data['email']))
-            ->whereDoesntHave('patient')
-            ->first();
+            ->where(fn ($query) => $query->whereDoesntHave('patient')->orWhereHas('patient', fn ($query) => $query->where('age', '')))
+            ->with('patient')
+            ->get()
+            ->first(fn (User $user): bool => $user->patient?->isUntouched() ?? true);
+
+        // The empty record made with the account is the one to fill in.
+        if ($user?->patient) {
+            $this->update($user->patient->id, array_filter($data, fn (mixed $value): bool => $value !== null));
+
+            return $user->patient->refresh();
+        }
+
         if ($user?->id) {
             $data += ['user_id' => $user->id];
         }
