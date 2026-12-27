@@ -305,16 +305,18 @@ export default function Index({
                             </Select>
 
                             {/* Using ghost or outline variant for a cleaner look if not "dangerous" */}
-                            <Button
-                                variant="destructive"
-                                size="icon"
-                                onClick={handleReset}
-                                className="h-10 w-18 shrink-0 hover:bg-red-500 hover:text-white px-3"
-                                title="Reset filters"
-                            >
-                                <X size={10} />
-                                Clear
-                            </Button>
+                            {(data.role !== "all" || data.status !== "all") && (
+                                <Button
+                                    variant="destructive"
+                                    size="icon"
+                                    onClick={handleReset}
+                                    className="h-10 w-18 shrink-0 hover:bg-red-500 hover:text-white px-3"
+                                    title="Reset filters"
+                                >
+                                    <X size={10} />
+                                    Clear
+                                </Button>
+                            )}
                         </div>
                     }
                 />
