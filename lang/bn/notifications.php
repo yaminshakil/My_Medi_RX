@@ -1,0 +1,71 @@
+<?php
+
+// The English text of a notification => its Bangla. A named group in the pattern fills the same ":name".
+return [
+    '/^(POST action|Action) completed$/'                                                                 => 'কাজ সম্পন্ন হয়েছে',
+    '/^The Api V\S* Login action completed successfully\.$|^The Login action completed successfully\.$/' => 'সফলভাবে সাইন ইন হয়েছে।',
+    '/^The Logout action completed successfully\.$/'                                                     => 'সফলভাবে সাইন আউট হয়েছে।',
+    '/^The .+ action completed successfully\.$/s'                                                        => 'কাজটি সফলভাবে সম্পন্ন হয়েছে।',
+
+    '/^New Registration$/'                                            => 'নতুন নিবন্ধন',
+    '/^(?<name>.+) registered as a (?<role>.+)\.$/s'                  => ':name নিবন্ধন করেছেন (:role)।',
+    '/^New Appointment$/'                                             => 'নতুন অ্যাপয়েন্টমেন্ট',
+    '/^A patient booked an appointment for (?<date>.+)\.$/s'          => 'একজন রোগী অ্যাপয়েন্টমেন্ট নিয়েছেন: :date।',
+    '/^(?<name>.+) booked an appointment for (?<date>.+)\.$/s'        => ':name অ্যাপয়েন্টমেন্ট নিয়েছেন: :date।',
+    '/^New Prescription$/'                                            => 'নতুন প্রেসক্রিপশন',
+    '/^Dr\. (?<name>.+) issued your prescription (?<number>\S+)\.$/s' => 'ডা. :name আপনার প্রেসক্রিপশন :number দিয়েছেন।',
+
+    '/^A hospital has added you$/'                              => 'একটি হাসপাতাল আপনাকে যোগ করেছে',
+    '/^(?<name>.+) has added you to its list of doctors\..*$/s' => ':name আপনাকে তাদের ডাক্তারের তালিকায় যোগ করেছে। আপনি সেখানে কাজ না করলে তাদের জানান।',
+    '/^Hospital waiting for approval$/'                         => 'একটি হাসপাতাল অনুমোদনের অপেক্ষায়',
+    '/^Pharmacy documents to check$/'                           => 'ফার্মেসির কাগজপত্র দেখতে হবে',
+    '/^(?<name>.+) has uploaded documents to check\.$/s'        => ':name যাচাইয়ের জন্য কাগজপত্র দিয়েছে।',
+    '/^A doctor is waiting for approval$/'                      => 'একজন ডাক্তার অনুমোদনের অপেক্ষায়',
+    '/^(?<name>.+) sent a document to be checked\.$/s'          => ':name যাচাইয়ের জন্য কাগজ পাঠিয়েছেন।',
+
+    '/^Your doctor account is approved$/'                                                                     => 'আপনার ডাক্তার অ্যাকাউন্ট অনুমোদিত হয়েছে',
+    '/^Your doctor account needs a change$/'                                                                  => 'আপনার ডাক্তার অ্যাকাউন্টে সংশোধন দরকার',
+    '/^You can now see patients and write prescriptions\.$/'                                                  => 'এখন আপনি রোগী দেখতে ও প্রেসক্রিপশন লিখতে পারবেন।',
+    '/^Your account was not approved yet\. Reason: (?<reason>.*) Correct it and send the document again\.$/s' => 'আপনার অ্যাকাউন্ট এখনো অনুমোদিত হয়নি। কারণ: :reason সংশোধন করে কাগজটি আবার পাঠান।',
+
+    '/^Your hospital is approved$/'                                                                                    => 'আপনার হাসপাতাল অনুমোদিত হয়েছে',
+    '/^Your hospital is suspended$/'                                                                                   => 'আপনার হাসপাতাল স্থগিত করা হয়েছে',
+    '/^Your hospital needs a change$/'                                                                                 => 'আপনার হাসপাতালের তথ্যে সংশোধন দরকার',
+    '/^(?<name>.+) is approved\. You can now manage .+$/s'                                                             => ':name অনুমোদিত হয়েছে। এখন আপনি বিভাগ, ডাক্তার, রোগী ও অ্যাপয়েন্টমেন্ট পরিচালনা করতে পারবেন।',
+    '/^(?<name>.+) is suspended, so its pages are closed\..+$/s'                                                       => ':name স্থগিত, তাই এর পাতাগুলো বন্ধ আছে। সহায়তার জন্য যোগাযোগ করুন।',
+    '/^(?<name>.+) was not approved yet\. Reason: (?<reason>.*) Upload a corrected document to be reviewed again\.$/s' => ':name এখনো অনুমোদিত হয়নি। কারণ: :reason আবার যাচাইয়ের জন্য সংশোধিত কাগজ দিন।',
+
+    '/^Your pharmacy is approved$/'                                                                   => 'আপনার ফার্মেসি অনুমোদিত হয়েছে',
+    '/^Your pharmacy is suspended$/'                                                                  => 'আপনার ফার্মেসি স্থগিত করা হয়েছে',
+    '/^Your pharmacy needs a change$/'                                                                => 'আপনার ফার্মেসির তথ্যে সংশোধন দরকার',
+    '/^(?<name>.+) is approved\. You can now receive and dispense prescriptions\.$/s'                 => ':name অনুমোদিত হয়েছে। এখন আপনি প্রেসক্রিপশন নিতে ও ওষুধ দিতে পারবেন।',
+    '/^(?<name>.+) is suspended, so it cannot receive prescriptions\..+$/s'                           => ':name স্থগিত, তাই প্রেসক্রিপশন নিতে পারবে না। সহায়তার জন্য যোগাযোগ করুন।',
+    '/^(?<name>.+) was not approved yet\. Reason: (?<reason>.*) Correct it to be reviewed again\.$/s' => ':name এখনো অনুমোদিত হয়নি। কারণ: :reason আবার যাচাইয়ের জন্য সংশোধন করুন।',
+
+    '/^A pharmacy licence has expired$/'                                                                                   => 'একটি ফার্মেসি লাইসেন্সের মেয়াদ শেষ',
+    '/^A pharmacy licence expires soon$/'                                                                                  => 'একটি ফার্মেসি লাইসেন্সের মেয়াদ শেষের পথে',
+    '/^Licence not accepted$/'                                                                                             => 'লাইসেন্স গৃহীত হয়নি',
+    '/^Pharmacist not accepted$/'                                                                                          => 'ফার্মাসিস্ট গৃহীত হয়নি',
+    '/^Licence (?<number>.+) of (?<name>.+) expired on (?<date>[^.]+)\. The pharmacy has no other valid drug licence\.$/s' => ':name-এর লাইসেন্স :number-এর মেয়াদ :date তারিখে শেষ হয়েছে। ফার্মেসির আর কোনো বৈধ ড্রাগ লাইসেন্স নেই।',
+    '/^Licence (?<number>.+) of (?<name>.+) expired on (?<date>[^.]+)\.$/s'                                                => ':name-এর লাইসেন্স :number-এর মেয়াদ :date তারিখে শেষ হয়েছে।',
+    '/^Licence (?<number>.+) expired on (?<date>[^.]+)\. Upload.+$/s'                                                      => 'লাইসেন্স :number-এর মেয়াদ :date তারিখে শেষ হয়েছে। এখনই নবায়ন করা লাইসেন্স দিন।',
+    '/^Licence (?<number>.+) expires on (?<date>[^.]+)\. Renew.+$/s'                                                       => 'লাইসেন্স :number-এর মেয়াদ :date তারিখে শেষ হবে। নবায়ন করে নতুন কাগজ দিন।',
+    '/^Licence (?<number>.+) was not accepted\. Reason: (?<reason>.*) Upload a corrected document\.$/s'                    => 'লাইসেন্স :number গৃহীত হয়নি। কারণ: :reason সংশোধিত কাগজ দিন।',
+    '/^Pharmacist (?<name>.+) was not accepted\. Reason: (?<reason>.*) Upload a corrected document\.$/s'                   => 'ফার্মাসিস্ট :name গৃহীত হয়নি। কারণ: :reason সংশোধিত কাগজ দিন।',
+
+    '/^New prescription received$/'                                                => 'নতুন প্রেসক্রিপশন এসেছে',
+    '/^Prescription (?<number>\S+) is waiting for your review\.$/'                 => 'প্রেসক্রিপশন :number আপনার দেখার অপেক্ষায়।',
+    '/^A patient cancelled an order$/'                                             => 'একজন রোগী অর্ডার বাতিল করেছেন',
+    '/^Prescription (?<number>\S+) was cancelled by the patient\.$/'               => 'রোগী প্রেসক্রিপশন :number বাতিল করেছেন।',
+    '/^Medicines are running low$/'                                                => 'কিছু ওষুধের স্টক কমে গেছে',
+    '/^(?<names>.+) and (?<count>\d+) more\. Order more to avoid running out\.$/s' => ':names এবং আরও :countটি। শেষ হওয়ার আগে অর্ডার করুন।',
+    '/^(?<names>.+)\. Order more to avoid running out\.$/s'                        => ':names। শেষ হওয়ার আগে অর্ডার করুন।',
+    '/^Check medicine expiry dates$/'                                              => 'ওষুধের মেয়াদ দেখে নিন',
+
+    '/^Your prescription order was cancelled$/'                                                                                            => 'আপনার প্রেসক্রিপশনের অর্ডার বাতিল হয়েছে',
+    '/^(?<name>.+) cancelled the order for prescription (?<number>\S+)\. Reason: (?<reason>.*)\. You can send it to another pharmacy\.$/s' => ':name প্রেসক্রিপশন :number-এর অর্ডার বাতিল করেছে। কারণ: :reason। আপনি এটি অন্য ফার্মেসিতে পাঠাতে পারেন।',
+    '/^Your medicines are being prepared$/'                                                                                                => 'আপনার ওষুধ প্রস্তুত করা হচ্ছে',
+    '/^(?<name>.+) is preparing prescription (?<number>\S+)\.$/s'                                                                          => ':name প্রেসক্রিপশন :number প্রস্তুত করছে।',
+    '/^Your medicines were dispensed$/'                                                                                                    => 'আপনার ওষুধ দেওয়া হয়েছে',
+    '/^(?<name>.+) dispensed prescription (?<number>\S+)\.$/s'                                                                             => ':name প্রেসক্রিপশন :number-এর ওষুধ দিয়েছে।',
+];

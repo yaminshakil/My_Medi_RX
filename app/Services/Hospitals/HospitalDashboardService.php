@@ -13,6 +13,7 @@ use App\Models\PatientDocument;
 use App\Models\Prescription;
 use App\Models\QueueToken;
 use App\Models\User;
+use App\Services\BanglaText;
 use App\Services\Eprescriptions\AppointmentBookingRules;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -203,8 +204,11 @@ class HospitalDashboardService
                     ->get()
                     ->map(fn (Appointment $appointment): array => $this->event(
                         'booking',
-                        'New appointment: '.($appointment->patient?->name ?? 'Patient'),
-                        trim('with '.$this->personName($appointment->doctor).' on '.$appointment->appointment_date?->format('j M')),
+                        BanglaText::choose('New appointment: ', 'নতুন অ্যাপয়েন্টমেন্ট: ').($appointment->patient?->name ?? BanglaText::choose('Patient', 'রোগী')),
+                        BanglaText::choose(
+                            'with '.$this->personName($appointment->doctor).' on '.BanglaText::dayAndMonth($appointment->appointment_date),
+                            $this->personName($appointment->doctor).', '.BanglaText::dayAndMonth($appointment->appointment_date),
+                        ),
                         $appointment->created_at,
                     ))
             )
@@ -219,8 +223,11 @@ class HospitalDashboardService
                     ->get()
                     ->map(fn (Appointment $appointment): array => $this->event(
                         $appointment->status === 'cancelled' ? 'cancellation' : 'no_show',
-                        ($appointment->status === 'cancelled' ? 'Appointment cancelled: ' : 'Did not attend: ').($appointment->patient?->name ?? 'Patient'),
-                        'for '.$appointment->appointment_date?->format('j M'),
+                        ($appointment->status === 'cancelled'
+                            ? BanglaText::choose('Appointment cancelled: ', 'অ্যাপয়েন্টমেন্ট বাতিল: ')
+                            : BanglaText::choose('Did not attend: ', 'আসেননি: ')
+                        ).($appointment->patient?->name ?? BanglaText::choose('Patient', 'রোগী')),
+                        BanglaText::choose('for ', 'তারিখ: ').BanglaText::dayAndMonth($appointment->appointment_date),
                         $appointment->updated_at,
                     ))
             )
@@ -234,8 +241,11 @@ class HospitalDashboardService
                     ->get()
                     ->map(fn (QueueToken $token): array => $this->event(
                         'check_in',
-                        "Checked in: {$token->patient?->name} (token {$token->token_number})",
-                        'for '.$this->personName($token->doctor),
+                        BanglaText::choose(
+                            "Checked in: {$token->patient?->name} (token {$token->token_number})",
+                            "এসেছেন: {$token->patient?->name} (টোকেন ".BanglaText::digits((string) $token->token_number).')',
+                        ),
+                        BanglaText::choose('for ', 'ডাক্তার: ').$this->personName($token->doctor),
                         $token->checked_in_at,
                     ))
             )
@@ -250,8 +260,8 @@ class HospitalDashboardService
                     ->get()
                     ->map(fn (QueueToken $token): array => $this->event(
                         'consultation',
-                        'Consultation completed: '.($token->patient?->name ?? 'Patient'),
-                        'with '.$this->personName($token->doctor),
+                        BanglaText::choose('Consultation completed: ', 'দেখা শেষ: ').($token->patient?->name ?? BanglaText::choose('Patient', 'রোগী')),
+                        BanglaText::choose('with ', 'ডাক্তার: ').$this->personName($token->doctor),
                         $token->finished_at,
                     ))
             )
@@ -265,8 +275,8 @@ class HospitalDashboardService
                     ->get()
                     ->map(fn (Prescription $prescription): array => $this->event(
                         'prescription',
-                        'Prescription issued: '.($prescription->patient?->name ?? 'Patient'),
-                        'by '.$this->personName($prescription->doctor),
+                        BanglaText::choose('Prescription issued: ', 'প্রেসক্রিপশন দেওয়া হয়েছে: ').($prescription->patient?->name ?? BanglaText::choose('Patient', 'রোগী')),
+                        BanglaText::choose('by ', 'ডাক্তার: ').$this->personName($prescription->doctor),
                         $prescription->created_at,
                     ))
             )
@@ -280,8 +290,11 @@ class HospitalDashboardService
                     ->get()
                     ->map(fn (PatientDocument $document): array => $this->event(
                         'document',
-                        "{$document->category->label()} uploaded: {$document->title}",
-                        'for '.($document->patient?->name ?? 'a patient'),
+                        BanglaText::choose(
+                            "{$document->category->label()} uploaded: {$document->title}",
+                            "{$document->category->banglaLabel()} যোগ হয়েছে: {$document->title}",
+                        ),
+                        BanglaText::choose('for ', 'রোগী: ').($document->patient?->name ?? BanglaText::choose('a patient', 'নাম নেই')),
                         $document->created_at,
                     ))
             )
@@ -296,7 +309,7 @@ class HospitalDashboardService
                     ->get()
                     ->map(fn (DischargeSummary $summary): array => $this->event(
                         'discharge',
-                        'Patient discharged: '.($summary->patient?->name ?? 'Patient'),
+                        BanglaText::choose('Patient discharged: ', 'ছাড়া পেয়েছেন: ').($summary->patient?->name ?? BanglaText::choose('Patient', 'রোগী')),
                         $summary->final_diagnosis,
                         $summary->finalized_at,
                     ))
@@ -326,7 +339,7 @@ class HospitalDashboardService
     private function personName(?User $user): string
     {
         if ($user === null) {
-            return 'a doctor';
+            return BanglaText::choose('a doctor', 'একজন ডাক্তার');
         }
 
         $fullName = trim($user->first_name.' '.$user->last_name);

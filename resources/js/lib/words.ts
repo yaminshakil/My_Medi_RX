@@ -26,6 +26,12 @@ const BANGLA: Record<string, string> = {
     no: "না",
     regular: "নিয়মিত",
     irregular: "অনিয়মিত",
+    // Menstrual cycle
+    unknown: "জানা নেই",
+    "menstrual phase": "মাসিকের সময়",
+    "follicular phase": "ফলিকুলার পর্যায়",
+    "ovulation phase": "ডিম্বস্ফোটনের সময়",
+    "luteal phase": "লুটিয়াল পর্যায়",
     // Days
     saturday: "শনিবার",
     sunday: "রবিবার",

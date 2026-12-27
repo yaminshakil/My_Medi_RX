@@ -1,3 +1,4 @@
+import { useText } from "@/lib/bilingual";
 import { cn } from "@/lib/utils";
 import { Link } from "@inertiajs/react";
 import { type LucideIcon } from "lucide-react";
@@ -38,6 +39,8 @@ export default function StatCard({
     hint,
     className,
 }: StatCardProps) {
+    const { number } = useText();
+    const shown = value ?? 0;
     const body = (
         <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -45,7 +48,7 @@ export default function StatCard({
                     {label}
                 </p>
                 <p className="mt-2 text-3xl font-semibold tracking-tight text-foreground tabular-nums">
-                    {value ?? 0}
+                    {typeof shown === "number" ? number(shown) : shown}
                 </p>
                 {hint && (
                     <p className="mt-1 text-xs text-muted-foreground">{hint}</p>

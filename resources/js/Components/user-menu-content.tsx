@@ -6,6 +6,7 @@ import {
     DropdownMenuSeparator,
 } from "@/Components/ui/dropdown-menu";
 import { UserInfo } from "@/Components/user-info";
+import { useText } from "@/lib/bilingual";
 import { type User } from "@/types";
 import { Link, router } from "@inertiajs/react";
 import { LogOut, Settings } from "lucide-react";
@@ -15,6 +16,7 @@ interface UserMenuContentProps {
 }
 
 export function UserMenuContent({ user }: UserMenuContentProps) {
+    const { t } = useText();
     const cleanup = useMobileNavigation();
 
     const handleLogout = () => {
@@ -40,7 +42,7 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
                         onClick={cleanup}
                     >
                         <Settings className="mr-2" />
-                        Settings
+                        {t("Settings", "সেটিংস")}
                     </Link>
                 </DropdownMenuItem>
             </DropdownMenuGroup>
@@ -54,7 +56,7 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
                     onClick={handleLogout}
                 >
                     <LogOut className="mr-2" />
-                    Log out
+                    {t("Log out", "সাইন আউট")}
                 </Link>
             </DropdownMenuItem>
         </>

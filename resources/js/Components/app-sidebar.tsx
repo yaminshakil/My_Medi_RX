@@ -1,3 +1,4 @@
+import { useText } from "@/lib/bilingual";
 import { NavFooter } from "@/Components/nav-footer";
 import { NavMain } from "@/Components/nav-main";
 import { NavUser } from "@/Components/nav-user";
@@ -17,6 +18,7 @@ import { X } from "lucide-react";
 const footerNavItems: NavItem[] = [];
 
 export function AppSidebar() {
+    const { t } = useText();
     const { props } = usePage();
     const { isMobile, setOpenMobile } = useSidebar();
     const menus = props.menus || {};
@@ -41,7 +43,7 @@ export function AppSidebar() {
                             <button
                                 type="button"
                                 onClick={() => setOpenMobile(false)}
-                                aria-label="Close menu"
+                                aria-label={t("Close menu", "মেনু বন্ধ করুন")}
                                 className="absolute top-1 right-0 z-10 inline-flex size-11 items-center justify-center rounded-md text-white hover:bg-white/15"
                             >
                                 <X aria-hidden className="size-5" />

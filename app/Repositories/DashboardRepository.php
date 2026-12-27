@@ -112,7 +112,7 @@ class DashboardRepository implements DashboardRepositoryInterface
             ->groupBy(fn (int $total, string $day): string => substr($day, 0, 7), true)
             ->map(fn (Collection $days, string $month): array => [
                 'total' => $days->sum(),
-                'month' => Carbon::parse("{$month}-01")->format('F'),
+                'month' => Carbon::parse("{$month}-01")->translatedFormat('F'),
                 'year'  => (int) substr($month, 0, 4),
             ])
             ->values();
@@ -257,7 +257,7 @@ class DashboardRepository implements DashboardRepositoryInterface
                 ],
             ],
             'vitals' => [
-                'recordedAt'       => $latestVital?->created_at?->format('M j, Y'),
+                'recordedAt'       => $latestVital?->created_at?->toDateString(),
                 'bloodPressure'    => $latestVital?->blood_pressure,
                 'heartRate'        => $latestVital?->heart_rate,
                 'oxygenSaturation' => $latestVital?->oxygen_saturation,
@@ -324,7 +324,7 @@ class DashboardRepository implements DashboardRepositoryInterface
             'status'          => 'active',
             'currentCycleDay' => $status['currentCycleDay'],
             'phase'           => $status['phase'],
-            'nextPeriod'      => $status['predictions']['nextPeriod']['dateFormatted'] ?? null,
+            'nextPeriod'      => $status['predictions']['nextPeriod']['date'] ?? null,
         ];
     }
 

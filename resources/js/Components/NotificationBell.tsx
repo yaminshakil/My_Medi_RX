@@ -3,6 +3,7 @@ import type { PageProps } from "@inertiajs/core";
 import { router, usePage } from "@inertiajs/react";
 import { useEffect, useRef, useState } from "react";
 import echo from "@/echo";
+import { useText } from "@/lib/bilingual";
 
 interface NotificationItem {
     id: string;
@@ -20,6 +21,7 @@ interface NotificationProps {
 }
 
 export default function NotificationBell() {
+    const { t, number, dateTime } = useText();
     const { auth, notifications } = usePage<PageProps & NotificationProps>()
         .props;
 
@@ -37,7 +39,6 @@ export default function NotificationBell() {
      * 1. Keep local React state synchronized with updated Inertia props
      */
     useEffect(() => {
-        console.log(notifications);
         if (notifications) {
             setItems(notifications.items ?? []);
             setUnreadCount(notifications.unread_count ?? 0);
@@ -71,7 +72,7 @@ export default function NotificationBell() {
                     message: notification.message,
                     url: notification.url ?? "#",
                     created_at:
-                        notification.created_at ?? new Date().toLocaleString(),
+                        notification.created_at ?? new Date().toISOString(),
                 },
                 ...prev,
             ]);
@@ -132,14 +133,16 @@ export default function NotificationBell() {
                 type="button"
                 onClick={() => setIsOpen((prev) => !prev)}
                 className="relative rounded-full p-2 hover:bg-gray-100 transition-colors"
-                aria-label="Notifications"
+                aria-label={t("Notifications", "নোটিফিকেশন")}
                 aria-expanded={isOpen}
             >
                 <Bell size={22} />
 
                 {unreadCount > 0 && (
                     <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-xs font-bold text-white shadow-sm ring-2 ring-background">
-                        {unreadCount > 99 ? "99+" : unreadCount}
+                        {unreadCount > 99
+                            ? `${number(99)}+`
+                            : number(unreadCount)}
                     </span>
                 )}
             </button>
@@ -148,10 +151,13 @@ export default function NotificationBell() {
             {isOpen && (
                 <div className="fixed inset-x-3 top-16 z-50 overflow-hidden sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-80 rounded-lg border bg-white shadow-lg">
                     <div className="border-b p-3 font-semibold text-gray-800 flex justify-between items-center">
-                        <span>Notifications</span>
+                        <span>{t("Notifications", "নোটিফিকেশন")}</span>
                         {unreadCount > 0 && (
                             <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full">
-                                {unreadCount} new
+                                {t(
+                                    `${unreadCount} new`,
+                                    `নতুন ${number(unreadCount)}টি`,
+                                )}
                             </span>
                         )}
                     </div>
@@ -159,7 +165,10 @@ export default function NotificationBell() {
                     <div className="max-h-[min(24rem,70dvh)] overflow-y-auto">
                         {items.length === 0 ? (
                             <div className="p-5 text-center text-sm text-gray-500">
-                                No new notifications
+                                {t(
+                                    "No new notifications",
+                                    "নতুন কোনো নোটিফিকেশন নেই",
+                                )}
                             </div>
                         ) : (
                             items.map((notification) => (
@@ -181,7 +190,11 @@ export default function NotificationBell() {
                                         {notification.message}
                                     </p>
                                     <p className="mt-1 text-xs text-gray-400">
-                                        {notification.created_at}
+                                        {Number.isNaN(
+                                            Date.parse(notification.created_at),
+                                        )
+                                            ? notification.created_at
+                                            : dateTime(notification.created_at)}
                                     </p>
                                 </button>
                             ))

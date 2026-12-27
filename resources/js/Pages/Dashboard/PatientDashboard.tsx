@@ -1,6 +1,7 @@
 import { Button } from "@/Components/ui/button";
 import AppLayout from "@/Layouts/app-layout";
 import { useText } from "@/lib/bilingual";
+import { useWord } from "@/lib/words";
 import { type AppPageProps, type BreadcrumbItem } from "@/types";
 import { Head, Link, usePage } from "@inertiajs/react";
 import {
@@ -78,6 +79,8 @@ function SummaryCard({
     icon: Icon,
     href,
 }: SummaryCardProps) {
+    const { number } = useText();
+
     return (
         <Link
             href={href}
@@ -89,7 +92,7 @@ function SummaryCard({
                         {title}
                     </p>
                     <p className="mt-2 text-3xl font-semibold text-foreground">
-                        {value}
+                        {typeof value === "number" ? number(value) : value}
                     </p>
                 </div>
                 <span className="rounded-lg bg-primary/10 p-3 text-primary">
@@ -110,11 +113,19 @@ function HealthMetric({
     value: number | string | null;
     unit?: string;
 }) {
+    const { number } = useText();
+
     return (
         <div className="rounded-lg bg-muted/50 p-3">
             <p className="text-xs text-muted-foreground">{label}</p>
             <p className="mt-1 font-semibold text-foreground">
-                {value ?? "—"}
+                {value === null
+                    ? "—"
+                    : typeof value === "string" && Number.isNaN(Number(value))
+                      ? value.replace(/\d+/g, (digits) =>
+                            number(Number(digits)),
+                        )
+                      : number(Number(value))}
                 {value !== null && unit ? ` ${unit}` : ""}
             </p>
         </div>
@@ -126,7 +137,8 @@ export default function PatientDashboard() {
         AppPageProps & { patientinfo: PatientDashboardInfo }
     >().props;
     const { medications, vitals, pregnancy, cycle } = patientinfo;
-    const { t, number } = useText();
+    const { t, number, date } = useText();
+    const word = useWord();
     const breadcrumbs: BreadcrumbItem[] = [
         { title: t("Dashboard", "ড্যাশবোর্ড"), href: "/admin/dashboard" },
     ];
@@ -258,13 +270,13 @@ export default function PatientDashboard() {
                                               "No dose history",
                                               "ডোজের ইতিহাস নেই",
                                           )
-                                        : `${medications.adherence.percentage}%`}
+                                        : `${number(medications.adherence.percentage)}%`}
                                 </span>
                                 {medications.adherence.total > 0 && (
                                     <span className="text-muted-foreground">
                                         {" "}
-                                        ({medications.adherence.taken}/
-                                        {medications.adherence.total}{" "}
+                                        ({number(medications.adherence.taken)}/
+                                        {number(medications.adherence.total)}{" "}
                                         {t("doses", "ডোজ")})
                                     </span>
                                 )}
@@ -284,8 +296,8 @@ export default function PatientDashboard() {
                                 <p className="mt-1 text-sm text-muted-foreground">
                                     {vitals.recordedAt
                                         ? t(
-                                              `Recorded ${vitals.recordedAt}`,
-                                              `পরিমাপ ${vitals.recordedAt}`,
+                                              `Recorded ${date(vitals.recordedAt)}`,
+                                              `পরিমাপ ${date(vitals.recordedAt)}`,
                                           )
                                         : t(
                                               "Your latest recorded health metrics",
@@ -303,12 +315,12 @@ export default function PatientDashboard() {
                                 <HealthMetric
                                     label={t("Blood pressure", "রক্তচাপ")}
                                     value={vitals.bloodPressure}
-                                    unit="mmHg"
+                                    unit={t("mmHg", "মিমি পারদ")}
                                 />
                                 <HealthMetric
                                     label={t("Heart rate", "হৃৎস্পন্দন")}
                                     value={vitals.heartRate}
-                                    unit="bpm"
+                                    unit={t("bpm", "বার/মিনিট")}
                                 />
                                 <HealthMetric
                                     label={t("Oxygen", "অক্সিজেন")}
@@ -323,7 +335,7 @@ export default function PatientDashboard() {
                                 <HealthMetric
                                     label={t("Weight", "ওজন")}
                                     value={vitals.weight}
-                                    unit="kg"
+                                    unit={t("kg", "কেজি")}
                                 />
                                 <HealthMetric
                                     label={t("BMI", "বিএমআই")}
@@ -364,14 +376,15 @@ export default function PatientDashboard() {
                                 <>
                                     <p className="text-2xl font-semibold text-foreground">
                                         {t("Week", "সপ্তাহ")}{" "}
-                                        {pregnancy.currentWeek}
+                                        {number(pregnancy.currentWeek ?? 0)}
                                     </p>
                                     <p className="mt-1 text-sm text-muted-foreground">
                                         {t(
                                             "Estimated due date:",
                                             "সম্ভাব্য প্রসবের তারিখ:",
                                         )}{" "}
-                                        {pregnancy.estimatedDueDate}
+                                        {pregnancy.estimatedDueDate &&
+                                            date(pregnancy.estimatedDueDate)}
                                     </p>
                                 </>
                             ) : (
@@ -419,17 +432,17 @@ export default function PatientDashboard() {
                             {cycle.status === "active" ? (
                                 <>
                                     <p className="text-2xl font-semibold text-foreground">
-                                        {cycle.phase}
+                                        {cycle.phase && word(cycle.phase)}
                                     </p>
                                     <p className="mt-1 text-sm text-muted-foreground">
                                         {cycle.currentCycleDay
-                                            ? `${t("Cycle day", "চক্রের দিন")} ${cycle.currentCycleDay}`
+                                            ? `${t("Cycle day", "চক্রের দিন")} ${number(cycle.currentCycleDay)}`
                                             : t(
                                                   "Cycle day unavailable",
                                                   "চক্রের দিন জানা নেই",
                                               )}
                                         {cycle.nextPeriod
-                                            ? ` · ${t("Next period:", "পরের মাসিক:")} ${cycle.nextPeriod}`
+                                            ? ` · ${t("Next period:", "পরের মাসিক:")} ${date(cycle.nextPeriod)}`
                                             : ""}
                                     </p>
                                 </>

@@ -1,4 +1,5 @@
 // PrescriptionChart.jsx
+import { useText } from "@/lib/bilingual";
 import React from "react";
 import {
     CartesianGrid,
@@ -17,6 +18,8 @@ import {
  *  - doctorsMap: { doctor_5: 'Dr. Ali', doctor_8: 'Dr. Ali' }
  */
 export default function PrescriptionChart({ data = [], doctorsMap = {} }) {
+    const { t, date, number } = useText();
+
     // Normalize & sort incoming data by date
     const chartData = React.useMemo(() => {
         if (!Array.isArray(data) || data.length === 0) return [];
@@ -34,7 +37,10 @@ export default function PrescriptionChart({ data = [], doctorsMap = {} }) {
     if (chartData.length === 0 || doctorKeys.length === 0) {
         return (
             <div className="p-4 text-sm text-gray-500">
-                No prescription data to display.
+                {t(
+                    "No prescription data to display.",
+                    "দেখানোর মতো প্রেসক্রিপশন নেই।",
+                )}
             </div>
         );
     }
@@ -44,9 +50,12 @@ export default function PrescriptionChart({ data = [], doctorsMap = {} }) {
             <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData}>
                     <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="date" />
-                    <YAxis />
-                    <Tooltip />
+                    <XAxis dataKey="date" tickFormatter={date} />
+                    <YAxis tickFormatter={number} />
+                    <Tooltip
+                        labelFormatter={(label) => date(String(label))}
+                        formatter={(value) => number(Number(value))}
+                    />
                     <Legend />
                     {doctorKeys.map((key, i) => (
                         <Line

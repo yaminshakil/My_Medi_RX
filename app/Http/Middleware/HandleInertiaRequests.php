@@ -6,6 +6,7 @@ use App\Models\Announcement;
 use App\Models\Menu;
 use App\Services\Admin\AnnouncementDelivery;
 use App\Services\Admin\Staff;
+use App\Services\BanglaText;
 use App\Services\TranslationService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
@@ -126,8 +127,8 @@ class HandleInertiaRequests extends Middleware
                         ->get()
                         ->map(fn ($notification) => [
                             'id'         => $notification->id,
-                            'title'      => $notification->data['title'] ?? 'Notification',
-                            'message'    => $notification->data['message'] ?? '',
+                            'title'      => BanglaText::notification($notification->data['title'] ?? BanglaText::choose('Notification', 'নোটিফিকেশন')),
+                            'message'    => BanglaText::notification($notification->data['message'] ?? ''),
                             'url'        => $notification->data['url'] ?? $notification->data['actionRoute'] ?? null,
                             'created_at' => $notification->created_at,
                         ])

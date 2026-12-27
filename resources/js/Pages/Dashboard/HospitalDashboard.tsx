@@ -2,6 +2,7 @@ import Panel from "@/Components/dashboard/Panel";
 import StatCard from "@/Components/dashboard/StatCard";
 import { Button } from "@/Components/ui/button";
 import AppLayout from "@/Layouts/app-layout";
+import { type Text, useText } from "@/lib/bilingual";
 import { cn } from "@/lib/utils";
 import { type BreadcrumbItem } from "@/types";
 import { Head, Link, usePoll } from "@inertiajs/react";
@@ -91,24 +92,27 @@ type Live = {
     updatedAt: string;
 };
 
-const dutyLabels: Record<DutyState, { label: string; className: string }> = {
+const dutyLabels: Record<
+    DutyState,
+    { label: [string, string]; className: string }
+> = {
     on_duty: {
-        label: "On duty now",
+        label: ["On duty now", "এখন ডিউটিতে"],
         className:
             "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200",
     },
     later: {
-        label: "Later today",
+        label: ["Later today", "আজ পরে"],
         className:
             "bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-200",
     },
     finished: {
-        label: "Shift ended",
+        label: ["Shift ended", "ডিউটি শেষ"],
         className:
             "bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300",
     },
     on_leave: {
-        label: "On leave",
+        label: ["On leave", "ছুটিতে"],
         className:
             "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200",
     },
@@ -140,47 +144,36 @@ const activityIcons: Record<string, { icon: LucideIcon; className: string }> = {
     },
 };
 
-function timeAgo(iso: string, now: Date): string {
+function timeAgo(
+    iso: string,
+    now: Date,
+    { t, number, dateTime }: Text,
+): string {
     const minutes = Math.round(
         (now.getTime() - new Date(iso).getTime()) / 60000,
     );
+    const hours = Math.floor(minutes / 60);
 
     if (minutes < 1) {
-        return "just now";
+        return t("just now", "এইমাত্র");
     }
     if (minutes < 60) {
-        return `${minutes} min ago`;
+        return t(`${minutes} min ago`, `${number(minutes)} মিনিট আগে`);
     }
-    if (minutes < 24 * 60) {
-        return `${Math.floor(minutes / 60)} h ago`;
+    if (hours < 24) {
+        return t(`${hours} h ago`, `${number(hours)} ঘণ্টা আগে`);
     }
 
-    return new Date(iso).toLocaleDateString(undefined, {
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-    });
+    return dateTime(iso);
 }
 
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: "Dashboard",
-        href: "/admin/dashboard",
-    },
-];
-
-const verificationLabels: Record<string, string> = {
-    approved: "Verified",
-    under_review: "Under review",
-    rejected: "Verification rejected",
-    suspended: "Suspended",
-    pending: "Verification pending",
+const verificationLabels: Record<string, [string, string]> = {
+    approved: ["Verified", "যাচাই করা"],
+    under_review: ["Under review", "যাচাই চলছে"],
+    rejected: ["Verification rejected", "যাচাই গৃহীত হয়নি"],
+    suspended: ["Suspended", "স্থগিত"],
+    pending: ["Verification pending", "যাচাই বাকি"],
 };
-
-function formatFee(fee: string): string {
-    return `BDT ${Number(fee).toLocaleString("en-BD")}`;
-}
 
 export default function HospitalDashboard({
     hospital,
@@ -188,11 +181,15 @@ export default function HospitalDashboard({
     chambers,
     live,
 }: HospitalDashboardProps) {
+    const { t, number } = useText();
+    const breadcrumbs: BreadcrumbItem[] = [
+        { title: t("Dashboard", "ড্যাশবোর্ড"), href: "/admin/dashboard" },
+    ];
     usePoll(15000, { only: ["live"] });
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Hospital Dashboard" />
+            <Head title={t("Hospital Dashboard", "হাসপাতালের ড্যাশবোর্ড")} />
             <main className="flex flex-1 flex-col gap-6 p-4 md:p-6">
                 <section className="overflow-hidden rounded-2xl bg-gradient-to-r from-teal-800 via-teal-700 to-cyan-700 p-6 text-white shadow-sm md:p-8">
                     <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
@@ -205,15 +202,25 @@ export default function HospitalDashboard({
                             </div>
                             <div>
                                 <p className="text-sm font-medium text-teal-100">
-                                    Hospital overview
+                                    {t(
+                                        "Hospital overview",
+                                        "হাসপাতালের সারাংশ",
+                                    )}
                                 </p>
                                 <h1 className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">
-                                    {hospital?.name ?? "Hospital dashboard"}
+                                    {hospital?.name ??
+                                        t(
+                                            "Hospital dashboard",
+                                            "হাসপাতালের ড্যাশবোর্ড",
+                                        )}
                                 </h1>
                                 <p className="mt-2 max-w-2xl text-sm text-teal-50/90">
                                     {hospital
                                         ? hospital.address
-                                        : "No hospital profile is currently linked to your account."}
+                                        : t(
+                                              "No hospital profile is currently linked to your account.",
+                                              "আপনার অ্যাকাউন্টে এখনো কোনো হাসপাতাল যুক্ত নেই।",
+                                          )}
                                 </p>
                             </div>
                         </div>
@@ -223,9 +230,11 @@ export default function HospitalDashboard({
                                     className="size-4"
                                     aria-hidden="true"
                                 />
-                                {verificationLabels[
-                                    hospital.verificationStatus
-                                ] ?? "Verification pending"}
+                                {t(
+                                    ...(verificationLabels[
+                                        hospital.verificationStatus
+                                    ] ?? verificationLabels.pending),
+                                )}
                             </div>
                         )}
                     </div>
@@ -241,14 +250,26 @@ export default function HospitalDashboard({
                     <Panel
                         title={
                             hospital
-                                ? "Finish your verification"
-                                : "Register your hospital"
+                                ? t(
+                                      "Finish your verification",
+                                      "যাচাই শেষ করুন",
+                                  )
+                                : t(
+                                      "Register your hospital",
+                                      "হাসপাতাল নিবন্ধন করুন",
+                                  )
                         }
                     >
                         <p className="text-sm text-muted-foreground">
                             {hospital
-                                ? "Upload your medical licence and health authority approval. The hospital tools open as soon as an administrator approves them."
-                                : "Enter the hospital's details and place on the map, then upload its licences. An administrator reviews them."}
+                                ? t(
+                                      "Upload your medical licence and health authority approval. The hospital tools open as soon as an administrator approves them.",
+                                      "মেডিকেল লাইসেন্স ও স্বাস্থ্য কর্তৃপক্ষের অনুমোদনপত্র দিন। অ্যাডমিন অনুমোদন করলেই হাসপাতালের পাতাগুলো খুলবে।",
+                                  )
+                                : t(
+                                      "Enter the hospital's details and place on the map, then upload its licences. An administrator reviews them.",
+                                      "হাসপাতালের তথ্য ও মানচিত্রে অবস্থান দিন, তারপর লাইসেন্স দিন। অ্যাডমিন তা যাচাই করবেন।",
+                                  )}
                         </p>
                         <Button asChild className="mt-4">
                             <Link
@@ -258,8 +279,14 @@ export default function HospitalDashboard({
                                 }
                             >
                                 {hospital
-                                    ? "Open verification"
-                                    : "Register hospital"}
+                                    ? t(
+                                          "Open verification",
+                                          "যাচাইয়ের পাতা খুলুন",
+                                      )
+                                    : t(
+                                          "Register hospital",
+                                          "হাসপাতাল নিবন্ধন",
+                                      )}
                             </Link>
                         </Button>
                     </Panel>
@@ -277,15 +304,23 @@ export default function HospitalDashboard({
                         <div className="flex flex-col gap-1 border-b border-sidebar-border/70 px-5 py-4 dark:border-sidebar-border sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <h2 className="text-lg font-semibold text-foreground">
-                                    Chambers and doctors
+                                    {t(
+                                        "Chambers and doctors",
+                                        "চেম্বার ও ডাক্তার",
+                                    )}
                                 </h2>
                                 <p className="text-sm text-muted-foreground">
-                                    Doctors connected to your hospital through
-                                    their chambers.
+                                    {t(
+                                        "Doctors connected to your hospital through their chambers.",
+                                        "চেম্বারের মাধ্যমে আপনার হাসপাতালে যুক্ত ডাক্তার।",
+                                    )}
                                 </p>
                             </div>
                             <span className="text-sm text-muted-foreground">
-                                {chambers.length} chambers
+                                {t(
+                                    `${chambers.length} chambers`,
+                                    `${number(chambers.length)}টি চেম্বার`,
+                                )}
                             </span>
                         </div>
 
@@ -310,7 +345,10 @@ export default function HospitalDashboard({
                                                     </h3>
                                                     <p className="mt-0.5 truncate text-sm text-muted-foreground">
                                                         {chamber.doctor?.name ??
-                                                            "Doctor not assigned"}
+                                                            t(
+                                                                "Doctor not assigned",
+                                                                "ডাক্তার ঠিক করা হয়নি",
+                                                            )}
                                                     </p>
                                                 </div>
                                             </div>
@@ -322,8 +360,8 @@ export default function HospitalDashboard({
                                                 }`}
                                             >
                                                 {chamber.isActive
-                                                    ? "Active"
-                                                    : "Inactive"}
+                                                    ? t("Active", "চালু")
+                                                    : t("Inactive", "বন্ধ")}
                                             </span>
                                         </div>
 
@@ -340,7 +378,10 @@ export default function HospitalDashboard({
                                                     ]
                                                         .filter(Boolean)
                                                         .join(", ") ||
-                                                        "No address provided"}
+                                                        t(
+                                                            "No address provided",
+                                                            "ঠিকানা দেওয়া হয়নি",
+                                                        )}
                                                 </span>
                                             </p>
                                             {chamber.doctor?.email && (
@@ -349,8 +390,10 @@ export default function HospitalDashboard({
                                                 </p>
                                             )}
                                             <p className="pl-6 font-medium text-foreground">
-                                                {formatFee(chamber.fee)}{" "}
-                                                consultation fee
+                                                {t(
+                                                    `BDT ${number(Number(chamber.fee))} consultation fee`,
+                                                    `ফি ৳${number(Number(chamber.fee))}`,
+                                                )}
                                             </p>
                                         </div>
                                     </article>
@@ -365,11 +408,16 @@ export default function HospitalDashboard({
                                     />
                                 </div>
                                 <h3 className="mt-4 font-semibold text-foreground">
-                                    No doctors yet
+                                    {t(
+                                        "No doctors yet",
+                                        "এখনো কোনো ডাক্তার নেই",
+                                    )}
                                 </h3>
                                 <p className="mt-1 max-w-md text-sm text-muted-foreground">
-                                    Add your doctors by BMDC number on the
-                                    Hospital Doctors page.
+                                    {t(
+                                        "Add your doctors by BMDC number on the Hospital Doctors page.",
+                                        "হাসপাতালের ডাক্তার পাতায় বিএমডিসি নম্বর দিয়ে ডাক্তার যোগ করুন।",
+                                    )}
                                 </p>
                             </div>
                         )}
@@ -387,60 +435,88 @@ function LiveOverview({
     live: Live;
     totalDoctors: number;
 }) {
+    const text = useText();
+    const { t, number, clock, time } = text;
     const { metrics } = live;
     const now = new Date(live.updatedAt);
 
     return (
         <>
             <section
-                aria-label="Today at a glance"
+                aria-label={t("Today at a glance", "আজ এক নজরে")}
                 className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
             >
                 <StatCard
-                    label="Registered patients"
+                    label={t("Registered patients", "নিবন্ধিত রোগী")}
                     value={metrics.registeredPatients}
                     icon={UsersRound}
                     tone="brand"
                     href={route("hospital.records.index")}
-                    hint="Everyone seen or booked at this hospital"
+                    hint={t(
+                        "Everyone seen or booked at this hospital",
+                        "এই হাসপাতালে দেখানো বা বুকিং দেওয়া সবাই",
+                    )}
                 />
                 <StatCard
-                    label="Appointments today"
+                    label={t("Appointments today", "আজকের অ্যাপয়েন্টমেন্ট")}
                     value={metrics.appointmentsToday}
                     icon={CalendarDays}
                     tone="amber"
-                    hint={`${metrics.completedToday} completed · ${metrics.remainingToday} still to come`}
+                    hint={t(
+                        `${metrics.completedToday} completed · ${metrics.remainingToday} still to come`,
+                        `${number(metrics.completedToday)}টি সম্পন্ন · ${number(metrics.remainingToday)}টি বাকি`,
+                    )}
                 />
                 <StatCard
-                    label="Doctors on duty now"
+                    label={t("Doctors on duty now", "এখন ডিউটিতে থাকা ডাক্তার")}
                     value={metrics.doctorsOnDutyNow}
                     icon={Stethoscope}
                     tone="emerald"
-                    hint={`${metrics.doctorsRosteredToday} rostered today · ${totalDoctors} in total${metrics.doctorsOnLeave ? ` · ${metrics.doctorsOnLeave} on leave` : ""}`}
+                    hint={
+                        t(
+                            `${metrics.doctorsRosteredToday} rostered today · ${totalDoctors} in total`,
+                            `আজ রোস্টারে ${number(metrics.doctorsRosteredToday)} জন · মোট ${number(totalDoctors)} জন`,
+                        ) +
+                        (metrics.doctorsOnLeave
+                            ? t(
+                                  ` · ${metrics.doctorsOnLeave} on leave`,
+                                  ` · ছুটিতে ${number(metrics.doctorsOnLeave)} জন`,
+                              )
+                            : "")
+                    }
                 />
                 <StatCard
-                    label="In the queue now"
+                    label={t("In the queue now", "এখন সিরিয়ালে")}
                     value={metrics.waitingNow}
                     icon={ListOrdered}
                     tone="violet"
                     href={route("hospital.queue.index")}
-                    hint={`waiting · ${metrics.withDoctorNow} with a doctor`}
+                    hint={t(
+                        `waiting · ${metrics.withDoctorNow} with a doctor`,
+                        `অপেক্ষায় · ডাক্তারের কাছে ${number(metrics.withDoctorNow)} জন`,
+                    )}
                 />
             </section>
 
             <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
                 <Panel
-                    title="On duty today"
+                    title={t("On duty today", "আজ ডিউটিতে")}
                     actions={
                         <span className="text-xs text-muted-foreground">
-                            From the roster and visiting hours
+                            {t(
+                                "From the roster and visiting hours",
+                                "রোস্টার ও রোগী দেখার সময় থেকে",
+                            )}
                         </span>
                     }
                     bodyClassName="p-0"
                 >
                     {live.onDuty.length === 0 ? (
                         <p className="px-5 py-8 text-center text-sm text-muted-foreground">
-                            No doctors are rostered for today.
+                            {t(
+                                "No doctors are rostered for today.",
+                                "আজ কোনো ডাক্তারের ডিউটি নেই।",
+                            )}
                         </p>
                     ) : (
                         <ul className="divide-y divide-border">
@@ -456,9 +532,12 @@ function LiveOverview({
                                         <p className="truncate text-xs text-muted-foreground">
                                             {[
                                                 row.from && row.to
-                                                    ? `${row.from}–${row.to}`
+                                                    ? t(
+                                                          `${row.from}–${row.to}`,
+                                                          `${clock(row.from)}–${clock(row.to)}`,
+                                                      )
                                                     : row.state === "on_leave"
-                                                      ? "All day"
+                                                      ? t("All day", "সারা দিন")
                                                       : null,
                                                 row.department,
                                                 row.room,
@@ -473,7 +552,7 @@ function LiveOverview({
                                             dutyLabels[row.state].className,
                                         )}
                                     >
-                                        {dutyLabels[row.state].label}
+                                        {t(...dutyLabels[row.state].label)}
                                     </span>
                                 </li>
                             ))}
@@ -482,25 +561,27 @@ function LiveOverview({
                 </Panel>
 
                 <Panel
-                    title="Recent activity"
+                    title={t("Recent activity", "সাম্প্রতিক কার্যক্রম")}
                     actions={
                         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                             <span className="relative flex size-2">
                                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:animate-none" />
                                 <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
                             </span>
-                            Live · updated{" "}
-                            {now.toLocaleTimeString(undefined, {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                            })}
+                            {t(
+                                `Live · updated ${time(live.updatedAt)}`,
+                                `লাইভ · হালনাগাদ ${time(live.updatedAt)}`,
+                            )}
                         </span>
                     }
                     bodyClassName="p-0"
                 >
                     {live.activity.length === 0 ? (
                         <p className="px-5 py-8 text-center text-sm text-muted-foreground">
-                            Nothing has happened in the last 7 days yet.
+                            {t(
+                                "Nothing has happened in the last 7 days yet.",
+                                "গত ৭ দিনে কোনো কার্যক্রম নেই।",
+                            )}
                         </p>
                     ) : (
                         <ol className="max-h-[440px] divide-y divide-border overflow-y-auto">
@@ -535,7 +616,7 @@ function LiveOverview({
                                             dateTime={event.at}
                                             className="shrink-0 text-xs text-muted-foreground"
                                         >
-                                            {timeAgo(event.at, now)}
+                                            {timeAgo(event.at, now, text)}
                                         </time>
                                     </li>
                                 );

@@ -26,6 +26,18 @@ enum PatientDocumentCategory: string
         };
     }
 
+    public function banglaLabel(): string
+    {
+        return match ($this) {
+            self::LabReport      => 'ল্যাব রিপোর্ট',
+            self::Imaging        => 'ইমেজিং (এক্স-রে, সিটি, এমআরআই, আল্ট্রাসাউন্ড)',
+            self::PreviousReport => 'আগের রিপোর্ট',
+            self::Referral       => 'রেফারেল চিঠি',
+            self::Consent        => 'সম্মতিপত্র',
+            self::Other          => 'অন্যান্য',
+        };
+    }
+
     /**
      * @return list<array{value: string, label: string}>
      */
