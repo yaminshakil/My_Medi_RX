@@ -120,8 +120,8 @@ class NotificationCenterTest extends TestCase
         $notifications = ($sharedProps['notifications'])();
 
         $this->assertSame(1, $notifications['unread_count']);
-        $this->assertSame('New Appointment', $notifications['items']->first()['title']);
-        $this->assertSame('/admin/appointments', $notifications['items']->first()['url']);
+        $this->assertSame('New Appointment', $notifications['items'][0]['title']);
+        $this->assertSame('/admin/appointments', $notifications['items'][0]['url']);
     }
 
     public function test_authenticated_user_can_mark_their_notification_as_read(): void

@@ -7,6 +7,10 @@ use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Notification;
 
+/**
+ * No longer sent: administrators were told about every form anyone submitted.
+ * Kept because saved notifications and waiting jobs still name it.
+ */
 class PostActionNotification extends Notification implements ShouldBroadcastNow
 {
     use Queueable;

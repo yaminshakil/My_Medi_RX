@@ -4,18 +4,18 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\Notifications\ApiPostActionNotification;
-use App\Notifications\PostActionNotification;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
-class NotifyAdminsOfSuccessfulPost
+/** Leaves a receipt in the app's notification list for the person who did something. */
+class NotifyActorOfSuccessfulPost
 {
     /** Includes a patient's own health actions: they are private, and several happen every day. */
     private const SILENT_ROUTES = [
-        'notifications.read',
+        'notifications.*',
         'api.v1.register',
         'api.v1.device-token.store',
         'api.v1.auth.*',
@@ -31,7 +31,6 @@ class NotifyAdminsOfSuccessfulPost
         'admin.prescription-monitor.*',
         'admin.announcements.*',
         'admin.chatbot-knowledge.*',
-        // This one tells the administrators itself.
         'doctor.verification.*',
     ];
 
@@ -49,24 +48,6 @@ class NotifyAdminsOfSuccessfulPost
             }
         }
 
-        if (! $this->shouldNotifyAdmins($request, $response)) {
-            return $response;
-        }
-
-        $route = $request->route();
-        $routeAction = $route?->getName() ?? $route?->uri() ?? $request->path();
-        $action = Str::headline(str_replace(['.', '/', '{', '}'], ' ', $routeAction));
-        // By role name, whatever the guard: User::role() throws when the role is missing.
-        $admins = User::query()->whereHas('roles', fn ($query) => $query->where('name', 'Admin'))->get();
-
-        Notification::send(
-            $admins,
-            new PostActionNotification(
-                action: $action,
-                url: route('dashboard', absolute: false),
-            )
-        );
-
         return $response;
     }
 
@@ -76,27 +57,5 @@ class NotifyAdminsOfSuccessfulPost
             && $response->isSuccessful()
             && ! $request->routeIs(...self::SILENT_ROUTES)
             && ! $request->is('_boost', '_boost/*', 'broadcasting/auth');
-    }
-
-    private function shouldNotifyAdmins(Request $request, Response $response): bool
-    {
-        if (! $request->isMethod('post') || (! $response->isSuccessful() && ! $response->isRedirection())) {
-            return false;
-        }
-
-        if (
-            $request->routeIs(...self::SILENT_ROUTES)
-            || $request->is('_boost', '_boost/*', 'broadcasting/auth')
-        ) {
-            return false;
-        }
-
-        // This middleware runs after the session is saved, and saving moves this
-        // request's flash keys out of "_flash.new", so check the keys themselves.
-        if ($request->hasSession() && ($request->session()->has('errors') || $request->session()->has('error'))) {
-            return false;
-        }
-
-        return true;
     }
 }

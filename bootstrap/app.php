@@ -11,7 +11,7 @@ use App\Http\Middleware\EnsureRecordsUnlocked;
 use App\Http\Middleware\EnsureSiteIsOpen;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
-use App\Http\Middleware\NotifyAdminsOfSuccessfulPost;
+use App\Http\Middleware\NotifyActorOfSuccessfulPost;
 use App\Http\Middleware\RecordStaffActivity;
 use App\Http\Middleware\RoleRedirectMiddleware;
 use App\Http\Middleware\SetLocale;
@@ -34,7 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->append(NotifyAdminsOfSuccessfulPost::class);
+        $middleware->append(NotifyActorOfSuccessfulPost::class);
         $middleware->api(append: [
             EnsureSiteIsOpen::class.':api',
             EnsureAccountIsActive::class.':api',

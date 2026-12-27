@@ -14,31 +14,15 @@ class PostActionNotificationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_successful_post_notifies_admins(): void
+    public function test_a_successful_post_no_longer_tells_the_administrators(): void
     {
-        $admin = $this->createAdmin();
-        $actor = User::factory()->create();
+        $this->createAdmin();
 
-        Route::post('/test-post-action', fn () => response()->noContent())
-            ->name('test.post-action');
+        Route::post('/test-post-action', fn () => back())->middleware('web')->name('test.post-action');
 
-        $response = $this->actingAs($actor)->post('/test-post-action');
+        $this->actingAs(User::factory()->create())->post('/test-post-action')->assertRedirect();
 
-        $response->assertNoContent();
-        $this->assertDatabaseHas('notifications', [
-            'notifiable_type' => User::class,
-            'notifiable_id'   => $admin->id,
-            'type'            => PostActionNotification::class,
-        ]);
-        $this->assertDatabaseMissing('notifications', [
-            'notifiable_type' => User::class,
-            'notifiable_id'   => $actor->id,
-            'type'            => PostActionNotification::class,
-        ]);
-
-        $notification = $admin->notifications()->first();
-        $this->assertSame('post_action', $notification->data['type']);
-        $this->assertSame('The Test Post Action action completed successfully.', $notification->data['message']);
+        $this->assertDatabaseCount('notifications', 0);
     }
 
     public function test_failed_post_does_not_notify_admins(): void

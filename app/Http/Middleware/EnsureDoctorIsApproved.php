@@ -25,7 +25,7 @@ class EnsureDoctorIsApproved
         'password.*',
         'devices.*',
         'appearance',
-        'notifications.read',
+        'notifications.*',
         'push-subscriptions.*',
         'language.switch',
         'verification.*',

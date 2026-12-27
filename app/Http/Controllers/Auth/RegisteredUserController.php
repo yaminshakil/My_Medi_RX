@@ -6,13 +6,16 @@ use App\Http\Controllers\Controller;
 use App\Models\Doctor;
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\UserRegisteredNotification;
 use App\Rules\BmdcNumber;
+use App\Services\Admin\Staff;
 use App\Services\Patients\PatientAccountService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -106,6 +109,9 @@ class RegisteredUserController extends Controller
                 'registration_no' => $request['bmdc_number'],
             ]);
         }
+
+        // Telling the administrators must not stand in the way of the new account.
+        rescue(fn () => Notification::send(Staff::whoCan('staff.users.view'), new UserRegisteredNotification($user)));
 
         event(new Registered($user));
 

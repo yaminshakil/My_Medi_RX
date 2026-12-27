@@ -22,7 +22,6 @@ class OpdQueueTest extends TestCase
     {
         parent::setUp();
 
-        // NotifyAdminsOfSuccessfulPost looks up the Admin role after every successful POST.
         Role::firstOrCreate(['name' => 'Admin', 'guard_name' => 'web']);
     }
 

@@ -31,7 +31,11 @@ export default function GlobalPostNotifications() {
         let isPostVisit = false;
 
         const removeStartListener = router.on("start", (event) => {
-            isPostVisit = event.detail.visit.method === "post";
+            const { method, url } = event.detail.visit;
+            // Marking a notification as read shows its own result.
+            isPostVisit =
+                method === "post" &&
+                !url.pathname.startsWith("/admin/notifications");
         });
 
         const removeSuccessListener = router.on("success", (event) => {

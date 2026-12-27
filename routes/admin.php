@@ -25,6 +25,7 @@ use App\Http\Controllers\Admin\Pregnancy\PregnancyWeeklyHighlightController;
 use App\Http\Controllers\Admin\PrescriptionMonitorController;
 use App\Http\Controllers\Admin\Review\AdminReviewController;
 use App\Http\Controllers\Admin\Vaccines\VaccineController;
+use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->middleware(['auth', 'verified', 'role.redirect:Admin'])->group(function () {
@@ -49,17 +50,16 @@ Route::prefix('admin')->middleware(['auth', 'verified', 'role.redirect:Admin,Doc
     Route::resource('roles', RoleController::class)->only(['index', 'edit', 'update'])->middleware('permission:roles.menu');
 
     Route::resource('permissions', PermissionController::class)->except(['show'])->middleware('permission:permissions.menu');
-
-    Route::post('/notifications/{notification}/read', function ($id) {
-        $notification = auth()->user()
-            ->unreadNotifications()
-            ->findOrFail($id);
-
-        $notification->markAsRead();
-
-        return back();
-    })->name('notifications.read');
 });
+
+// Everyone has notifications, so no role is asked for here.
+Route::controller(NotificationController::class)->prefix('admin/notifications')->name('notifications.')
+    ->middleware(['auth', 'verified'])->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('recent', 'recent')->name('recent');
+        Route::post('read-all', 'readAll')->name('read-all');
+        Route::post('{notification}/read', 'read')->whereUuid('notification')->name('read');
+    });
 
 // What an administrator can also hand to staff; see config/staff.php.
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'verified'])->group(function () {

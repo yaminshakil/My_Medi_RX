@@ -6,7 +6,7 @@ use App\Models\Announcement;
 use App\Models\Menu;
 use App\Services\Admin\AnnouncementDelivery;
 use App\Services\Admin\Staff;
-use App\Services\BanglaText;
+use App\Services\NotificationInbox;
 use App\Services\TranslationService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
@@ -114,26 +114,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'menus'         => $this->menus,
             'banners'       => fn () => $request->user() ? Announcement::bannersFor($request->user()) : [],
-            'notifications' => fn () => [
-                'unread_count' => Auth::check()
-                    ? Auth::user()->unreadNotifications()->count()
-                    : 0,
-
-                'items' => Auth::check()
-                    ? Auth::user()
-                        ->unreadNotifications()
-                        ->latest()
-                        ->take(10)
-                        ->get()
-                        ->map(fn ($notification) => [
-                            'id'         => $notification->id,
-                            'title'      => BanglaText::notification($notification->data['title'] ?? BanglaText::choose('Notification', 'নোটিফিকেশন')),
-                            'message'    => BanglaText::notification($notification->data['message'] ?? ''),
-                            'url'        => $notification->data['url'] ?? $notification->data['actionRoute'] ?? null,
-                            'created_at' => $notification->created_at,
-                        ])
-                    : [],
-            ],
+            'notifications' => fn () => app(NotificationInbox::class)->summary($request->user()),
         ];
     }
 }

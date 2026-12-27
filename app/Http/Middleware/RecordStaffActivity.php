@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
 class RecordStaffActivity
 {
     /** Signing in and out is recorded as a security event instead. */
-    private const SKIPPED = ['notifications.read', 'logout', 'login', 'login.*', 'push-subscriptions.*', 'boost.*'];
+    private const SKIPPED = ['notifications.*', 'logout', 'login', 'login.*', 'push-subscriptions.*', 'boost.*'];
 
     /**
      * @param  Closure(Request): (Response)  $next
