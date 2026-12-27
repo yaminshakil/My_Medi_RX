@@ -20,11 +20,6 @@ const sidebarNavItems: NavItem[] = [
         icon: null,
     },
     {
-        title: "Fingerprint sign-in",
-        href: route("devices.index"),
-        icon: null,
-    },
-    {
         title: "Appearance",
         href: route("appearance"),
         icon: null,

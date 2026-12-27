@@ -5,16 +5,14 @@ namespace App\Services\Doctors;
 use App\Models\DoctorAttendance;
 use App\Models\Hospital;
 use App\Models\User;
-use App\Services\Security\PasskeyService;
-use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Records a doctor's arrival and departure, only from inside the hospital's
- * area and only after the device has checked their fingerprint or face.
+ * Records a doctor's arrival and departure, only from inside the
+ * hospital's area.
  */
 class AttendanceService
 {
@@ -25,8 +23,6 @@ class AttendanceService
     private const LONGEST_VISIT_HOURS = 24;
 
     private const EARTH_RADIUS = 6371000;
-
-    public function __construct(private readonly PasskeyService $passkeys) {}
 
     /**
      * Hospitals where the doctor has a chamber, a department or a duty.
@@ -52,7 +48,6 @@ class AttendanceService
     public function overview(User $doctor): array
     {
         return [
-            'hasDevice' => $doctor->passkeys()->exists(),
             'openId'    => $this->open($doctor)?->id,
             'hospitals' => $this->hospitals($doctor)->map(fn (Hospital $hospital): array => [
                 'id'          => $hospital->id,
@@ -88,9 +83,8 @@ class AttendanceService
 
     /**
      * @param  array{latitude: float, longitude: float, accuracy: float}  $place
-     * @param  array{credential_id: string, client_data: string, authenticator_data: string, signature: string}  $device
      */
-    public function checkIn(User $doctor, int $hospitalId, array $place, array $device, Session $session): DoctorAttendance
+    public function checkIn(User $doctor, int $hospitalId, array $place): DoctorAttendance
     {
         $hospital = $this->hospitals($doctor)->find($hospitalId);
 
@@ -99,7 +93,6 @@ class AttendanceService
         }
 
         $distance = $this->distanceInside($hospital, $place);
-        $this->passkeys->verify($doctor, $session, $device);
 
         return DB::transaction(function () use ($doctor, $hospital, $place, $distance): DoctorAttendance {
             User::query()->whereKey($doctor->id)->lockForUpdate()->first();
@@ -120,9 +113,8 @@ class AttendanceService
 
     /**
      * @param  array{latitude: float, longitude: float, accuracy: float}  $place
-     * @param  array{credential_id: string, client_data: string, authenticator_data: string, signature: string}  $device
      */
-    public function checkOut(User $doctor, array $place, array $device, Session $session): DoctorAttendance
+    public function checkOut(User $doctor, array $place): DoctorAttendance
     {
         $visit = $this->open($doctor);
 
@@ -131,7 +123,6 @@ class AttendanceService
         }
 
         $distance = $this->distanceInside($visit->hospital, $place);
-        $this->passkeys->verify($doctor, $session, $device);
 
         return DB::transaction(function () use ($visit, $place, $distance): DoctorAttendance {
             $visit = DoctorAttendance::query()->whereKey($visit->id)->lockForUpdate()->firstOrFail();

@@ -21,14 +21,14 @@ class AttendanceController extends Controller
 
     public function store(AttendanceProofRequest $request): JsonResponse
     {
-        $this->attendance->checkIn($request->user(), $request->integer('hospital_id'), $request->place(), $request->validated('device'), $request->session());
+        $this->attendance->checkIn($request->user(), $request->integer('hospital_id'), $request->place());
 
         return response()->json(['message' => 'Checked in.'], 201);
     }
 
     public function update(AttendanceProofRequest $request): JsonResponse
     {
-        $this->attendance->checkOut($request->user(), $request->place(), $request->validated('device'), $request->session());
+        $this->attendance->checkOut($request->user(), $request->place());
 
         return response()->json(['message' => 'Checked out.']);
     }

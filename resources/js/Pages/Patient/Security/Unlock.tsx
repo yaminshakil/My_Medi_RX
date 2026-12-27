@@ -1,54 +1,16 @@
-import {
-    Field,
-    type Message,
-    Notice,
-    Panel,
-    fieldClass,
-} from "@/Components/patient/ui";
+import { Field, Panel, fieldClass } from "@/Components/patient/ui";
 import { Button } from "@/Components/ui/button";
 import AppLayout from "@/Layouts/app-layout";
 import { useText } from "@/lib/bilingual";
-import { unlock, wasCancelled } from "@/lib/passkey";
-import { problem } from "@/lib/patient-api";
-import { Head, router, useForm } from "@inertiajs/react";
-import { Fingerprint, Lock } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { Head, useForm } from "@inertiajs/react";
+import { Lock } from "lucide-react";
+import { type FormEvent } from "react";
 
-export default function Unlock({ hasDevice }: { hasDevice: boolean }) {
-    const text = useText();
-    const { t } = text;
+export default function Unlock() {
+    const { t } = useText();
     const { data, setData, post, processing, errors } = useForm({
         password: "",
     });
-    const [busy, setBusy] = useState(false);
-    const [message, setMessage] = useState<Message>(null);
-
-    const useDevice = async () => {
-        setBusy(true);
-        setMessage(null);
-
-        try {
-            router.visit(await unlock());
-        } catch (error) {
-            setBusy(false);
-            setMessage({
-                kind: "bad",
-                text: wasCancelled(error)
-                    ? t(
-                          "Not unlocked. Try again, or use your password.",
-                          "খোলা হয়নি। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিন।",
-                      )
-                    : problem(
-                          error,
-                          text,
-                          t(
-                              "That did not work. Use your password instead.",
-                              "কাজটি হয়নি। পাসওয়ার্ড ব্যবহার করুন।",
-                          ),
-                      ),
-            });
-        }
-    };
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -72,22 +34,6 @@ export default function Unlock({ hasDevice }: { hasDevice: boolean }) {
                             "আপনি এই পাতাগুলো লক করে রেখেছেন।",
                         )}
                     </p>
-                    <Notice message={message} />
-                    {hasDevice && (
-                        <Button
-                            type="button"
-                            size="lg"
-                            className="mt-3 mb-5 w-full"
-                            disabled={busy}
-                            onClick={useDevice}
-                        >
-                            <Fingerprint
-                                className="size-5"
-                                aria-hidden="true"
-                            />
-                            {t("Fingerprint or face", "আঙুলের ছাপ বা মুখ")}
-                        </Button>
-                    )}
                     <form onSubmit={submit} className="mt-2 grid gap-3">
                         <Field label={t("Password", "পাসওয়ার্ড")}>
                             <input
@@ -99,7 +45,7 @@ export default function Unlock({ hasDevice }: { hasDevice: boolean }) {
                                 onChange={(event) =>
                                     setData("password", event.target.value)
                                 }
-                                autoFocus={!hasDevice}
+                                autoFocus
                                 required
                             />
                             {errors.password && (
@@ -114,11 +60,7 @@ export default function Unlock({ hasDevice }: { hasDevice: boolean }) {
                                 </span>
                             )}
                         </Field>
-                        <Button
-                            type="submit"
-                            variant={hasDevice ? "outline" : "default"}
-                            disabled={processing}
-                        >
+                        <Button type="submit" disabled={processing}>
                             {t(
                                 "Unlock with password",
                                 "পাসওয়ার্ড দিয়ে খুলুন",

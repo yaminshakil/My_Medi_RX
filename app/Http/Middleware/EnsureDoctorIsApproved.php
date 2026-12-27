@@ -23,7 +23,6 @@ class EnsureDoctorIsApproved
         'doctor.signature.*',
         'profile.*',
         'password.*',
-        'devices.*',
         'appearance',
         'notifications.*',
         'push-subscriptions.*',

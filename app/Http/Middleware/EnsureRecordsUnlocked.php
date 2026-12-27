@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Redirect;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Asks for a fingerprint, face or password before health records are shown,
+ * Asks for the password before health records are shown,
  * for people who switched the records lock on.
  */
 class EnsureRecordsUnlocked

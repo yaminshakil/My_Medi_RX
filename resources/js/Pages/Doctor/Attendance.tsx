@@ -11,11 +11,10 @@ import { Button } from "@/Components/ui/button";
 import AppLayout from "@/Layouts/app-layout";
 import { useText } from "@/lib/bilingual";
 import { type Place, findPlace } from "@/lib/location";
-import { confirmWithDevice, wasCancelled } from "@/lib/passkey";
 import { problem } from "@/lib/patient-api";
-import { Head, Link, router } from "@inertiajs/react";
+import { Head, router } from "@inertiajs/react";
 import axios from "axios";
-import { Fingerprint, LogOut, MapPinCheck } from "lucide-react";
+import { LogOut, MapPinCheck } from "lucide-react";
 import { useState } from "react";
 
 type Hospital = {
@@ -34,20 +33,14 @@ type Visit = {
 };
 
 type Props = {
-    hasDevice: boolean;
     openId: number | null;
     hospitals: Hospital[];
     visits: Visit[];
 };
 
-type Step = "location" | "device" | null;
+type Step = "location" | "saving" | null;
 
-export default function Attendance({
-    hasDevice,
-    openId,
-    hospitals,
-    visits,
-}: Props) {
+export default function Attendance({ openId, hospitals, visits }: Props) {
     const text = useText();
     const { t, number, dateTime, time } = text;
     const [hospitalId, setHospitalId] = useState(hospitals[0]?.id ?? 0);
@@ -76,14 +69,13 @@ export default function Attendance({
             return;
         }
 
-        setStep("device");
+        setStep("saving");
 
         try {
-            const proof = { ...place, device: await confirmWithDevice() };
             await (leaving
-                ? axios.put("/doctor/attendance", proof)
+                ? axios.put("/doctor/attendance", place)
                 : axios.post("/doctor/attendance", {
-                      ...proof,
+                      ...place,
                       hospital_id: hospitalId,
                   }));
             router.reload();
@@ -96,19 +88,14 @@ export default function Attendance({
         } catch (error) {
             setMessage({
                 kind: "bad",
-                text: wasCancelled(error)
-                    ? t(
-                          "Cancelled. Nothing was recorded.",
-                          "বাতিল হয়েছে। কিছু রেকর্ড হয়নি।",
-                      )
-                    : problem(
-                          error,
-                          text,
-                          t(
-                              "Not recorded. Check that you are inside the hospital with GPS on, and try again.",
-                              "রেকর্ড হয়নি। হাসপাতালের ভেতরে আছেন কি না ও জিপিএস চালু কি না দেখে আবার চেষ্টা করুন।",
-                          ),
-                      ),
+                text: problem(
+                    error,
+                    text,
+                    t(
+                        "Not recorded. Check that you are inside the hospital with GPS on, and try again.",
+                        "রেকর্ড হয়নি। হাসপাতালের ভেতরে আছেন কি না ও জিপিএস চালু কি না দেখে আবার চেষ্টা করুন।",
+                    ),
+                ),
             });
         } finally {
             setStep(null);
@@ -118,7 +105,7 @@ export default function Attendance({
     const working =
         step === "location"
             ? t("Finding your location…", "আপনার অবস্থান খোঁজা হচ্ছে…")
-            : t("Waiting for your fingerprint…", "আঙুলের ছাপের অপেক্ষায়…");
+            : t("Saving…", "সংরক্ষণ হচ্ছে…");
     const title = t("Attendance", "উপস্থিতি");
 
     return (
@@ -127,34 +114,13 @@ export default function Attendance({
             <div className="flex max-w-4xl flex-1 flex-col gap-6 p-4 md:p-6">
                 <PageIntro icon={MapPinCheck} title={title}>
                     {t(
-                        "Check in and out while you are inside the hospital. Your phone confirms the place, and your fingerprint or face confirms it is you.",
-                        "হাসপাতালের ভেতরে থাকা অবস্থায় চেক-ইন ও চেক-আউট করুন। ফোন জায়গাটি নিশ্চিত করে, আর আঙুলের ছাপ বা মুখ নিশ্চিত করে যে এটি আপনিই।",
+                        "Check in and out while you are inside the hospital. Your phone's location confirms the place.",
+                        "হাসপাতালের ভেতরে থাকা অবস্থায় চেক-ইন ও চেক-আউট করুন। ফোনের লোকেশন জায়গাটি নিশ্চিত করে।",
                     )}
                 </PageIntro>
                 <Notice message={message} />
 
-                {!hasDevice ? (
-                    <Panel
-                        title={t(
-                            "First, add this device",
-                            "আগে এই ডিভাইস যোগ করুন",
-                        )}
-                        hint={t(
-                            "Attendance needs the fingerprint or face check of your own phone.",
-                            "উপস্থিতির জন্য আপনার নিজের ফোনের আঙুলের ছাপ বা মুখ যাচাই লাগবে।",
-                        )}
-                    >
-                        <Button asChild>
-                            <Link href={route("devices.index")}>
-                                <Fingerprint
-                                    className="size-4"
-                                    aria-hidden="true"
-                                />
-                                {t("Add device", "ডিভাইস যোগ করুন")}
-                            </Link>
-                        </Button>
-                    </Panel>
-                ) : openVisit ? (
+                {openVisit ? (
                     <Panel
                         title={t(
                             `You are at ${openVisit.hospital ?? "the hospital"}`,
@@ -218,7 +184,7 @@ export default function Attendance({
                             disabled={step !== null || !chosen?.hasLocation}
                             onClick={() => record(false)}
                         >
-                            <Fingerprint
+                            <MapPinCheck
                                 className="size-4"
                                 aria-hidden="true"
                             />

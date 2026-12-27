@@ -85,7 +85,6 @@ const BANGLA: Record<string, string> = {
     profile: "প্রোফাইল",
     password: "পাসওয়ার্ড",
     appearance: "থিম",
-    "fingerprint sign-in": "আঙুলের ছাপে সাইন ইন",
     appointments: "অ্যাপয়েন্টমেন্ট",
     "new appointments": "নতুন অ্যাপয়েন্টমেন্ট",
     "today's appointments": "আজকের অ্যাপয়েন্টমেন্ট",

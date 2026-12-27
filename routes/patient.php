@@ -238,7 +238,7 @@ Route::middleware(['signed', 'throttle:20,1'])->controller(PatientActivationCont
     Route::post('/patient-account/{patient:uuid}', 'store')->name('patient-account.store');
 });
 
-// Fingerprint, face or password lock on health records.
+// Password lock on health records.
 Route::middleware(['auth', 'verified', 'role.redirect:Patient'])
     ->prefix('patient/security')
     ->name('patient.security.')
@@ -248,11 +248,7 @@ Route::middleware(['auth', 'verified', 'role.redirect:Patient'])
         Route::put('/', 'update')->middleware('throttle:6,1')->name('update');
         Route::get('/unlock', 'unlockPage')->name('unlock');
         Route::post('/unlock', 'unlockWithPassword')->middleware('throttle:6,1')->name('unlock.password');
-        Route::post('/unlock/device', 'unlockWithDevice')->middleware('throttle:10,1')->name('unlock.device');
         Route::post('/lock', 'lockNow')->name('lock');
-        Route::post('/challenge', 'challenge')->middleware('throttle:20,1')->name('challenge');
-        Route::post('/devices', 'storeDevice')->middleware('throttle:6,1')->name('devices.store');
-        Route::delete('/devices/{passkey}', 'destroyDevice')->whereNumber('passkey')->middleware('throttle:6,1')->name('devices.destroy');
     });
 
 Route::middleware('auth')->controller(PushSubscriptionController::class)->group(function () {

@@ -150,11 +150,6 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
         return $this->hasMany(PushSubscription::class);
     }
 
-    public function passkeys(): HasMany
-    {
-        return $this->hasMany(Passkey::class);
-    }
-
     public function getProfileImageUrlAttribute()
     {
         return $this->profileImage

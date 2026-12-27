@@ -11,19 +11,17 @@ use App\Models\Patient;
 use App\Models\PatientCaregiver;
 use App\Models\User;
 use App\Notifications\LoginCodeNotification;
-use App\Services\WebPush\WebPushCrypto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
-use Tests\SignsWithDevice;
 use Tests\TestCase;
 
 class AppDoctorToolsTest extends TestCase
 {
     use RefreshDatabase;
-    use SignsWithDevice;
 
     private User $doctor;
 
@@ -62,44 +60,26 @@ class AppDoctorToolsTest extends TestCase
         $use($code)->assertUnauthorized();
     }
 
-    public function test_a_phone_added_in_the_app_signs_in_and_marks_attendance(): void
+    public function test_a_doctor_marks_attendance_by_location(): void
     {
-        config(['app.url' => 'https://medirx.test']);
         $hospital = Hospital::factory()->create(['latitude' => 23.8103, 'longitude' => 90.4125]);
         DoctorChamber::factory()->for($hospital)->create(['doctor_id' => $this->doctor->id]);
-        $this->deviceKey = openssl_pkey_get_private(WebPushCrypto::decode(WebPushCrypto::createKeys()['private']));
-        $publicKey = openssl_pkey_get_details($this->deviceKey)['key'];
+        $here = ['latitude' => 23.8103, 'longitude' => 90.4125, 'accuracy' => 10, 'hospital_id' => $hospital->id];
 
-        $challenge = $this->actingAs($this->doctor, 'api')->postJson('/api/v1/auth/devices/challenge')->assertOk()->json('data');
-        $device = [
-            'challenge_id'       => $challenge['challenge_id'],
-            'credential_id'      => 'device-1',
-            'public_key'         => WebPushCrypto::encode(base64_decode(preg_replace('/-----[^-]+-----|\s/', '', $publicKey))),
-            'client_data'        => $this->clientData('webauthn.create', $challenge['challenge']),
-            'authenticator_data' => WebPushCrypto::encode($this->authenticatorData()),
-        ];
-        $this->postJson('/api/v1/auth/devices', [...$device, 'password' => 'wrong'])->assertUnprocessable();
-        $this->postJson('/api/v1/auth/devices', [...$device, 'password' => 'password'])->assertCreated();
-
-        $challenge = $this->postJson('/api/v1/auth/devices/challenge')->json('data');
-        $here = ['latitude' => 23.8103, 'longitude' => 90.4125, 'accuracy' => 10, 'hospital_id' => $hospital->id, 'challenge_id' => $challenge['challenge_id'], 'device' => $this->deviceAnswer($challenge['challenge'])];
+        $this->actingAs($this->doctor, 'api')->postJson('/api/v1/doctor/attendance', [...$here, 'latitude' => 23.9])->assertUnprocessable();
         $this->postJson('/api/v1/doctor/attendance', $here)->assertCreated();
         $this->postJson('/api/v1/doctor/attendance', $here)->assertUnprocessable();
         $this->assertSame(1, DoctorAttendance::query()->count());
-        $this->getJson('/api/v1/doctor/attendance')->assertOk()->assertJsonPath('data.hasDevice', true)->assertJsonCount(1, 'data.visits');
-
-        $this->app['auth']->forgetGuards();
-        $challenge = $this->postJson('/api/v1/auth/device/challenge')->assertOk()->json('data');
-        $answer = ['challenge_id' => $challenge['challenge_id'], ...$this->deviceAnswer($challenge['challenge'])];
-        $this->postJson('/api/v1/auth/device/login', $answer)->assertOk()->assertJsonPath('data.user.id', $this->doctor->id);
-        $this->postJson('/api/v1/auth/device/login', $answer)->assertUnprocessable();
+        $this->getJson('/api/v1/doctor/attendance')->assertOk()->assertJsonCount(1, 'data.visits');
+        $this->putJson('/api/v1/doctor/attendance', $here)->assertOk();
     }
 
-    public function test_only_the_published_app_may_answer_for_the_website(): void
+    public function test_fingerprint_sign_in_is_gone(): void
     {
-        $this->getJson('/.well-known/assetlinks.json')->assertNotFound();
-        config(['mobile_app.android_package' => 'com.medirx.app', 'mobile_app.android_fingerprints' => ['AB:CD']]);
-        $this->getJson('/.well-known/assetlinks.json')->assertOk()->assertJsonPath('0.target.package_name', 'com.medirx.app');
+        $this->postJson('/api/v1/auth/device/challenge')->assertNotFound();
+        $this->postJson('/login/device/challenge')->assertNotFound();
+        $this->actingAs($this->doctor)->get('/admin/settings/devices')->assertNotFound();
+        $this->assertFalse(Schema::hasTable('passkeys'));
     }
 
     public function test_notes_belong_to_the_doctor_who_wrote_them(): void

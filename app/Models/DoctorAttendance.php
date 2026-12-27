@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One visit of a doctor to a hospital, confirmed by location and fingerprint or face.
+ * One visit of a doctor to a hospital, confirmed by location.
  */
 class DoctorAttendance extends Model
 {

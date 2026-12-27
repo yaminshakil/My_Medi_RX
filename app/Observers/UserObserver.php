@@ -60,7 +60,6 @@ class UserObserver
 
         $user->firebaseDeviceTokens()->delete();
         $user->pushSubscriptions()->delete();
-        $user->passkeys()->delete();
         $user->tokens()->delete();
         DB::table('sessions')->where('user_id', $user->id)->delete();
     }

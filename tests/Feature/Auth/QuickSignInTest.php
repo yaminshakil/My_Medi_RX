@@ -5,19 +5,17 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use App\Notifications\LoginCodeNotification;
 use App\Notifications\PasswordResetOtpNotification;
-use App\Services\WebPush\WebPushCrypto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\Permission\Models\Role;
-use Tests\SignsWithDevice;
 use Tests\TestCase;
 
 class QuickSignInTest extends TestCase
 {
-    use RefreshDatabase, SignsWithDevice;
+    use RefreshDatabase;
 
     private User $user;
 
@@ -90,20 +88,6 @@ class QuickSignInTest extends TestCase
         Notification::assertCount(1);
     }
 
-    public function test_a_fingerprint_signs_in_and_another_key_does_not(): void
-    {
-        $this->addDeviceFor($this->user);
-        $this->assertFalse((bool) $this->user->fresh()->records_lock);
-        $this->post('/logout');
-        $stranger = openssl_pkey_get_private(WebPushCrypto::decode(WebPushCrypto::createKeys()['private']));
-
-        $this->postJson(route('login.device.use'), $this->deviceAnswer($this->loginChallenge(), $stranger))->assertUnprocessable();
-        $this->assertGuest('web');
-
-        $this->postJson(route('login.device.use'), $this->deviceAnswer($this->loginChallenge()))->assertOk();
-        $this->assertAuthenticatedAs($this->user, 'web');
-    }
-
     public function test_the_password_reset_code_is_never_chosen_by_the_caller(): void
     {
         $url = '/api/v1/auth/password/send-otp';
@@ -153,10 +137,5 @@ class QuickSignInTest extends TestCase
         $this->postJson(route('login.code.send'), ['email' => $this->user->email])->assertOk();
 
         return Notification::sent($this->user, LoginCodeNotification::class)->last()->code;
-    }
-
-    private function loginChallenge(): string
-    {
-        return $this->postJson(route('login.device.challenge'))->assertOk()->json('challenge');
     }
 }

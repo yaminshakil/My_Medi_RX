@@ -25,8 +25,6 @@ Route::middleware('guest')->group(function () {
     Route::controller(QuickSignInController::class)->prefix('login')->name('login.')->group(function () {
         Route::post('code', 'sendCode')->middleware('throttle:5,1')->name('code.send');
         Route::post('code/check', 'useCode')->middleware('throttle:10,1')->name('code.use');
-        Route::post('device/challenge', 'challenge')->middleware('throttle:20,1')->name('device.challenge');
-        Route::post('device', 'useDevice')->middleware('throttle:10,1')->name('device.use');
     });
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])

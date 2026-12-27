@@ -10,12 +10,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Spatie\Permission\Models\Role;
-use Tests\SignsWithDevice;
 use Tests\TestCase;
 
 class DoctorAttendanceTest extends TestCase
 {
-    use RefreshDatabase, SignsWithDevice;
+    use RefreshDatabase;
 
     private User $doctor;
 
@@ -30,7 +29,6 @@ class DoctorAttendanceTest extends TestCase
         $this->hospital = Hospital::factory()->create();
         $this->hospital->forceFill(['latitude' => 23.7806, 'longitude' => 90.4074])->save();
         DoctorChamber::factory()->create(['doctor_id' => $this->doctor->id, 'hospital_id' => $this->hospital->id]);
-        $this->addDeviceFor($this->doctor);
     }
 
     public function test_a_doctor_inside_the_hospital_checks_in_and_out(): void
@@ -56,12 +54,8 @@ class DoctorAttendanceTest extends TestCase
         $this->assertNull(DoctorAttendance::query()->sole()->checked_out_at);
     }
 
-    public function test_attendance_is_refused_without_a_fresh_fingerprint_or_at_another_hospital(): void
+    public function test_attendance_is_refused_at_a_hospital_that_does_not_list_the_doctor(): void
     {
-        $answer = $this->deviceAnswer($this->challenge());
-        $this->checkIn(['device' => $answer])->assertCreated();
-        $this->checkOut(['device' => $answer])->assertUnprocessable();
-
         $other = Hospital::factory()->create();
         $this->checkIn(['hospital_id' => $other->id])->assertUnprocessable()->assertJsonValidationErrors('hospital_id');
     }
@@ -120,15 +114,8 @@ class DoctorAttendanceTest extends TestCase
             'latitude'  => 23.7810,
             'longitude' => 90.4075,
             'accuracy'  => 15,
-            // Asking for a new challenge would cancel the one a test has already answered.
-            'device' => $changes['device'] ?? $this->deviceAnswer($this->challenge()),
             ...$changes,
         ];
-    }
-
-    private function challenge(): string
-    {
-        return $this->postJson(route('devices.challenge'))->json('challenge');
     }
 
     private function userWithRole(string $role): User

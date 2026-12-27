@@ -41,7 +41,7 @@ class DoctorVerificationTest extends AdminPanelTestCase
     {
         $this->actingAs($this->doctor('pending'));
 
-        foreach (['doctor.verification.show', 'doctor.profile', 'profile.edit', 'password.edit', 'devices.index'] as $page) {
+        foreach (['doctor.verification.show', 'doctor.profile', 'profile.edit', 'password.edit'] as $page) {
             $this->get(route($page))->assertOk();
         }
 

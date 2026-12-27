@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Admin\SubscriptionPlanController;
-use App\Http\Controllers\AppLinkController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\SeederController;
@@ -162,7 +161,3 @@ require __DIR__.'/prescription.php';
 require __DIR__.'/hospital.php';
 require __DIR__.'/pharmacy.php';
 require __DIR__.'/admin.php';
-
-// Tells phones that the published app belongs to this website, so it may use the same fingerprints.
-Route::get('/.well-known/assetlinks.json', AppLinkController::class)->name('app-links.android');
-Route::get('/.well-known/apple-app-site-association', AppLinkController::class)->name('app-links.ios');

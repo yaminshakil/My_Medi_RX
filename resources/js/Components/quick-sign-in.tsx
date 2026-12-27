@@ -1,13 +1,12 @@
 import { Button } from "@/Components/ui/button";
 import { Input } from "@/Components/ui/input";
 import { useText } from "@/lib/bilingual";
-import { hasDeviceLock, signInWithDevice, wasCancelled } from "@/lib/passkey";
 import { problem } from "@/lib/patient-api";
 import axios from "axios";
-import { Fingerprint, KeyRound } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { useEffect, useState } from "react";
 
-/** The two ways in without a password: a one-time code, or this device's fingerprint or face check. */
+/** The way in without a password: a one-time code. */
 export default function QuickSignIn({
     identity,
     remember,
@@ -20,17 +19,10 @@ export default function QuickSignIn({
 }) {
     const text = useText();
     const { t, number } = text;
-    const [supported, setSupported] = useState(false);
     const [minutes, setMinutes] = useState<number | null>(null);
     const [code, setCode] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
-
-    useEffect(() => {
-        hasDeviceLock()
-            .then(setSupported)
-            .catch(() => setSupported(false));
-    }, []);
 
     // A code belongs to the account it was sent to.
     useEffect(() => {
@@ -46,11 +38,7 @@ export default function QuickSignIn({
         try {
             await action();
         } catch (failure) {
-            setError(
-                wasCancelled(failure)
-                    ? t("Cancelled.", "বাতিল হয়েছে।")
-                    : problem(failure, text, fallback),
-            );
+            setError(problem(failure, text, fallback));
         } finally {
             setBusy(false);
         }
@@ -90,15 +78,6 @@ export default function QuickSignIn({
             t(
                 "This code is wrong or has expired. Ask for a new one.",
                 "কোডটি ভুল বা মেয়াদ শেষ। নতুন কোড নিন।",
-            ),
-        );
-
-    const useDevice = () =>
-        run(
-            async () => window.location.assign(await signInWithDevice()),
-            t(
-                "This device is not set up for sign-in. Use your password, then add the device in Settings.",
-                "এই ডিভাইস সাইন ইনের জন্য চালু নেই। পাসওয়ার্ড দিয়ে ঢুকে সেটিংসে ডিভাইসটি যোগ করুন।",
             ),
         );
 
@@ -165,21 +144,6 @@ export default function QuickSignIn({
                         {t("Send a new code", "নতুন কোড পাঠান")}
                     </button>
                 </div>
-            )}
-            {supported && (
-                <Button
-                    type="button"
-                    variant="secondary"
-                    className="w-full"
-                    disabled={busy}
-                    onClick={useDevice}
-                >
-                    <Fingerprint className="size-4" aria-hidden="true" />
-                    {t(
-                        "Use fingerprint or face",
-                        "আঙুলের ছাপ বা মুখ ব্যবহার করুন",
-                    )}
-                </Button>
             )}
             {error && (
                 <p
