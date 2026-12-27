@@ -4,6 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import { FormEventHandler } from "react";
 
 import InputError from "@/Components/input-error";
+import PasswordInput from "@/Components/PasswordInput";
 import PasswordRequirements from "@/Components/password-requirements";
 import { Button } from "@/Components/ui/button";
 import { Input } from "@/Components/ui/input";
@@ -71,13 +72,11 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                         <Label htmlFor="password">
                             {t("Password", "পাসওয়ার্ড")}
                         </Label>
-                        <Input
+                        <PasswordInput
                             id="password"
-                            type="password"
                             name="password"
                             autoComplete="new-password"
                             value={data.password}
-                            className="mt-1 block w-full"
                             autoFocus
                             onChange={(e) =>
                                 setData("password", e.target.value)
@@ -98,13 +97,11 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                         <Label htmlFor="password_confirmation">
                             {t("Confirm password", "পাসওয়ার্ড আবার দিন")}
                         </Label>
-                        <Input
+                        <PasswordInput
                             id="password_confirmation"
-                            type="password"
                             name="password_confirmation"
                             autoComplete="new-password"
                             value={data.password_confirmation}
-                            className="mt-1 block w-full"
                             onChange={(e) =>
                                 setData("password_confirmation", e.target.value)
                             }
