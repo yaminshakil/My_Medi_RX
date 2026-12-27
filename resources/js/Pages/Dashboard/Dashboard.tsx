@@ -1,4 +1,3 @@
-import DoctorFilterChart from "@/Components/DoctorFilterChart";
 import StatCard from "@/Components/dashboard/StatCard";
 import PrescriptionCharts from "@/Components/dashboard/prescription-charts";
 import TopTenTables from "@/Components/dashboard/top-ten-tables";
@@ -102,15 +101,6 @@ export default function Dashboard() {
                         icon={CalendarDays}
                         tone="violet"
                     />
-                </div>
-
-                <div className="mb-6 grid grid-cols-1 gap-4">
-                    <div className="h-[340px] w-full rounded-xl border border-border bg-card p-4 text-card-foreground shadow-[var(--shadow-card)] sm:p-5">
-                        <DoctorFilterChart
-                            data={eprescriptions?.dailychartData}
-                            doctorsMap={eprescriptions?.doctorsMap}
-                        />
-                    </div>
                 </div>
 
                 <PrescriptionCharts figures={eprescriptions} />

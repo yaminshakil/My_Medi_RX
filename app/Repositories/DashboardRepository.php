@@ -18,7 +18,6 @@ use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 class DashboardRepository implements DashboardRepositoryInterface
 {
@@ -69,28 +68,7 @@ class DashboardRepository implements DashboardRepositoryInterface
 
     public function getAdminDashboardInfo()
     {
-        $dailyrawdata = Prescription::query()->toBase()
-            ->join('users', 'prescriptions.doctor_id', '=', 'users.id')
-            ->select(
-                DB::raw('DATE(prescriptions.created_at) as date'),
-                'users.id as doctor_id',
-                'users.name as doctor_name',
-                DB::raw('COUNT(prescriptions.id) as total')
-            )
-            ->groupBy(
-                DB::raw('DATE(prescriptions.created_at)'),
-                'users.id',
-                'users.name'
-            )
-            ->orderBy('date')
-            ->get();
-
-        $dailychartData = $this->transformPrescriptionData($dailyrawdata);
-
-        return $this->practice(null)->merge([
-            'dailychartData' => $dailychartData['data'],
-            'doctorsMap'     => $dailychartData['doctors'],
-        ]);
+        return $this->practice(null);
     }
 
     /**
@@ -325,59 +303,6 @@ class DashboardRepository implements DashboardRepositoryInterface
             'currentCycleDay' => $status['currentCycleDay'],
             'phase'           => $status['phase'],
             'nextPeriod'      => $status['predictions']['nextPeriod']['date'] ?? null,
-        ];
-    }
-
-    public function transformPrescriptionData($raw)
-    {
-        if ($raw->isEmpty()) {
-            return [
-                'data'    => [],
-                'doctors' => [],
-            ];
-        }
-
-        // Build unique doctor list: id => name
-        $doctorsById = [];
-        foreach ($raw as $row) {
-            $doctorsById[$row->doctor_id] = $row->doctor_name;
-        }
-
-        // date range
-        $minDate = Carbon::parse($raw->min('date'));
-        $maxDate = Carbon::parse($raw->max('date'));
-
-        // lookup[date][doctor_id] = total
-        $lookup = [];
-        foreach ($raw as $row) {
-            $lookup[$row->date][$row->doctor_id] = (int) $row->total;
-        }
-
-        $result = [];
-        for ($d = $minDate->copy(); $d->lte($maxDate); $d->addDay()) {
-            $dateStr = $d->toDateString();
-            $entry = ['date' => $dateStr];
-
-            foreach ($doctorsById as $id => $name) {
-                $key = "doctor_{$id}";
-                $entry[$key] = $lookup[$dateStr][$id] ?? 0;
-            }
-
-            $result[] = $entry;
-        }
-
-        // Make doctors map matching keys used in data
-        // Option: include id in label if you want legend to disambiguate identical names
-        $doctorsMap = [];
-        foreach ($doctorsById as $id => $name) {
-            // Toggle this string to include the id in legend if desired:
-            $doctorsMap["doctor_{$id}"] = $name;                 // "Dr. Ali"
-            // $doctorsMap["doctor_{$id}"] = "{$name} (#{$id})"; // "Dr. Ali (#5)"
-        }
-
-        return [
-            'data'    => $result,
-            'doctors' => $doctorsMap,
         ];
     }
 }
