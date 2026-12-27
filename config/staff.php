@@ -5,8 +5,7 @@
 | Staff permissions
 |--------------------------------------------------------------------------
 |
-| What an administrator may hand to a sub-admin, moderator or support agent.
-| Everything else in the admin panel stays with the Admin role.
+| What each admin page asks for. Only the Admin role holds these.
 |
 */
 
@@ -54,15 +53,8 @@ return [
         'admin.reviews.*'                       => 'staff.reviews.manage',
     ],
 
-    // Ready-made roles; an administrator can change what they may do.
-    'roles' => [
-        'Sub Admin'     => ['staff.users.view', 'staff.users.suspend', 'staff.doctors.verify', 'staff.facilities.verify', 'staff.prescriptions.monitor', 'staff.announcements.manage', 'staff.knowledge.manage', 'staff.reviews.manage', 'staff.analytics.view', 'staff.reports.export', 'staff.logs.view'],
-        'Moderator'     => ['staff.users.view', 'staff.doctors.verify', 'staff.reviews.manage', 'staff.announcements.manage'],
-        'Support Agent' => ['staff.users.view'],
-    ],
-
-    // Roles the site depends on: they cannot be renamed or deleted.
-    'core_roles' => ['Admin', 'Doctor', 'Patient', 'Pharmacy', 'Hospital', 'Assistant'],
+    // The only roles there are. The site depends on each of them.
+    'roles' => ['Admin', 'Doctor', 'Patient', 'Pharmacy', 'Hospital'],
 
     // Extra admin pages in the side menu that belong to no staff permission.
     'hospital_menu' => '/admin/hospitals',

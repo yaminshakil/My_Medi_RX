@@ -264,16 +264,10 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
         ])->withTimestamps();
     }
 
-    /** @return HasOne<HospitalStaff, $this> */
-    public function hospitalStaff(): HasOne
-    {
-        return $this->hasOne(HospitalStaff::class);
-    }
-
-    /** The hospital this account runs, or works for as receptionist or nurse. */
+    /** The hospital this account runs. */
     public function workplace(): ?Hospital
     {
-        return $this->hospital ?? $this->hospitalStaff?->hospital;
+        return $this->hospital;
     }
 
     public function hospital()

@@ -36,19 +36,19 @@ class AdminMenuSeeder extends Seeder
         $map['medicines_manufacturers'] = DB::table('menus')->insertGetId($this->data('Manufacturers', '/admin/manufacturers', 'Building2', 1, $map['medicines_parent']));
 
         // Role Assignments
-        $this->assignRoles($map['dashboard'], [1]);
-        $this->assignRoles($map['users'], [1]);
-        $this->assignRoles($map['roles'], [1]);
-        $this->assignRoles($map['permissions'], [1]);
-        $this->assignRoles($map['menus_parent'], [1]);
-        $this->assignRoles($map['menus_list'], [1]);
-        $this->assignRoles($map['menus_create'], [1]);
-        $this->assignRoles($map['settings'], [1]);
-        $this->assignRoles($map['doctors_parent'], [1]);
-        $this->assignRoles($map['doctors'], [1]);
-        $this->assignRoles($map['doctors_specialties'], [1]);
-        $this->assignRoles($map['patients_parent'], [1, 2]);
-        $this->assignRoles($map['patients_child'], [1, 2]);
+        $this->assignRoles($map['dashboard'], ['Admin']);
+        $this->assignRoles($map['users'], ['Admin']);
+        $this->assignRoles($map['roles'], ['Admin']);
+        $this->assignRoles($map['permissions'], ['Admin']);
+        $this->assignRoles($map['menus_parent'], ['Admin']);
+        $this->assignRoles($map['menus_list'], ['Admin']);
+        $this->assignRoles($map['menus_create'], ['Admin']);
+        $this->assignRoles($map['settings'], ['Admin']);
+        $this->assignRoles($map['doctors_parent'], ['Admin']);
+        $this->assignRoles($map['doctors'], ['Admin']);
+        $this->assignRoles($map['doctors_specialties'], ['Admin']);
+        $this->assignRoles($map['patients_parent'], ['Admin', 'Doctor']);
+        $this->assignRoles($map['patients_child'], ['Admin', 'Doctor']);
     }
 
     /**
@@ -71,9 +71,9 @@ class AdminMenuSeeder extends Seeder
     /**
      * Helper to assign multiple roles to a menu ID
      */
-    private function assignRoles($menuId, array $roleIds)
+    private function assignRoles($menuId, array $roles)
     {
-        foreach ($roleIds as $roleId) {
+        foreach (DB::table('roles')->where('guard_name', 'web')->whereIn('name', $roles)->pluck('id') as $roleId) {
             DB::table('menu_role')->insert([
                 'menu_id'    => $menuId,
                 'role_id'    => $roleId,

@@ -31,22 +31,23 @@ export default function Form({
     const { t } = useText();
     const groups: [string, string, string[]][] = [
         [
-            t("Staff tasks", "স্টাফের কাজ"),
+            t("Admin pages", "অ্যাডমিনের পাতা"),
             t(
-                "For sub-admins, moderators and support agents. Each one opens only its own page.",
-                "সাব-অ্যাডমিন, মডারেটর ও সাপোর্ট এজেন্টের জন্য। প্রতিটি শুধু নিজের পাতা খোলে।",
+                "Only administrators can hold these.",
+                "শুধু অ্যাডমিন এগুলো পেতে পারেন।",
             ),
             permissions.filter((name) => name in permissionLabels),
         ],
         [
             t("Other permissions", "অন্যান্য অনুমতি"),
             t(
-                "Used by the main roles. Give them only to people you trust fully.",
-                "মূল ভূমিকাগুলো ব্যবহার করে। শুধু পুরোপুরি বিশ্বস্ত ব্যক্তিকে দিন।",
+                "Everyone with this role gets them.",
+                "এই ভূমিকার সবাই এগুলো পাবেন।",
             ),
             permissions.filter((name) => !(name in permissionLabels)),
         ],
     ];
+    const shownGroups = groups.filter(([, , names]) => names.length > 0);
     const handelCheckBoxChange = (permissionName, checked) => {
         if (checked) {
             setData("permissions", [...data.permissions, permissionName]);
@@ -75,19 +76,13 @@ export default function Form({
                 <Input
                     id="name"
                     type="text"
-                    required
-                    autoFocus
-                    tabIndex={1}
-                    autoComplete="name"
+                    readOnly
                     value={data.name}
-                    onChange={(e) => setData("name", e.target.value)}
-                    disabled={processing}
-                    placeholder="Name"
                 />
                 <InputError message={errors.name} className="mt-2" />
             </div>
 
-            {groups.map(([title, hint, names]) => (
+            {shownGroups.map(([title, hint, names]) => (
                 <fieldset key={title} className="grid gap-3">
                     <legend className="mb-1 font-semibold text-foreground">
                         {title}

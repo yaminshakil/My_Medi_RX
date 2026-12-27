@@ -69,12 +69,11 @@ class PatientRecordController extends Controller
             ...$this->records->record($hospital, $patient),
             'history'        => $this->history->forRecord($hospital, $patient),
             'historyOptions' => $this->history->formOptions(),
-            // Nurses add to a record; discharge summaries and removing things stay with the hospital.
-            'canManage'     => $request->user()->hasAnyRole(['Admin', 'Hospital']),
-            'hospital'      => $hospital->only(['id', 'hospital_name']),
-            'hospitalQuery' => $this->hospitalQuery($request, $hospital),
-            'categories'    => $this->records->categoryOptions(),
-            'maxUploadMb'   => intdiv(StorePatientDocumentRequest::MAX_FILE_KILOBYTES, 1024),
+            'canManage'      => $request->user()->hasAnyRole(['Admin', 'Hospital']),
+            'hospital'       => $hospital->only(['id', 'hospital_name']),
+            'hospitalQuery'  => $this->hospitalQuery($request, $hospital),
+            'categories'     => $this->records->categoryOptions(),
+            'maxUploadMb'    => intdiv(StorePatientDocumentRequest::MAX_FILE_KILOBYTES, 1024),
         ]);
     }
 

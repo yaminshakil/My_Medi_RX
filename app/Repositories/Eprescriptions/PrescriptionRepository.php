@@ -43,8 +43,6 @@ class PrescriptionRepository implements PrescriptionRepositoryInterface
 
         if ($this->user->hasRole('Doctor')) {
             $this->doctor_id = $this->user->id;
-        } elseif ($this->user->hasRole('Assistant')) {
-            $this->doctor_id = $this->user->doctor_assistant->doctor_id;
         } elseif ($this->user->hasRole('Patient')) {
             $this->patient_id = $this->user->patient?->id;
         } else {

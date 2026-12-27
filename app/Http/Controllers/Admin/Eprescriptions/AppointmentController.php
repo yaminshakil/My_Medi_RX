@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Eprescription\CreateAppointmentRequest;
 use App\Http\Requests\Eprescription\UpdateAppointmentRequest;
 use App\Models\Appointment;
-use App\Models\DoctorAssistant;
 use App\Models\Patient;
 use App\Models\Setting;
 use App\Models\User;
@@ -35,8 +34,6 @@ class AppointmentController extends Controller
 
         if ($this->user->hasRole('Doctor')) {
             $this->doctor_id = $this->user->id;
-        } elseif ($this->user->hasRole('Assistant')) {
-            $this->doctor_id = $this->user->doctor_assistant->doctor_id;
         } elseif ($this->user->hasRole('Patient')) {
             $this->patient_id = $this->user->patient?->id;
         }
@@ -79,9 +76,6 @@ class AppointmentController extends Controller
         // If user is Doctor
         if ($this->user->hasRole('Doctor')) {
             $doctor_id = $this->user->id;
-        } elseif ($this->user->hasRole('Assistant')) {
-            $doctor_id = DoctorAssistant::where('user_id', $this->user->id)
-                ->value('doctor_id');
         }
 
         $doctor = User::with('chambers')->findOrFail($doctor_id);
@@ -110,7 +104,7 @@ class AppointmentController extends Controller
             ];
         });
 
-        if ($this->user->hasRole('Doctor') || $this->user->hasRole('Assistant')) {
+        if ($this->user->hasRole('Doctor')) {
             return Inertia::render('Admin/Eprescriptions/Appointments/Create', [
                 'doctor' => $doctor,
                 // 'patient_id' => $patient_id,

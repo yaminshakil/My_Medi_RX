@@ -29,14 +29,6 @@ class RoleRepository implements RoleRepositoryInterface
         return $roles;
     }
 
-    public function create(array $data): ?Role
-    {
-        $role = Role::create(['name' => $data['name']]);
-        $role->syncPermissions($data['permissions']);
-
-        return $role;
-    }
-
     public function update(array $data, int $id): int
     {
         $role = Role::findOrFail($id);
@@ -45,13 +37,6 @@ class RoleRepository implements RoleRepositoryInterface
         $role->syncPermissions($data['permissions']);
 
         return $id;
-    }
-
-    public function delete(int $id): bool
-    {
-        $role = Role::findOrFail($id);
-
-        return $role->delete();
     }
 
     public function find(int $id): ?Role

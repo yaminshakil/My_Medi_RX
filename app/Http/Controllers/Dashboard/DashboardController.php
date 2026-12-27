@@ -8,7 +8,6 @@ use App\Interfaces\Eprescriptions\DoctorChamberRepositoryInterface;
 use App\Models\Appointment;
 use App\Models\DoctorChamber;
 use App\Models\Hospital;
-use App\Models\HospitalStaff;
 use App\Models\Menu;
 use App\Services\Admin\Staff;
 use App\Services\Hospitals\HospitalDashboardService;
@@ -47,7 +46,7 @@ class DashboardController extends Controller
 
         $token = $this->dashboardRepository->getToken();
 
-        if ($user->hasRole('Doctor') || $user->hasRole('Assistant')) {
+        if ($user->hasRole('Doctor')) {
             $eprescriptions = $this->dashboardRepository->ePrescriptionDashboardInfo();
             $chambers = $this->doctorChamberRepository->all();
 
@@ -77,11 +76,6 @@ class DashboardController extends Controller
                 'Admin/Pharmacies/Analytics',
                 $this->analytics->dashboard($user),
             );
-        } elseif ($user->hasAnyRole(HospitalStaff::JOBS)) {
-            // Their work is the queue; the page only explains why it is not open.
-            return $user->workplace()?->isApproved()
-                ? to_route('hospital.queue.index')
-                : Inertia::render('Dashboard/HospitalStaffDashboard', ['hospital' => $user->workplace()?->hospital_name]);
         } elseif ($user->hasRole('Hospital')) {
             $hospital = $user->hospital()
                 ->withCount([
@@ -142,7 +136,7 @@ class DashboardController extends Controller
             ]);
         }
 
-        // Sub-admins, moderators, support agents, and accounts that have no role yet.
+        // Accounts that have no role yet.
         return Inertia::render('Dashboard/StaffDashboard', [
             'tasks' => Staff::menus($user)->map(fn (Menu $menu): array => ['href' => $menu->slug, 'title' => $menu->translated_name, 'icon' => $menu->menu_icon])->values(),
         ]);

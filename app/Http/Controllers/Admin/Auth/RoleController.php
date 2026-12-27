@@ -10,6 +10,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 class RoleController extends Controller
 {
@@ -42,43 +43,17 @@ class RoleController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        return Inertia::render('Admin/Roles/create', [
-            'permissions'      => $this->permissionNames(),
-            'permissionLabels' => config('staff.permissions'),
-        ]);
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        $data = $request->validate([
-            'name'          => ['required', 'string', 'max:100', Rule::unique('roles', 'name')->where('guard_name', 'web')],
-            'permissions'   => ['required', 'array'],
-            'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('guard_name', 'web')],
-        ]);
-
-        $role = $this->roleService->create($data);
-
-        return redirect()->route('roles.index')->with(['success' => 'Role Created Successfully']);
-    }
-
-    /**
      * Show the form for editing the specified resource.
      */
     public function edit(string $id)
     {
         $role = $this->roleService->find($id);
+        abort_if($role === null, 404);
 
         return Inertia::render('Admin/Roles/edit', [
             'role'             => $role,
-            'rolePermissions'  => $role->permissions->pluck('name'),
-            'permissions'      => $this->permissionNames(),
+            'rolePermissions'  => $role->permissions->pluck('name')->intersect($this->permissionNames($role))->values(),
+            'permissions'      => $this->permissionNames($role),
             'permissionLabels' => config('staff.permissions'),
         ]);
     }
@@ -88,50 +63,28 @@ class RoleController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $data = $request->validate([
-            'name'          => ['required', 'string', 'max:100', Rule::unique('roles', 'name')->where('guard_name', 'web')->ignore($id)],
-            'permissions'   => ['required', 'array'],
-            'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('guard_name', 'web')],
-        ]);
-
         $role = $this->roleService->find($id);
         abort_if($role === null, 404);
 
-        if (in_array($role->name, config('staff.core_roles'), true) && $data['name'] !== $role->name) {
-            return back()->withErrors(['name' => 'The site depends on this role, so its name cannot change.']);
-        }
+        $data = $request->validate([
+            'permissions'   => ['required', 'array'],
+            'permissions.*' => ['string', Rule::in($this->permissionNames($role))],
+        ]);
 
-        $this->roleService->update($data, $id);
+        // The site depends on the name, so only what the role may do can change.
+        $this->roleService->update([...$data, 'name' => $role->name], $id);
 
         return redirect()->route('roles.index')->with(['success' => 'Role Updated Successfully']);
     }
 
     /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        $role = $this->roleService->find($id);
-        abort_if($role === null, 404);
-
-        if (in_array($role->name, config('staff.core_roles'), true)) {
-            return back()->with('error', 'The site depends on this role, so it cannot be deleted.');
-        }
-
-        if ($role->users()->exists()) {
-            return back()->with('error', 'Some accounts still have this role. Give them another role first.');
-        }
-
-        $this->roleService->delete($id);
-
-        return redirect()->route('roles.index')->with(['success' => 'Role Deleted Successfully']);
-    }
-
-    /**
+     * What this role can be given: the admin pages are for the Admin role alone.
+     *
      * @return Collection<int, string>
      */
-    private function permissionNames(): Collection
+    private function permissionNames(Role $role): Collection
     {
-        return Permission::query()->where('guard_name', 'web')->orderBy('id')->pluck('name');
+        return Permission::query()->where('guard_name', 'web')->orderBy('id')->pluck('name')
+            ->when($role->name !== 'Admin', fn (Collection $names): Collection => $names->diff([...array_keys(config('staff.permissions')), 'users.menu', 'roles.menu', 'permissions.menu'])->values());
     }
 }

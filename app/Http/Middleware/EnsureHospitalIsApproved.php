@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\HospitalStaff;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,9 +16,7 @@ class EnsureHospitalIsApproved
     {
         $user = $request->user();
 
-        $isTeamMember = $user?->hasAnyRole(HospitalStaff::JOBS) ?? false;
-
-        if ($user === null || $user->hasRole('Admin') || (! $isTeamMember && ! $user->hasRole('Hospital'))) {
+        if ($user === null || $user->hasRole('Admin') || ! $user->hasRole('Hospital')) {
             return $next($request);
         }
 
@@ -34,10 +31,6 @@ class EnsureHospitalIsApproved
             : 'This page opens after an administrator has approved your hospital.';
 
         abort_if($request->expectsJson(), 403, $message);
-
-        if ($isTeamMember) {
-            return to_route('dashboard');
-        }
 
         return ($hospital === null ? to_route('hospital.create') : to_route('hospital.verification', $hospital->uuid))
             ->with('error', $message);

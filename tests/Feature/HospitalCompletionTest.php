@@ -9,11 +9,9 @@ use App\Models\DoctorChamber;
 use App\Models\DoctorLeave;
 use App\Models\DoctorRoster;
 use App\Models\Hospital;
-use App\Models\HospitalStaff;
 use App\Models\Patient;
 use App\Models\QueueToken;
 use App\Models\User;
-use App\Notifications\HospitalStaffInvited;
 use App\Services\Eprescriptions\AppointmentBookingRules;
 use Carbon\CarbonImmutable;
 use Database\Seeders\HospitalStaffingSeeder;
@@ -40,7 +38,7 @@ class HospitalCompletionTest extends TestCase
     {
         parent::setUp();
 
-        foreach (['Admin', 'Hospital', 'Doctor', 'Patient', 'Receptionist', 'Nurse'] as $role) {
+        foreach (['Admin', 'Hospital', 'Doctor', 'Patient'] as $role) {
             Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
         }
 
@@ -56,50 +54,6 @@ class HospitalCompletionTest extends TestCase
             'schedules' => [],
         ]);
         $this->department->doctors()->attach($this->chamber->doctor_id);
-    }
-
-    public function test_a_hospital_adds_a_receptionist_who_works_only_on_the_desk_pages(): void
-    {
-        $this->withoutDefer();
-        $this->actingAs($this->owner)->post(route('hospital.staff.store'), ['name' => 'Rina', 'email' => 'rina@example.test', 'job' => 'Receptionist'])
-            ->assertSessionHasNoErrors();
-
-        $rina = User::query()->where('email', 'rina@example.test')->firstOrFail();
-        Notification::assertSentTo($rina, HospitalStaffInvited::class);
-        $rina->markEmailAsVerified();
-
-        $this->actingAs($rina)->get(route('dashboard'))->assertRedirect(route('hospital.queue.index'));
-        $this->actingAs($rina)->get(route('hospital.queue.index'))->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('hospital.id', $this->hospital->id));
-        $this->actingAs($rina)->get(route('hospital.appointments.index'))->assertOk();
-        $this->actingAs($rina)->get(route('hospital.records.index'))->assertForbidden();
-        $this->actingAs($rina)->get(route('hospital.staff.index'))->assertForbidden();
-        $this->actingAs($rina)->get(route('hospital.export', ['list' => 'appointments', 'format' => 'csv']))->assertForbidden();
-    }
-
-    public function test_a_nurse_adds_to_records_of_their_own_hospital_only_and_removes_nothing(): void
-    {
-        $nurse = $this->member('Nurse');
-        $known = Appointment::factory()->for($this->chamber, 'chamber')->create()->patient;
-        $stranger = Patient::factory()->create();
-
-        $this->actingAs($nurse)->get(route('hospital.records.show', $known))->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->where('canManage', false));
-        $this->actingAs($nurse)->get(route('hospital.records.show', $stranger))->assertNotFound();
-        $this->actingAs($nurse)->get(route('hospital.records.summaries.create', $known))->assertForbidden();
-        $this->actingAs($nurse)->get(route('hospital.queue.index', ['hospital_id' => Hospital::factory()->create()->id]))->assertNotFound();
-        $this->actingAs($nurse)->get(route('hospital.appointments.index'))->assertForbidden();
-    }
-
-    public function test_a_removed_team_member_can_no_longer_sign_in_and_others_stay_out_of_reach(): void
-    {
-        $nurse = $this->member('Nurse');
-        $theirs = HospitalStaff::factory()->create();
-
-        $this->actingAs($this->owner)->delete(route('hospital.staff.destroy', $theirs->id))->assertNotFound();
-        $this->actingAs($this->owner)->delete(route('hospital.staff.destroy', $nurse->hospitalStaff->id))->assertSessionHasNoErrors();
-        $this->assertSoftDeleted($nurse);
-        $this->assertDatabaseMissing('hospital_staff', ['user_id' => $nurse->id]);
     }
 
     public function test_only_the_hospitals_own_doctors_join_its_departments(): void
@@ -286,14 +240,6 @@ class HospitalCompletionTest extends TestCase
             'hospital_id' => $this->hospital->id, 'department_id' => $this->department->id, 'doctor_id' => $this->chamber->doctor_id,
             'roster_date' => '2026-12-22', 'start_time' => '09:00', 'end_time' => '12:00', 'status' => 'scheduled', ...$changes,
         ];
-    }
-
-    private function member(string $job): User
-    {
-        $user = $this->userWithRole($job);
-        HospitalStaff::factory()->for($this->hospital)->for($user)->create();
-
-        return $user;
     }
 
     private function userWithRole(string $role): User

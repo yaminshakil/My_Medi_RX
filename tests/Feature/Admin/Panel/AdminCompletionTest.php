@@ -42,7 +42,7 @@ class AdminCompletionTest extends AdminPanelTestCase
     {
         $this->actingAs($this->staff(['staff.users.manage']));
         $patient = $this->person('Patient');
-        $colleague = $this->person('Moderator');
+        $colleague = $this->staff(['staff.users.view']);
         $password = $patient->password;
 
         $this->get(route('users.edit', $patient->id))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('roles', null));

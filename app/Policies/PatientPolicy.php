@@ -14,7 +14,7 @@ class PatientPolicy
      */
     public function access(User $user, ?Patient $patient = null): bool
     {
-        return $user->hasAnyRole(['Admin', 'Doctor', 'Assistant'])
+        return $user->hasAnyRole(['Admin', 'Doctor'])
             || ($patient?->user_id !== null && (int) $patient->user_id === (int) $user->id);
     }
 
@@ -27,7 +27,7 @@ class PatientPolicy
             return true;
         }
 
-        return $user->hasAnyRole(['Doctor', 'Assistant']) && (
+        return $user->hasRole('Doctor') && (
             Patient::query()->whereKey($patient->id)->treatedBy($user->id)->exists()
             || (! $patient->appointments()->exists() && ! $patient->prescriptions()->exists())
         );

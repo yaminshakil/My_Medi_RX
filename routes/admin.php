@@ -46,7 +46,7 @@ Route::prefix('admin')->middleware(['auth', 'verified', 'role.redirect:Admin,Doc
     Route::resource('users', UserController::class)->only(['edit', 'update', 'destroy'])->middleware('permission:users.menu|staff.users.manage');
     Route::resource('users', UserController::class)->only(['index', 'show'])->middleware('permission:users.menu|staff.users.view|staff.users.manage');
 
-    Route::resource('roles', RoleController::class)->except(['show'])->middleware('permission:roles.menu');
+    Route::resource('roles', RoleController::class)->only(['index', 'edit', 'update'])->middleware('permission:roles.menu');
 
     Route::resource('permissions', PermissionController::class)->except(['show'])->middleware('permission:permissions.menu');
 

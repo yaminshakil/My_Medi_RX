@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
  * The medicine catalog is shared data: any signed-in user may read it, but only
  * the roles that manage it on the web (Admin, Doctor, Assistant) may change it.
  */
-$catalogManagers = 'role:Admin|Doctor|Assistant,api';
+$catalogManagers = 'role:Admin|Doctor,api';
 
 Route::middleware(['auth:api', 'profile.exists'])->group(function () use ($catalogManagers) {
     Route::apiResource('/manufacturers', ManufacturerController::class)

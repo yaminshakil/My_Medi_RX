@@ -6,6 +6,7 @@ use App\Models\Hospital;
 use App\Models\Pharmacy;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 class StaffAccessTest extends AdminPanelTestCase
@@ -68,7 +69,7 @@ class StaffAccessTest extends AdminPanelTestCase
 
         $this->put(route('users.update', $this->admin->uuid), ['name' => 'X', 'email' => 'x@example.com', 'roles' => ['Admin']]);
         $this->delete(route('users.destroy', $target->id));
-        $this->post(route('roles.store'), ['name' => 'Boss', 'permissions' => ['users.menu']]);
+        $this->put(route('roles.update', $staff->roles->sole()->id), ['permissions' => ['staff.users.manage']]);
         $this->get(route('settings.system.systemconfig.index'))->assertForbidden();
         $this->patch(route('admin.users.status', $this->admin->id), ['status' => 'suspended', 'reason' => 'x'])->assertForbidden();
 
@@ -102,30 +103,23 @@ class StaffAccessTest extends AdminPanelTestCase
             ->assertInertia(fn (AssertableInertia $page) => $page->component('Dashboard/StaffDashboard')->has('tasks', 1)->where('tasks.0.href', '/admin/system-logs'));
     }
 
-    public function test_the_admin_creates_a_role_with_chosen_permissions(): void
+    public function test_the_admin_changes_what_a_role_may_do_but_not_its_name(): void
     {
-        $this->actingAs($this->admin)->post(route('roles.store'), ['name' => 'Night Support', 'permissions' => ['staff.users.view']])->assertSessionHasNoErrors();
-        $this->assertTrue(Role::findByName('Night Support', 'web')->hasPermissionTo('staff.users.view'));
-
-        $this->post(route('roles.store'), ['name' => 'Night Support', 'permissions' => ['staff.users.view']])->assertSessionHasErrors('name');
-        $this->post(route('roles.store'), ['name' => 'Other', 'permissions' => ['no.such.thing']])->assertSessionHasErrors('permissions.0');
-    }
-
-    public function test_roles_the_site_needs_stay(): void
-    {
+        Permission::findOrCreate('manage departments', 'web');
+        Permission::findOrCreate('roles.menu', 'web');
+        $hospital = Role::findByName('Hospital', 'web');
         $this->actingAs($this->admin);
-        $doctorRole = Role::findByName('Doctor', 'web');
-        $used = Role::findByName('Moderator', 'web');
-        $this->person('Moderator');
 
-        $this->delete(route('roles.destroy', $doctorRole->id));
-        $this->delete(route('roles.destroy', $used->id));
-        $this->put(route('roles.update', $doctorRole->id), ['name' => 'Physician', 'permissions' => ['staff.users.view']])->assertSessionHasErrors('name');
+        $this->get(route('roles.edit', $hospital->id))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('permissions', ['manage departments']));
+        $this->put(route('roles.update', $hospital->id), ['name' => 'Clinic', 'permissions' => ['manage departments']])->assertSessionHasNoErrors();
+        $this->assertTrue($hospital->fresh()->hasPermissionTo('manage departments'));
+        $this->assertSame('Hospital', $hospital->fresh()->name);
 
-        $this->assertModelExists($doctorRole);
-        $this->assertModelExists($used);
-        $this->delete(route('roles.destroy', Role::findByName('Support Agent', 'web')->id));
-        $this->assertFalse(Role::query()->where('name', 'Support Agent')->exists());
+        // The admin pages are for administrators alone.
+        $this->put(route('roles.update', $hospital->id), ['permissions' => ['staff.users.view']])->assertSessionHasErrors('permissions.0');
+        $this->put(route('roles.update', $hospital->id), ['permissions' => ['roles.menu']])->assertSessionHasErrors('permissions.0');
+        $this->put(route('roles.update', $hospital->id), ['permissions' => ['no.such.thing']])->assertSessionHasErrors('permissions.0');
     }
 
     public function test_an_administrator_can_open_the_page_for_a_new_user(): void

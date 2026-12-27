@@ -34,7 +34,7 @@ class DashboardController extends Controller
     {
         $token = $this->dashboardRepository->getToken();
 
-        if ($this->user->hasRole('Doctor') || $this->user->hasRole('Assistant')) {
+        if ($this->user->hasRole('Doctor')) {
             $eprescriptions = $this->dashboardRepository->ePrescriptionDashboardInfo();
             $chambers = $this->doctorChamberRepository->all();
 

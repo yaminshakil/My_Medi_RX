@@ -10,8 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 /**
- * Sub-admins, moderators and support agents: accounts that hold one or more of
- * the "staff." permissions without being an Admin.
+ * Who may open the admin pages: administrators, by the "staff." permissions of their role.
  */
 class Staff
 {

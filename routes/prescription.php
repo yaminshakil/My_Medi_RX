@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Route;
 //     Route::get('appointments/create/{doctor_id}/{chamber_id?}', [AppointmentController::class, 'create'])->name('appointments.create_for_patient');
 // });
 
-Route::prefix('admin')->middleware(['web', 'auth', 'profile.exists', 'role.redirect:Admin,Doctor,Assistant,Patient'])->group(function () {
+Route::prefix('admin')->middleware(['web', 'auth', 'profile.exists', 'role.redirect:Admin,Doctor,Patient'])->group(function () {
     Route::resource('prescriptions', PrescriptionController::class)->except(['show', 'update']);
     Route::get('/eprescription/{uuid}/pdf', [PrescriptionController::class, 'downloadPdf'])
         ->name('eprescription.pdf');
@@ -51,7 +51,7 @@ Route::prefix('admin')->middleware(['web', 'auth', 'profile.exists', 'role.redir
     Route::post('/api/instructions/reorder', [InstructionController::class, 'reorder'])->name('admin.instruction.reorder');
 });
 
-Route::prefix('admin')->middleware(['web', 'auth', 'profile.exists', 'role.redirect:Admin,Doctor,Assistant'])->group(function () {
+Route::prefix('admin')->middleware(['web', 'auth', 'profile.exists', 'role.redirect:Admin,Doctor'])->group(function () {
     Route::resource('vitals', VitalController::class)->only(['store']);
     Route::resource('medicine-doses', MedicineDoseController::class)->except(['create', 'show', 'edit']);
     Route::resource('manufacturers', ManufacturerController::class)->except(['create', 'edit', 'show']);

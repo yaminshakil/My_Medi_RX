@@ -4,7 +4,6 @@ namespace App\Repositories;
 
 use App\Interfaces\DashboardRepositoryInterface;
 use App\Models\Appointment;
-use App\Models\DoctorAssistant;
 use App\Models\Manufacturer;
 use App\Models\Medicine;
 use App\Models\MenstrualCycleProfile;
@@ -37,9 +36,6 @@ class DashboardRepository implements DashboardRepositoryInterface
 
         if ($this->user->hasRole('Doctor')) {
             $this->doctor_id = $this->user->id;
-        } elseif ($this->user->hasRole('Assistant')) {
-            $this->doctor_id = DoctorAssistant::where('user_id', $this->user->id)
-                ->value('doctor_id');
         } elseif ($this->user->hasRole('Patient')) {
             $this->patient_id = $this->user->patient?->id;
         }

@@ -40,7 +40,7 @@ export default function Edit({
             <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl px-4">
                 <AdminPageHeader
                     breadcrumbs={breadcrumbs}
-                    description="Update role name and assigned permissions"
+                    description="Choose what this role may do"
                 />
                 <div className="flex flex-1 flex-col mb-4">
                     <Form

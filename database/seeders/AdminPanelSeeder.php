@@ -10,9 +10,8 @@ use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * The staff permissions, the ready-made staff roles and the admin menu links
- * to the pages they open. Safe to run more than once: a role that already
- * exists keeps the permissions an administrator gave it.
+ * The admin page permissions and the menu links to the pages they open.
+ * Safe to run more than once.
  */
 class AdminPanelSeeder extends Seeder
 {
@@ -52,14 +51,6 @@ class AdminPanelSeeder extends Seeder
 
         $admin = Role::findOrCreate('Admin', 'web');
         $admin->givePermissionTo(array_keys(config('staff.permissions')));
-
-        foreach (config('staff.roles') as $name => $permissions) {
-            $role = Role::query()->firstOrCreate(['name' => $name, 'guard_name' => 'web']);
-
-            if ($role->wasRecentlyCreated) {
-                $role->syncPermissions($permissions);
-            }
-        }
 
         foreach (self::MENUS as $slug => [$name, $bangla, $icon, $order]) {
             // An admin's own link keeps the name, icon and place it was given. Another role's

@@ -9,6 +9,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia;
 use RuntimeException;
+use Spatie\Permission\Models\Role;
 
 class AuditLogTest extends AdminPanelTestCase
 {
@@ -27,7 +28,7 @@ class AuditLogTest extends AdminPanelTestCase
 
     public function test_staff_changes_are_recorded_with_field_names_only(): void
     {
-        $this->actingAs($this->admin)->post(route('roles.store'), ['name' => 'Secret Name', 'permissions' => ['staff.users.view']]);
+        $this->actingAs($this->admin)->put(route('roles.update', Role::findByName('Admin', 'web')->id), ['name' => 'Secret Name', 'permissions' => ['staff.users.view']]);
 
         $entry = AuditLog::query()->where('category', 'admin')->where('user_id', $this->admin->id)->sole();
         $this->assertSame(['name', 'permissions'], $entry->details['fields']);

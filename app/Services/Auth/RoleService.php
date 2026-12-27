@@ -22,19 +22,9 @@ class RoleService
         return $this->roleRepository->all($search, $perPage);
     }
 
-    public function create(array $data): ?Role
-    {
-        return $this->roleRepository->create($data);
-    }
-
     public function update(array $data, int $id): int
     {
         return $this->roleRepository->update($data, $id);
-    }
-
-    public function delete(int $id): bool
-    {
-        return $this->roleRepository->delete($id);
     }
 
     public function find(int $id): ?Role
