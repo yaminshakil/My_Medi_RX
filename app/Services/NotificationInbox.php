@@ -25,9 +25,9 @@ class NotificationInbox
     }
 
     /**
-     * What the bell shows: the newest unread ones.
+     * What the bell shows: the unread ones, then the newest of the rest.
      *
-     * @return array{unread_count: int, items: list<array{id: string, title: string, message: string, url: string|null, created_at: string|null, is_read: bool}>}
+     * @return array{unread_count: int, items: list<array{id: string, type: string, title: string, message: string, color: string|null, url: string|null, created_at: string|null, is_read: bool}>}
      */
     public function summary(?User $user): array
     {
@@ -35,16 +35,16 @@ class NotificationInbox
             return ['unread_count' => 0, 'items' => []];
         }
 
-        $unread = $this->for($user)->whereNull('read_at');
-
         return [
-            'unread_count' => $unread->clone()->count(),
-            'items'        => $unread->limit(self::IN_THE_BOX)->get()->map($this->present(...))->all(),
+            'unread_count' => $this->for($user)->whereNull('read_at')->count(),
+            'items'        => $this->for($user)
+                ->reorder()->orderByRaw('read_at is not null')->latest()
+                ->limit(self::IN_THE_BOX)->get()->map($this->present(...))->all(),
         ];
     }
 
     /**
-     * @return array{id: string, title: string, message: string, url: string|null, created_at: string|null, is_read: bool}
+     * @return array{id: string, type: string, title: string, message: string, color: string|null, url: string|null, created_at: string|null, is_read: bool}
      */
     public function present(DatabaseNotification $notification): array
     {
@@ -52,11 +52,30 @@ class NotificationInbox
 
         return [
             'id'         => $notification->id,
+            'type'       => $data['type'] ?? '',
             'title'      => BanglaText::notification($data['title'] ?? BanglaText::choose('Notification', 'নোটিফিকেশন')),
             'message'    => BanglaText::notification($data['message'] ?? ''),
-            'url'        => $data['url'] ?? $data['actionRoute'] ?? null,
+            'color'      => $data['colorHex'] ?? null,
+            'url'        => $this->page($data),
             'created_at' => $notification->created_at?->toJSON(),
             'is_read'    => $notification->read_at !== null,
         ];
+    }
+
+    /**
+     * The website page a notification opens. Some were written with the phone app's address, or with none.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function page(array $data): ?string
+    {
+        $url = $data['url'] ?? $data['actionRoute'] ?? null;
+
+        return match ($data['type'] ?? null) {
+            'prescription_issued'                    => route('prescriptions.index', absolute: false),
+            'medication_reminder', 'refill_reminder' => route('patient.care.medicines', absolute: false),
+            'vaccination_reminder'                   => route('patient.care.vaccinations', absolute: false),
+            default                                  => $url === '#' ? null : $url,
+        };
     }
 }

@@ -4,14 +4,19 @@ import { Link, router, usePage } from "@inertiajs/react";
 import axios from "axios";
 import { useEffect, useRef, useState } from "react";
 import echo from "@/echo";
+import { NotificationIcon, useTimeAgo } from "@/Components/notification-parts";
 import { useText } from "@/lib/bilingual";
+import { cn } from "@/lib/utils";
 
 export interface NotificationItem {
     id: string;
+    type?: string;
     title: string;
     message: string;
+    color?: string | null;
     url: string | null;
     created_at: string | null;
+    is_read: boolean;
 }
 
 interface NotificationProps {
@@ -74,6 +79,7 @@ function useFreshNotifications(
 export default function NotificationBell() {
     const { t, number } = useText();
     const when = useNotificationTime();
+    const ago = useTimeAgo();
     const { auth, notifications } = usePage<PageProps & NotificationProps>()
         .props;
 
@@ -124,7 +130,9 @@ export default function NotificationBell() {
                     id: notification.id,
                     title: notification.title,
                     message: notification.message,
-                    url: notification.url ?? "#",
+                    type: notification.type,
+                    url: notification.url ?? null,
+                    is_read: false,
                     created_at:
                         notification.created_at ?? new Date().toISOString(),
                 },
@@ -160,23 +168,24 @@ export default function NotificationBell() {
     /*
      * Handle clicking an item in the dropdown
      */
-    const handleNotificationClick = (id: string, url: string | null) => {
-        router.post(
-            route("notifications.read", id),
-            {},
-            {
-                onSuccess: () => {
-                    setUnreadCount((count) => Math.max(count - 1, 0));
-                    setItems((current) =>
-                        current.filter((item) => item.id !== id),
-                    );
-                    setIsOpen(false);
+    const handleNotificationClick = (item: NotificationItem) => {
+        const visit = () => {
+            setIsOpen(false);
 
-                    if (url) {
-                        router.visit(url);
-                    }
-                },
-            },
+            if (item.url) {
+                router.visit(item.url);
+            }
+        };
+
+        if (item.is_read) {
+            visit();
+            return;
+        }
+
+        router.post(
+            route("notifications.read", item.id),
+            {},
+            { preserveScroll: true, preserveState: true, onSuccess: visit },
         );
     };
 
@@ -203,11 +212,11 @@ export default function NotificationBell() {
 
             {/* Dropdown Menu */}
             {isOpen && (
-                <div className="fixed inset-x-3 top-16 z-50 overflow-hidden sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-80 rounded-lg border border-border bg-popover text-popover-foreground shadow-lg">
+                <div className="fixed inset-x-3 top-16 z-50 overflow-hidden sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96 rounded-lg border border-border bg-popover text-popover-foreground shadow-lg">
                     <div className="border-b border-border p-3 font-semibold flex justify-between items-center">
                         <span>{t("Notifications", "নোটিফিকেশন")}</span>
                         {unreadCount > 0 && (
-                            <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full">
+                            <span className="text-xs bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-200 px-2 py-0.5 rounded-full">
                                 {t(
                                     `${unreadCount} new`,
                                     `নতুন ${number(unreadCount)}টি`,
@@ -220,8 +229,8 @@ export default function NotificationBell() {
                         {items.length === 0 ? (
                             <div className="p-5 text-center text-sm text-muted-foreground">
                                 {t(
-                                    "No new notifications",
-                                    "নতুন কোনো নোটিফিকেশন নেই",
+                                    "No notifications yet",
+                                    "এখনো কোনো নোটিফিকেশন নেই",
                                 )}
                             </div>
                         ) : (
@@ -230,22 +239,43 @@ export default function NotificationBell() {
                                     type="button"
                                     key={notification.id}
                                     onClick={() =>
-                                        handleNotificationClick(
-                                            notification.id,
-                                            notification.url,
-                                        )
+                                        handleNotificationClick(notification)
                                     }
-                                    className="block w-full border-b border-border p-3 text-left transition-colors last:border-b-0 hover:bg-muted"
+                                    className={cn(
+                                        "flex w-full items-start gap-3 border-b border-border p-3 text-left transition-colors last:border-b-0 hover:bg-muted",
+                                        !notification.is_read &&
+                                            "bg-primary/5 dark:bg-primary/10",
+                                    )}
                                 >
-                                    <p className="text-sm font-semibold">
-                                        {notification.title}
-                                    </p>
-                                    <p className="mt-0.5 text-xs text-muted-foreground">
-                                        {notification.message}
-                                    </p>
-                                    <p className="mt-1 text-xs text-muted-foreground">
-                                        {when(notification.created_at)}
-                                    </p>
+                                    <NotificationIcon
+                                        item={notification}
+                                        className="size-9"
+                                    />
+                                    <span className="min-w-0 flex-1">
+                                        <span
+                                            className={cn(
+                                                "block text-sm break-words",
+                                                !notification.is_read &&
+                                                    "font-semibold",
+                                            )}
+                                        >
+                                            {notification.title}
+                                        </span>
+                                        <span className="mt-0.5 line-clamp-2 block text-xs break-words text-muted-foreground">
+                                            {notification.message}
+                                        </span>
+                                        <span className="mt-1 block text-xs text-muted-foreground">
+                                            {ago(notification.created_at) ??
+                                                when(notification.created_at)}
+                                        </span>
+                                    </span>
+                                    {!notification.is_read && (
+                                        <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary">
+                                            <span className="sr-only">
+                                                {t("Unread", "পড়া হয়নি")}
+                                            </span>
+                                        </span>
+                                    )}
                                 </button>
                             ))
                         )}

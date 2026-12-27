@@ -12,6 +12,12 @@ const BANGLA: Record<string, string> = {
     draft: "খসড়া",
     active: "চালু",
     inactive: "বন্ধ",
+    // Account types
+    admin: "অ্যাডমিন",
+    doctor: "ডাক্তার",
+    patient: "রোগী",
+    pharmacy: "ফার্মেসি",
+    hospital: "হাসপাতাল",
     // About a patient
     male: "পুরুষ",
     female: "মহিলা",

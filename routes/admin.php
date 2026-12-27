@@ -59,6 +59,7 @@ Route::controller(NotificationController::class)->prefix('admin/notifications')-
         Route::get('recent', 'recent')->name('recent');
         Route::post('read-all', 'readAll')->name('read-all');
         Route::post('{notification}/read', 'read')->whereUuid('notification')->name('read');
+        Route::post('{notification}/unread', 'unread')->whereUuid('notification')->name('unread');
     });
 
 // What an administrator can also hand to staff; see config/staff.php.
