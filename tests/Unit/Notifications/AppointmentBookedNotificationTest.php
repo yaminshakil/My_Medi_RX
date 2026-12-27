@@ -24,7 +24,7 @@ class AppointmentBookedNotificationTest extends TestCase
         $this->assertSame([
             'type'           => 'appointment_booked',
             'title'          => 'New Appointment',
-            'message'        => 'Alex Smith booked an appointment for Oct 28, 2026 at 10:00 AM.',
+            'message'        => 'Alex Smith booked an appointment for 28 Oct 2026, 10:00 am.',
             'appointment_id' => '42',
             'icon'           => 'calendarCheck',
             'colorHex'       => '#4CAF50',

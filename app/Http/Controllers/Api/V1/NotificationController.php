@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Services\BanglaText;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
@@ -40,9 +41,11 @@ class NotificationController extends Controller
 
                 return [
                     'id'          => $notification->id,
-                    'title'       => $data['title'] ?? 'Notification',
-                    'message'     => $data['message'] ?? '',
+                    'title'       => BanglaText::notification($data['title'] ?? 'Notification'),
+                    'message'     => BanglaText::notification($data['message'] ?? ''),
                     'time'        => $notification->created_at->diffForHumans(),
+                    'dateTime'    => $notification->created_at->format(BanglaText::DATE_TIME),
+                    'createdAt'   => $notification->created_at->toIso8601String(),
                     'icon'        => $data['icon'] ?? $presentation['icon'],
                     'colorHex'    => $data['colorHex'] ?? $presentation['colorHex'],
                     'isRead'      => $notification->read_at !== null,

@@ -9,6 +9,7 @@ use App\Models\PharmacyLicense;
 use App\Models\User;
 use App\Notifications\PharmacyNotice;
 use App\Services\Admin\Staff;
+use App\Services\BanglaText;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
@@ -189,7 +190,7 @@ class PharmacyService
     public function checkExpiry(PharmacyLicense $license): void
     {
         $pharmacy = $license->pharmacy;
-        $date = $license->expiry_date->format('j M Y');
+        $date = $license->expiry_date->format(BanglaText::DATE);
 
         if ($license->expiry_date->lt(today())) {
             $license->update(['status' => 'expired']);

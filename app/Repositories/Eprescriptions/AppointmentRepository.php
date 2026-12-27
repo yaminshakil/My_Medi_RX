@@ -165,18 +165,16 @@ class AppointmentRepository implements AppointmentRepositoryInterface
             return;
         }
 
-        Notification::send($doctor, new AppointmentBookedNotification($appointment));
-
-        $patientName = $appointment->patient?->name ?? 'A patient';
-        $appointmentDate = $appointment->appointment_date->format('M j, Y');
-        $appointmentTime = $appointment->appointment_time?->format(' \a\t g:i A');
+        $notification = new AppointmentBookedNotification($appointment);
+        Notification::send($doctor, $notification);
+        $content = $notification->toDatabase($doctor);
 
         try {
             foreach ($doctor->firebaseDeviceTokens()->pluck('id') as $deviceTokenId) {
                 SendFirebasePushNotification::dispatch(
                     (int) $deviceTokenId,
-                    'New Appointment',
-                    "{$patientName} booked an appointment for {$appointmentDate}{$appointmentTime}.",
+                    $content['title'],
+                    $content['message'],
                     [
                         'type'           => 'appointment_booked',
                         'appointment_id' => (string) $appointment->getKey(),

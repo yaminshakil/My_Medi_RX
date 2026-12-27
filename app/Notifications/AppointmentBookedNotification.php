@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Appointment;
+use App\Services\BanglaText;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
@@ -28,8 +29,8 @@ class AppointmentBookedNotification extends Notification
     public function toDatabase(object $notifiable): array
     {
         $patientName = $this->appointment->patient?->name ?? 'A patient';
-        $appointmentDate = $this->appointment->appointment_date->format('M j, Y');
-        $appointmentTime = $this->appointment->appointment_time?->format(' \a\t g:i A');
+        $appointmentDate = $this->appointment->appointment_date->format(BanglaText::DATE);
+        $appointmentTime = $this->appointment->appointment_time?->format(', g:i a');
 
         return [
             'type'           => 'appointment_booked',

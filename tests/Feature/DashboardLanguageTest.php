@@ -86,11 +86,15 @@ class DashboardLanguageTest extends TestCase
     public static function messages(): array
     {
         return [
-            'appointment'     => ['Rahim booked an appointment for Dec 5, 2026 at 3:30 PM.', 'Rahim অ্যাপয়েন্টমেন্ট নিয়েছেন: ৫ ডিসেম্বর ২০২৬, দুপুর ৩:৩০।'],
+            'appointment'     => ['Rahim booked an appointment for 5 Dec 2026, 3:30 pm.', 'Rahim অ্যাপয়েন্টমেন্ট নিয়েছেন: ৫ ডিসেম্বর ২০২৬, দুপুর ৩:৩০।'],
             'registration'    => ['Rahim Uddin registered as a Doctor.', 'Rahim Uddin নিবন্ধন করেছেন (ডাক্তার)।'],
             'technical'       => ['The Generated:: O Xs Lm action completed successfully.', 'কাজটি সফলভাবে সম্পন্ন হয়েছে।'],
             'logout'          => ['The Logout action completed successfully.', 'সফলভাবে সাইন আউট হয়েছে।'],
             'low stock'       => ['Napa, Ace and 3 more. Order more to avoid running out.', 'Napa, Ace এবং আরও ৩টি। শেষ হওয়ার আগে অর্ডার করুন।'],
+            'low stock count' => ['Napa (5 left). Order more to avoid running out.', 'Napa (৫টি বাকি)। শেষ হওয়ার আগে অর্ডার করুন।'],
+            'medicine expiry' => ['Napa batch B 12 expires on 5 Jan 2027, Ace expired on 3 Dec 2026 and 2 more.', 'Napa (ব্যাচ B 12) – মেয়াদ শেষ হবে ৫ জানুয়ারি ২০২৭, Ace – মেয়াদ শেষ হয়েছে ৩ ডিসেম্বর ২০২৬ এবং আরও ২টি।'],
+            'blood expiry'    => ['2 unit(s) expired and left stock. A+ Platelets: 3 unit(s), earliest 30 Dec 2026, 6:00 am', '২ ব্যাগের মেয়াদ শেষ, স্টক থেকে বাদ দেওয়া হয়েছে। A+ প্লাটিলেট: ৩ ব্যাগ, প্রথম মেয়াদ শেষ ৩০ ডিসেম্বর ২০২৬, সকাল ৬:০০'],
+            'licence expiry'  => ['Licence DL-9 expires on 5 Jan 2027. Renew it and upload the new document.', 'লাইসেন্স DL-9-এর মেয়াদ ৫ জানুয়ারি ২০২৭ তারিখে শেষ হবে। নবায়ন করে নতুন কাগজ দিন।'],
             'an announcement' => ['Closed on Friday.', 'Closed on Friday.'],
         ];
     }
@@ -103,6 +107,27 @@ class DashboardLanguageTest extends TestCase
 
         app()->setLocale('en');
         $this->assertSame($english, BanglaText::notification($english));
+    }
+
+    public function test_older_appointment_notifications_use_the_same_date_format(): void
+    {
+        $this->assertSame('Rahim booked an appointment for 5 Dec 2026, 3:30 pm.', BanglaText::notification('Rahim booked an appointment for Dec 5, 2026 at 3:30 PM.'));
+        $this->assertSame('Rahim booked an appointment for 5 Dec 2026.', BanglaText::notification('Rahim booked an appointment for Dec 5, 2026.'));
+
+        app()->setLocale('bn');
+        $this->assertSame('Rahim অ্যাপয়েন্টমেন্ট নিয়েছেন: ৫ ডিসেম্বর ২০২৬, দুপুর ৩:৩০।', BanglaText::notification('Rahim booked an appointment for Dec 5, 2026 at 3:30 PM.'));
+    }
+
+    public function test_the_app_receives_the_exact_date_of_a_notification(): void
+    {
+        $this->travelTo('2026-12-05 15:30:00');
+        $user = User::factory()->create();
+        $user->notifyNow(new PharmacyNotice('x', 'New prescription received', 'Hello', '/'), ['database']);
+
+        $this->actingAs($user, 'api')->getJson('/api/v1/notifications')
+            ->assertOk()
+            ->assertJsonPath('data.0.dateTime', '5 Dec 2026, 3:30 pm')
+            ->assertJsonPath('data.0.createdAt', '2026-12-05T15:30:00+06:00');
     }
 
     public function test_every_notification_pattern_is_valid(): void

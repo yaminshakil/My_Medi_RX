@@ -21,7 +21,7 @@ interface NotificationProps {
 }
 
 export default function NotificationBell() {
-    const { t, number, dateTime } = useText();
+    const { t, number, date, time } = useText();
     const { auth, notifications } = usePage<PageProps & NotificationProps>()
         .props;
 
@@ -58,13 +58,10 @@ export default function NotificationBell() {
             return;
         }
 
-        console.log("📡 Subscribing to channel for User ID:", auth.user.id);
-
         const channelName = `App.Models.User.${auth.user.id}`;
         const channel = echo.private(channelName);
 
         channel.notification((notification: any) => {
-            console.log("🔥 Real-time notification received:", notification);
             setItems((prev) => [
                 {
                     id: notification.id,
@@ -194,7 +191,7 @@ export default function NotificationBell() {
                                             Date.parse(notification.created_at),
                                         )
                                             ? notification.created_at
-                                            : dateTime(notification.created_at)}
+                                            : `${date(notification.created_at)}, ${time(notification.created_at)}`}
                                     </p>
                                 </button>
                             ))

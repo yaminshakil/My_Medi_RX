@@ -9,6 +9,7 @@ use App\Models\PatientMedication;
 use App\Models\User;
 use App\Models\VaccinationRecord;
 use App\Notifications\PatientReminderNotification;
+use App\Services\BanglaText;
 use App\Services\WebPush\WebPushService;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -119,7 +120,7 @@ class PatientReminderService
                                 'when'    => match ($daysBefore) {
                                     0       => __('reminders.today', [], $locale),
                                     1       => __('reminders.tomorrow', [], $locale),
-                                    default => __('reminders.on_date', ['date' => $record->scheduled_date->locale($locale)->translatedFormat('j F Y')], $locale),
+                                    default => __('reminders.on_date', ['date' => $locale === 'bn' ? BanglaText::fullDate($record->scheduled_date) : $record->scheduled_date->format(BanglaText::DATE)], $locale),
                                 },
                             ],
                             $locale,

@@ -116,7 +116,7 @@ class PatientReminderTest extends TestCase
 
         $messages = Notification::sent($this->patient->user, PatientReminderNotification::class)->pluck('message')->all();
         $this->assertSame([
-            'Hepatitis B vaccine, dose 2, is due on 28 December 2026.',
+            'Hepatitis B vaccine, dose 2, is due on 28 Dec 2026.',
             'Hepatitis B vaccine, dose 2, is due tomorrow.',
             'Hepatitis B vaccine, dose 2, is due today.',
         ], $messages);

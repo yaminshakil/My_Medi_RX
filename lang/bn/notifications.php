@@ -58,9 +58,14 @@ return [
     '/^A patient cancelled an order$/'                                             => 'একজন রোগী অর্ডার বাতিল করেছেন',
     '/^Prescription (?<number>\S+) was cancelled by the patient\.$/'               => 'রোগী প্রেসক্রিপশন :number বাতিল করেছেন।',
     '/^Medicines are running low$/'                                                => 'কিছু ওষুধের স্টক কমে গেছে',
-    '/^(?<names>.+) and (?<count>\d+) more\. Order more to avoid running out\.$/s' => ':names এবং আরও :countটি। শেষ হওয়ার আগে অর্ডার করুন।',
-    '/^(?<names>.+)\. Order more to avoid running out\.$/s'                        => ':names। শেষ হওয়ার আগে অর্ডার করুন।',
+    '/^(?<items>.+) and (?<count>\d+) more\. Order more to avoid running out\.$/s' => ':items এবং আরও :countটি। শেষ হওয়ার আগে অর্ডার করুন।',
+    '/^(?<items>.+)\. Order more to avoid running out\.$/s'                        => ':items। শেষ হওয়ার আগে অর্ডার করুন।',
     '/^Check medicine expiry dates$/'                                              => 'ওষুধের মেয়াদ দেখে নিন',
+    '/^(?<items>.+ expire[sd] on \d{1,2} \w{3} \d{4}) and (?<count>\d+) more\.$/s' => ':items এবং আরও :countটি।',
+    '/^(?<items>.+ expire[sd] on \d{1,2} \w{3} \d{4})\.$/s'                        => ':items।',
+
+    '/^Blood units nearing expiry$/'                                                         => 'রক্তের মেয়াদ শেষের পথে',
+    '/^(?<items>\d+ unit\(s\) expired and left stock\..*|.+: \d+ unit\(s\), earliest .+)$/s' => ':items',
 
     '/^Your prescription order was cancelled$/'                                                                                            => 'আপনার প্রেসক্রিপশনের অর্ডার বাতিল হয়েছে',
     '/^(?<name>.+) cancelled the order for prescription (?<number>\S+)\. Reason: (?<reason>.*)\. You can send it to another pharmacy\.$/s' => ':name প্রেসক্রিপশন :number-এর অর্ডার বাতিল করেছে। কারণ: :reason। আপনি এটি অন্য ফার্মেসিতে পাঠাতে পারেন।',

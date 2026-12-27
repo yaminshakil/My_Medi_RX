@@ -53,6 +53,8 @@ class NotificationCenterTest extends TestCase
                     'title'       => 'Appointment Confirmed',
                     'message'     => 'Your appointment has been confirmed.',
                     'time'        => '2 minutes ago',
+                    'dateTime'    => now()->subMinutes(2)->format('j M Y, g:i a'),
+                    'createdAt'   => now()->subMinutes(2)->toIso8601String(),
                     'icon'        => 'calendarCheck',
                     'colorHex'    => '#4CAF50',
                     'isRead'      => false,

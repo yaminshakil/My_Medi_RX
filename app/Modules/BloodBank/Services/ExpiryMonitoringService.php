@@ -8,6 +8,7 @@ use App\Modules\BloodBank\Models\BloodBag;
 use App\Modules\BloodBank\Notifications\NearExpiryNotification;
 use App\Modules\BloodBank\Repositories\Contracts\BloodBagRepositoryInterface;
 use App\Modules\BloodBank\Repositories\Contracts\EmergencyRequestRepositoryInterface;
+use App\Services\BanglaText;
 
 /** Daily sweep behind `php artisan blood-bank:check-expiry`. */
 class ExpiryMonitoringService
@@ -45,7 +46,7 @@ class ExpiryMonitoringService
                     '%s: %d unit(s), earliest %s',
                     $label,
                     $group->count(),
-                    $group->min('expires_at')->format('d M H:i')
+                    $group->min('expires_at')->format(BanglaText::DATE_TIME)
                 ))
                 ->values()
                 ->all();

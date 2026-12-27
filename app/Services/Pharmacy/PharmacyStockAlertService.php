@@ -6,6 +6,7 @@ use App\Models\Pharmacy;
 use App\Models\PharmacyInventoryItem;
 use App\Models\PharmacyStockBatch;
 use App\Notifications\PharmacyNotice;
+use App\Services\BanglaText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -69,7 +70,7 @@ class PharmacyStockAlertService
         PharmacyStockBatch::query()->whereKey($batches->modelKeys())->update(['expiry_alerted_at' => now()]);
         $names = $batches->map(fn (PharmacyStockBatch $batch): string => $batch->inventoryItem->medicine_name
             .($batch->batch_number ? " batch {$batch->batch_number}" : '')
-            .($batch->isExpired() ? ' expired on ' : ' expires on ').$batch->expiry_date->format('j M Y'));
+            .($batch->isExpired() ? ' expired on ' : ' expires on ').$batch->expiry_date->format(BanglaText::DATE));
 
         $pharmacy->owner->notify(new PharmacyNotice(
             'pharmacy_expiry',
