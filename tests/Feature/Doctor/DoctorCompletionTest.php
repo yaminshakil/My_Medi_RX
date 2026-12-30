@@ -83,7 +83,7 @@ class DoctorCompletionTest extends TestCase
             ->where('eprescriptions.totalpatients', 1)
             ->where('eprescriptions.totalprescription', 1)
             ->where('eprescriptions.appointments.todaysappointments', 1)
-            ->where('eprescriptions.monthlyPrescribes.original.0.total', 1));
+            ->where('eprescriptions.monthly.11.prescriptions', 1));
     }
 
     public function test_reports_can_be_limited_to_dates_and_stay_readable_in_bangla(): void

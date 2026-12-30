@@ -13,14 +13,16 @@ use App\Models\Prescription;
 use App\Models\User;
 use App\Services\MenstrualCycle\MenstrualCycleService;
 use App\Services\Pregnancy\PregnancyStatusService;
-use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class DashboardRepository implements DashboardRepositoryInterface
 {
+    private const MONTHS_SHOWN = 12;
+
     protected $user;
 
     protected $doctor_id;
@@ -86,15 +88,6 @@ class DashboardRepository implements DashboardRepositoryInterface
             ->pluck('total', 'day')
             ->map(fn ($total): int => (int) $total);
 
-        $monthly = $written
-            ->groupBy(fn (int $total, string $day): string => substr($day, 0, 7), true)
-            ->map(fn (Collection $days, string $month): array => [
-                'total' => $days->sum(),
-                'month' => Carbon::parse("{$month}-01")->translatedFormat('F'),
-                'year'  => (int) substr($month, 0, 4),
-            ])
-            ->values();
-
         $daily = collect(CarbonPeriod::create(now()->subDays(30)->startOfDay(), now()->endOfDay()))
             ->mapWithKeys(fn ($date): array => [$date->format('Y-m-d') => $written->get($date->format('Y-m-d'), 0)]);
 
@@ -117,7 +110,7 @@ class DashboardRepository implements DashboardRepositoryInterface
             'todaytotalprescription' => $today()->count(),
             'todaynewprescriptions'  => $today()->where('is_followup', 0)->count(),
             'todayoldprescriptions'  => $today()->where('is_followup', 1)->count(),
-            'monthlyPrescribes'      => response()->json($monthly),
+            'monthly'                => $this->byMonth($doctorId, $written),
             'toptenmedicines'        => $prescribed()
                 ->addSelect('medicines.brand_name', 'manufacturers.company_name')
                 ->groupBy('medicines.id', 'medicines.brand_name', 'manufacturers.company_name')
@@ -138,6 +131,59 @@ class DashboardRepository implements DashboardRepositoryInterface
                 'dailyPrescriptiondataset' => $daily->values()->all(),
             ]),
         ]);
+    }
+
+    /**
+     * The last twelve months, also those in which nothing happened.
+     *
+     * A patient counts once a month, however often they came, and only when they were seen: the
+     * appointment was completed or a prescription was issued. "New" means never seen before that month.
+     *
+     * @param  Collection<string, int>  $written  Prescriptions by day
+     * @return Collection<int, array{month: string, new_patients: int, returning_patients: int, prescriptions: int}>
+     */
+    private function byMonth(?int $doctorId, Collection $written): Collection
+    {
+        $first = now()->startOfMonth()->subMonths(self::MONTHS_SHOWN - 1);
+        $mine = fn (Builder $query): Builder => $query->when($doctorId !== null, fn (Builder $query) => $query->where('doctor_id', $doctorId));
+
+        $seen = $mine(Appointment::query())
+            ->where('status', 'completed')
+            ->whereDate('appointment_date', '<=', today())
+            ->selectRaw('patient_id, SUBSTR(appointment_date, 1, 7) as month')
+            ->toBase()
+            ->union($mine(Prescription::query())
+                ->whereIn('status', ['issued', 'completed'])
+                ->selectRaw('patient_id, SUBSTR(created_at, 1, 7) as month')
+                ->toBase());
+
+        $patients = DB::query()->fromSub($seen, 'seen')
+            ->joinSub(
+                DB::query()->fromSub($seen, 'visits')->selectRaw('patient_id, MIN(month) as first_month')->groupBy('patient_id'),
+                'firsts',
+                'firsts.patient_id',
+                '=',
+                'seen.patient_id',
+            )
+            ->where('seen.month', '>=', $first->format('Y-m'))
+            ->groupBy('seen.month')
+            ->selectRaw('seen.month as month, COUNT(*) as total, SUM(CASE WHEN seen.month = firsts.first_month THEN 1 ELSE 0 END) as new_patients')
+            ->get()
+            ->keyBy('month');
+
+        $prescriptions = $written->groupBy(fn (int $total, string $day): string => substr($day, 0, 7), true)->map->sum();
+
+        return collect(range(0, self::MONTHS_SHOWN - 1))->map(function (int $index) use ($first, $patients, $prescriptions): array {
+            $month = $first->copy()->addMonths($index)->format('Y-m');
+            $new = (int) ($patients[$month]->new_patients ?? 0);
+
+            return [
+                'month'              => $month,
+                'new_patients'       => $new,
+                'returning_patients' => (int) ($patients[$month]->total ?? 0) - $new,
+                'prescriptions'      => (int) $prescriptions->get($month, 0),
+            ];
+        });
     }
 
     // Eprescription dashboard

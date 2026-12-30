@@ -181,6 +181,36 @@ class DashboardControllerTest extends TestCase
                 ->where('patientinfo.cycle.phase', 'Follicular Phase'));
     }
 
+    public function test_the_admin_dashboard_counts_each_patient_seen_once_a_month(): void
+    {
+        $this->travelTo('2026-12-28 10:00:00');
+        [$karim, $rahima, $jamal] = Patient::factory()->count(3)->create();
+        $seen = fn (Patient $patient, string $date, string $status = 'completed') => Appointment::factory()
+            ->create(['patient_id' => $patient->id, 'appointment_date' => $date, 'status' => $status]);
+
+        $seen($karim, '2026-10-05');
+        $seen($karim, '2026-12-03');
+        $seen($karim, '2026-12-20');
+        Prescription::factory()->create(['patient_id' => $karim->id, 'status' => 'issued']);
+        Prescription::factory()->create(['patient_id' => $rahima->id, 'status' => 'issued']);
+        // Nobody was seen in these.
+        $seen($jamal, '2026-12-10', 'cancelled');
+        $seen($jamal, '2026-12-11', 'absent');
+        $seen($jamal, '2026-12-30', 'pending');
+        Prescription::factory()->create(['patient_id' => $jamal->id, 'status' => 'draft']);
+        // Seen before the months shown, so not new now.
+        $seen($jamal, '2025-03-01');
+        $seen($jamal, '2026-11-01');
+
+        $this->actingAs($this->userWithRole('Admin'))->get(route('dashboard'))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('eprescriptions.monthly', 12)
+                ->where('eprescriptions.monthly.0.month', '2026-01')
+                ->where('eprescriptions.monthly.9', ['month' => '2026-10', 'new_patients' => 1, 'returning_patients' => 0, 'prescriptions' => 0])
+                ->where('eprescriptions.monthly.10', ['month' => '2026-11', 'new_patients' => 0, 'returning_patients' => 1, 'prescriptions' => 0])
+                ->where('eprescriptions.monthly.11', ['month' => '2026-12', 'new_patients' => 1, 'returning_patients' => 1, 'prescriptions' => 3]));
+    }
+
     private function userWithRole(string $roleName): User
     {
         $role = Role::firstOrCreate([

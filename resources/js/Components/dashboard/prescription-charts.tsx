@@ -1,6 +1,5 @@
 import { useText } from "@/lib/bilingual";
 import {
-    BarElement,
     CategoryScale,
     Chart as ChartJS,
     type ChartOptions,
@@ -13,12 +12,12 @@ import {
     Tooltip,
 } from "chart.js";
 import "chartjs-adapter-date-fns";
-import { Bar, Line } from "react-chartjs-2";
+import { Line } from "react-chartjs-2";
+import MonthlyCharts, { type MonthFigures } from "./monthly-charts";
 
 ChartJS.register(
     CategoryScale,
     LinearScale,
-    BarElement,
     Title,
     Tooltip,
     Legend,
@@ -28,7 +27,7 @@ ChartJS.register(
 );
 
 export type PrescriptionFigures = {
-    monthlyPrescribes?: { original: { month: string; total: number }[] };
+    monthly?: MonthFigures[];
     dailyPrescriptionformattedData?: {
         dailyPrescriptionlabels: string[];
         dailyPrescriptiondataset: number[];
@@ -38,22 +37,14 @@ export type PrescriptionFigures = {
 const card =
     "w-full rounded-xl border border-border bg-card p-4 text-card-foreground shadow-[var(--shadow-card)] sm:p-5";
 
-/** Prescriptions by day and by month, on the doctor and admin dashboards. */
+/** Prescriptions by day, then patients and prescriptions by month, on the doctor and admin dashboards. */
 export default function PrescriptionCharts({
     figures,
 }: {
     figures?: PrescriptionFigures;
 }) {
     const { t, region } = useText();
-    const monthly = figures?.monthlyPrescribes?.original ?? [];
     const daily = figures?.dailyPrescriptionformattedData;
-    const labels = monthly.map((item) => item.month);
-    const totals = monthly.map((item) => item.total);
-    const totalLabel = t("Total Prescriptions", "মোট প্রেসক্রিপশন");
-    const monthlyTitle = {
-        display: true,
-        text: t("Monthly Visited Patients", "মাসভিত্তিক দেখা রোগী"),
-    };
     const day = (value: number, options: Intl.DateTimeFormatOptions) =>
         new Intl.DateTimeFormat(region, options).format(new Date(value));
 
@@ -85,6 +76,8 @@ export default function PrescriptionCharts({
                 title: { display: true, text: t("Date", "তারিখ") },
             },
             y: {
+                beginAtZero: true,
+                ticks: { precision: 0 },
                 title: {
                     display: true,
                     text: t("Daily Prescription", "দৈনিক প্রেসক্রিপশন"),
@@ -117,56 +110,7 @@ export default function PrescriptionCharts({
                 </div>
             </div>
 
-            <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <div className={card}>
-                    <Line
-                        options={{
-                            locale: region,
-                            responsive: true,
-                            plugins: {
-                                legend: { position: "top" },
-                                title: monthlyTitle,
-                            },
-                        }}
-                        data={{
-                            labels,
-                            datasets: [
-                                {
-                                    label: totalLabel,
-                                    data: totals,
-                                    borderColor: "rgb(255, 99, 132)",
-                                    backgroundColor: "rgba(255, 99, 132, 0.5)",
-                                    tension: 0.1,
-                                },
-                            ],
-                        }}
-                    />
-                </div>
-                <div className={card}>
-                    <Bar
-                        options={{
-                            locale: region,
-                            responsive: true,
-                            plugins: { title: monthlyTitle },
-                            interaction: { mode: "index", intersect: false },
-                            scales: {
-                                x: { stacked: true },
-                                y: { stacked: true },
-                            },
-                        }}
-                        data={{
-                            labels,
-                            datasets: [
-                                {
-                                    label: totalLabel,
-                                    data: totals,
-                                    backgroundColor: "rgba(255, 99, 132, 0.5)",
-                                },
-                            ],
-                        }}
-                    />
-                </div>
-            </div>
+            <MonthlyCharts months={figures?.monthly ?? []} />
         </>
     );
 }
